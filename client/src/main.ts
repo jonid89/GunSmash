@@ -5,6 +5,7 @@ import { createPixiApp } from "./render/app";
 import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
 import { createPlayerView } from "./render/views/PlayerView";
+import { createZombieView } from "./render/views/ZombieView";
 import { setStatus } from "./ui/hud";
 
 async function boot(): Promise<void> {
@@ -18,18 +19,20 @@ async function boot(): Promise<void> {
   const room = await connectGameRoom();
   setStatus(`Connected · session ${room.sessionId}`);
 
-  const views = new Map<string, Graphics>();
+  const playerViews = new Map<string, Graphics>();
+  const zombieViews = new Map<string, Graphics>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
-  if (!players) {
-    throw new Error("GameState.players is missing");
+  const zombies = callbacks(room.state).zombies;
+  if (!players || !zombies) {
+    throw new Error("GameState maps are missing");
   }
 
   players.onAdd((player, sessionId) => {
     const view = createPlayerView(sessionId);
     view.position.set(player.x, player.y);
     actors.addChild(view);
-    views.set(sessionId, view);
+    playerViews.set(sessionId, view);
 
     callbacks(player).onChange(() => {
       view.position.set(player.x, player.y);
@@ -37,12 +40,32 @@ async function boot(): Promise<void> {
   });
 
   players.onRemove((_player, sessionId) => {
-    const view = views.get(sessionId);
+    const view = playerViews.get(sessionId);
     if (!view) {
       return;
     }
     view.destroy();
-    views.delete(sessionId);
+    playerViews.delete(sessionId);
+  });
+
+  zombies.onAdd((zombie, id) => {
+    const view = createZombieView();
+    view.position.set(zombie.x, zombie.y);
+    actors.addChild(view);
+    zombieViews.set(id, view);
+
+    callbacks(zombie).onChange(() => {
+      view.position.set(zombie.x, zombie.y);
+    });
+  });
+
+  zombies.onRemove((_zombie, id) => {
+    const view = zombieViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.destroy();
+    zombieViews.delete(id);
   });
 
   startInputDispatch(room);

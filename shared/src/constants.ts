@@ -13,3 +13,5 @@ export const MAP_BOUNDS = {
 export const MAX_PLAYERS = 16;
 
 export const PLAYER_SPEED = 200;
+
+export const ZOMBIE_SPEED = 100;

@@ -4,6 +4,7 @@ export {
   PLAYER_SPEED,
   TICK_MS,
   TICK_RATE,
+  ZOMBIE_SPEED,
 } from "./constants.js";
 export {
   INPUT_BITS,

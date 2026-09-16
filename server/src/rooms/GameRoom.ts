@@ -11,11 +11,12 @@ export class GameRoom extends Room<{ state: GameState }> {
   maxClients = MAX_PLAYERS;
 
   private readonly moveIntents = new Map<string, StoredInput>();
+  private readonly spawn = { nextZombieId: 0 };
 
   onCreate(): void {
     this.setState(new GameState());
     this.setSimulationInterval(() => {
-      stepSimulation(this.state, this.moveIntents);
+      stepSimulation(this.state, this.moveIntents, this.spawn);
     }, TICK_MS);
 
     this.onMessage(MESSAGE.INPUT, (client, message: unknown) => {
