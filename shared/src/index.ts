@@ -6,6 +6,7 @@ export {
   MAP_BOUNDS,
   MAX_PLAYERS,
   PLAYER_MAX_HP,
+  PLAYER_RADIUS,
   PLAYER_SPEED,
   TICK_MS,
   TICK_RATE,
@@ -17,6 +18,7 @@ export {
   ZOMBIE_ATTACK_RANGE,
   ZOMBIE_DAMAGE,
   ZOMBIE_MAX_HP,
+  ZOMBIE_RADIUS,
   ZOMBIE_SPEED,
 } from "./constants.js";
 export {
@@ -25,6 +27,15 @@ export {
   isBuildingType,
 } from "./catalogs/buildings.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
+export {
+  aabbFromCenter,
+  circleOverlapsAabb,
+  closestPointOnAabb,
+  resolveCircleAabb,
+  resolveCircleAabbs,
+  type Aabb,
+  type Circle,
+} from "./math/collision.js";
 export {
   INPUT_BITS,
   MESSAGE,

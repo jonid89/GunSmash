@@ -6,7 +6,7 @@ import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
-import { createBuildingView } from "./render/views/BuildingView";
+import { createBuildingView, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
 import { setInventory, setStatus } from "./ui/hud";
@@ -26,7 +26,7 @@ async function boot(): Promise<void> {
   const playerViews = new Map<string, PlayerView>();
   const zombieViews = new Map<string, Graphics>();
   const resourceViews = new Map<string, Graphics>();
-  const buildingViews = new Map<string, Graphics>();
+  const buildingViews = new Map<string, BuildingView>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
@@ -103,10 +103,15 @@ async function boot(): Promise<void> {
   });
 
   buildings.onAdd((building, id) => {
-    const view = createBuildingView(building.type);
-    view.position.set(building.x, building.y);
-    buildingLayer.addChild(view);
+    const view = createBuildingView(building.type, building.hp ?? 0);
+    view.root.position.set(building.x, building.y);
+    buildingLayer.addChild(view.root);
     buildingViews.set(id, view);
+
+    callbacks(building).onChange(() => {
+      view.root.position.set(building.x, building.y);
+      setBuildingHealthBar(view.hpFill, building.type, building.hp ?? 0, view.barY);
+    });
   });
 
   buildings.onRemove((_building, id) => {
@@ -114,7 +119,7 @@ async function boot(): Promise<void> {
     if (!view) {
       return;
     }
-    view.destroy();
+    view.root.destroy();
     buildingViews.delete(id);
   });
 

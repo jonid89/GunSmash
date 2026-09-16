@@ -1,6 +1,7 @@
-import { MAP_BOUNDS, PLAYER_SPEED, TICK_RATE } from "@zombs/shared";
+import { MAP_BOUNDS, PLAYER_RADIUS, PLAYER_SPEED, TICK_RATE } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
+import { separateFromBuildings } from "./collision.js";
 
 const DT = 1 / TICK_RATE;
 
@@ -16,8 +17,14 @@ export function applyMovement(
       player.x += input.moveX * PLAYER_SPEED * DT;
       player.y += input.moveY * PLAYER_SPEED * DT;
     }
-    player.x = clamp(player.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
-    player.y = clamp(player.y, MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
+    const separated = separateFromBuildings(
+      state,
+      player.x,
+      player.y,
+      PLAYER_RADIUS,
+    );
+    player.x = clamp(separated.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
+    player.y = clamp(separated.y, MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
   }
 }
 
