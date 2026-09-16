@@ -9,4 +9,28 @@ export async function connectGameRoom(): Promise<Room> {
   return client.joinOrCreate(ROOM_NAME);
 }
 
+export function waitForInitialState(room: Room): Promise<void> {
+  if (hasLocalPlayer(room)) {
+    return Promise.resolve();
+  }
+
+  return new Promise((resolve) => {
+    const onChange = (): void => {
+      if (!hasLocalPlayer(room)) {
+        return;
+      }
+      room.onStateChange.remove(onChange);
+      resolve();
+    };
+    room.onStateChange(onChange);
+  });
+}
+
+function hasLocalPlayer(room: Room): boolean {
+  const players = room.state?.players as
+    | { get: (id: string) => unknown }
+    | undefined;
+  return Boolean(players?.get(room.sessionId));
+}
+
 export { getStateCallbacks };

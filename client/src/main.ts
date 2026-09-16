@@ -1,7 +1,7 @@
 import type { Graphics } from "pixi.js";
 import { PHASE_NIGHT } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
-import { connectGameRoom, getStateCallbacks } from "./net/colyseus";
+import { connectGameRoom, getStateCallbacks, waitForInitialState } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
 import { followLocalPlayer } from "./render/camera";
 import { listenForBaseDestroyed } from "./render/baseDestroyed";
@@ -28,6 +28,7 @@ async function boot(): Promise<void> {
 
   setStatus("Connecting…");
   const room = await connectGameRoom();
+  await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
 
   const playerViews = new Map<string, PlayerView>();
@@ -43,7 +44,10 @@ async function boot(): Promise<void> {
     throw new Error("GameState maps are missing");
   }
 
-  players.onAdd((player, sessionId) => {
+  const addPlayer = (player: PlayerLike, sessionId: string): void => {
+    if (playerViews.has(sessionId)) {
+      return;
+    }
     const view = createPlayerView(sessionId);
     view.root.position.set(player.x, player.y);
     view.body.rotation = player.aim ?? 0;
@@ -62,8 +66,9 @@ async function boot(): Promise<void> {
         setInventory(player.wood ?? 0, player.stone ?? 0);
       }
     });
-  });
+  };
 
+  players.onAdd(addPlayer);
   players.onRemove((_player, sessionId) => {
     const view = playerViews.get(sessionId);
     if (!view) {
@@ -73,7 +78,10 @@ async function boot(): Promise<void> {
     playerViews.delete(sessionId);
   });
 
-  zombies.onAdd((zombie, id) => {
+  const addZombie = (zombie: PosLike, id: string): void => {
+    if (zombieViews.has(id)) {
+      return;
+    }
     const view = createZombieView();
     view.position.set(zombie.x, zombie.y);
     actors.addChild(view);
@@ -82,8 +90,9 @@ async function boot(): Promise<void> {
     callbacks(zombie).onChange(() => {
       view.position.set(zombie.x, zombie.y);
     });
-  });
+  };
 
+  zombies.onAdd(addZombie);
   zombies.onRemove((_zombie, id) => {
     const view = zombieViews.get(id);
     if (!view) {
@@ -93,13 +102,17 @@ async function boot(): Promise<void> {
     zombieViews.delete(id);
   });
 
-  resources.onAdd((node, id) => {
+  const addResource = (node: { type: string; x: number; y: number }, id: string): void => {
+    if (resourceViews.has(id)) {
+      return;
+    }
     const view = createResourceView(node.type);
     view.position.set(node.x, node.y);
     resourceLayer.addChild(view);
     resourceViews.set(id, view);
-  });
+  };
 
+  resources.onAdd(addResource);
   resources.onRemove((_node, id) => {
     const view = resourceViews.get(id);
     if (!view) {
@@ -109,7 +122,13 @@ async function boot(): Promise<void> {
     resourceViews.delete(id);
   });
 
-  buildings.onAdd((building, id) => {
+  const addBuilding = (
+    building: { type: string; x: number; y: number; hp?: number },
+    id: string,
+  ): void => {
+    if (buildingViews.has(id)) {
+      return;
+    }
     const view = createBuildingView(building.type, building.hp ?? 0);
     view.root.position.set(building.x, building.y);
     buildingLayer.addChild(view.root);
@@ -119,8 +138,9 @@ async function boot(): Promise<void> {
       view.root.position.set(building.x, building.y);
       setBuildingHealthBar(view.hpFill, building.type, building.hp ?? 0, view.barY);
     });
-  });
+  };
 
+  buildings.onAdd(addBuilding);
   buildings.onRemove((_building, id) => {
     const view = buildingViews.get(id);
     if (!view) {
@@ -130,6 +150,11 @@ async function boot(): Promise<void> {
     buildingViews.delete(id);
   });
 
+  forEachMap(room.state.players, addPlayer);
+  forEachMap(room.state.zombies, addZombie);
+  forEachMap(room.state.resources, addResource);
+  forEachMap(room.state.buildings, addBuilding);
+
   const syncWaveUi = (): void => {
     const waveIndex = room.state.waveIndex ?? 1;
     const wavePhase = room.state.wavePhase ?? 0;
@@ -138,6 +163,7 @@ async function boot(): Promise<void> {
     nightOverlay.alpha = wavePhase === PHASE_NIGHT ? 0.4 : 0;
   };
   callbacks(room.state).onChange(syncWaveUi);
+  room.onStateChange(syncWaveUi);
   syncWaveUi();
 
   startInputDispatch(room, world);
@@ -164,3 +190,20 @@ boot().catch((error: unknown) => {
     error instanceof Error ? `Failed: ${error.message}` : "Failed to start",
   );
 });
+
+type PosLike = { x: number; y: number; onChange?: unknown };
+type PlayerLike = PosLike & {
+  aim?: number;
+  hp?: number;
+  wood?: number;
+  stone?: number;
+};
+
+function forEachMap<T>(
+  map: { forEach: (fn: (value: T, key: string) => void) => void } | undefined,
+  fn: (value: T, key: string) => void,
+): void {
+  map?.forEach((value, key) => {
+    fn(value, key);
+  });
+}
