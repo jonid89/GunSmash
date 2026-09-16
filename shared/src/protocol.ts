@@ -7,6 +7,7 @@ export const MESSAGE = {
   SHOT: "shot",
   TOWER_SHOT: "tower_shot",
   BASE_DESTROYED: "base_destroyed",
+  CHEAT: "cheat",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -52,4 +53,8 @@ export type TowerShotEvent = {
   startY: number;
   endX: number;
   endY: number;
+};
+
+export type CheatPayload = {
+  command: string;
 };

@@ -29,6 +29,7 @@ type SiegeTarget =
 export function chaseNearestPlayer(
   state: GameState,
   attackCooldowns: Map<string, number>,
+  godMode: Set<string>,
 ): string[] {
   pruneMissing(state, attackCooldowns);
   const stashOwners: string[] = [];
@@ -43,7 +44,7 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "player" && target.dist <= ZOMBIE_ATTACK_RANGE) {
-      tryAttackPlayer(target.player, attackCooldowns, id);
+      tryAttackPlayer(target.player, attackCooldowns, id, godMode);
       continue;
     }
 
@@ -96,9 +97,9 @@ export function chaseNearestPlayer(
   return stashOwners;
 }
 
-export function respawnDeadPlayers(state: GameState): void {
-  for (const player of state.players.values()) {
-    if (player.hp > 0) {
+export function respawnDeadPlayers(state: GameState, godMode: Set<string>): void {
+  for (const [sessionId, player] of state.players) {
+    if (godMode.has(sessionId) || player.hp > 0) {
       continue;
     }
     player.hp = PLAYER_MAX_HP;
@@ -107,15 +108,29 @@ export function respawnDeadPlayers(state: GameState): void {
   }
 }
 
+const GOD_HP = 9999;
+
+export function applyGodMode(state: GameState, godMode: Set<string>): void {
+  for (const sessionId of godMode) {
+    const player = state.players.get(sessionId);
+    if (player) {
+      player.hp = GOD_HP;
+    }
+  }
+}
+
 function tryAttackPlayer(
   player: Player,
   attackCooldowns: Map<string, number>,
   zombieId: string,
+  godMode: Set<string>,
 ): void {
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return;
   }
-  player.hp = Math.max(0, player.hp - ZOMBIE_DAMAGE);
+  if (!godMode.has(player.id)) {
+    player.hp = Math.max(0, player.hp - ZOMBIE_DAMAGE);
+  }
   attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
 }
 

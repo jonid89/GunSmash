@@ -27,6 +27,37 @@
         pointer-events: none;
         line-height: 1.45;
       }
+      #debug {
+        position: fixed;
+        top: 12px;
+        right: 12px;
+        z-index: 1;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+        opacity: 0.85;
+        pointer-events: none;
+        line-height: 1.45;
+      }
+      #cheat {
+        display: none;
+        position: fixed;
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        z-index: 2;
+        width: min(480px, calc(100% - 32px));
+        padding: 8px 12px;
+        border: 1px solid #3f3f46;
+        border-radius: 6px;
+        background: #18181b;
+        color: #f4f4f5;
+        font: inherit;
+        font-size: 14px;
+      }
+      #cheat.visible {
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -37,6 +68,12 @@
       <div>Stone: <span id="stone">0</span></div>
       <div>Build: <span id="build">Wall</span> (1 Stash / 2 Wall / 3 Tower, right-click or B)</div>
     </div>
+    <div id="debug">
+      <div>FPS: <span id="debug-fps">—</span></div>
+      <div>XY: <span id="debug-xy">—</span></div>
+      <div>Ping: <span id="debug-ping">—</span></div>
+    </div>
+    <input id="cheat" type="text" autocomplete="off" spellcheck="false" placeholder="/resources  /god  /day  /night  /spawnzombie" />
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

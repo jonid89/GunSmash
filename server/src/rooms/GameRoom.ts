@@ -10,6 +10,7 @@ import {
   TICK_MS,
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
+import { applyCheat } from "../sim/cheats.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { stepSimulation } from "../sim/tick.js";
 import { GameState } from "../state/GameState.js";
@@ -26,6 +27,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly harvestCooldowns = new Map<string, number>();
   private readonly buildings = { nextBuildingId: 0 };
   private readonly towerCooldowns = new Map<string, number>();
+  private readonly godMode = new Set<string>();
 
   onCreate(): void {
     this.setState(new GameState());
@@ -43,6 +45,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.harvestCooldowns,
         this.buildings,
         this.towerCooldowns,
+        this.godMode,
       );
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -70,6 +73,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       this.moveIntents.set(client.sessionId, input);
     });
+
+    this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
+      applyCheat(
+        this.state,
+        client.sessionId,
+        message,
+        this.spawn,
+        this.godMode,
+      );
+    });
   }
 
   onJoin(client: Client): void {
@@ -83,6 +96,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.wood = 0;
     player.stone = 0;
     player.lastProcessedSeq = 0;
+    player.isAdmin = true;
     this.state.players.set(client.sessionId, player);
     this.moveIntents.set(client.sessionId, {
       seq: 0,
@@ -101,5 +115,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.moveIntents.delete(client.sessionId);
     this.weaponCooldowns.delete(client.sessionId);
     this.harvestCooldowns.delete(client.sessionId);
+    this.godMode.delete(client.sessionId);
   }
 }

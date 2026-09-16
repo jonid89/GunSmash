@@ -48,16 +48,29 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
     return;
   }
 
+  spawnZombieAt(
+    state,
+    ctx,
+    randomInRange(MAP_BOUNDS.minX, MAP_BOUNDS.maxX),
+    randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY),
+  );
+  ctx.spawnCooldown = 1 + Math.random();
+}
+
+export function spawnZombieAt(
+  state: GameState,
+  ctx: SpawnContext,
+  x: number,
+  y: number,
+): void {
   const id = `z_${ctx.nextZombieId}`;
   ctx.nextZombieId += 1;
-
   const zombie = new Zombie();
   zombie.id = id;
-  zombie.x = randomInRange(MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
-  zombie.y = randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
+  zombie.x = x;
+  zombie.y = y;
   zombie.hp = ZOMBIE_MAX_HP;
   state.zombies.set(id, zombie);
-  ctx.spawnCooldown = 1 + Math.random();
 }
 
 function randomInRange(min: number, max: number): number {

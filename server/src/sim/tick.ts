@@ -1,7 +1,7 @@
 import type { ShotEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
-import { chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
+import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
 import { applyBuildingPlacement, type BuildingContext } from "./buildings.js";
 import { resolveHitscan } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
@@ -24,16 +24,18 @@ export function stepSimulation(
   harvestCooldowns: Map<string, number>,
   buildings: BuildingContext,
   towerCooldowns: Map<string, number>,
+  godMode: Set<string>,
 ): SimEvents {
   applyMovement(state, inputs);
   applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
   advanceWavePhase(state);
   spawnZombies(state, spawn);
-  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns);
+  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);
-  respawnDeadPlayers(state);
+  respawnDeadPlayers(state, godMode);
+  applyGodMode(state, godMode);
   state.tick += 1;
   return { playerShots, towerShots, baseDestroyed };
 }

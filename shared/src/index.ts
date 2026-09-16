@@ -49,6 +49,7 @@ export {
   ROOM_NAME,
   ResourceType,
   type BuildIntent,
+  type CheatPayload,
   type MessageType,
   type PlayerInput,
   type ShotEvent,

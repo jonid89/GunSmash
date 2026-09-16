@@ -21,6 +21,12 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (
+      event.target instanceof HTMLInputElement ||
+      event.target instanceof HTMLTextAreaElement
+    ) {
+      return;
+    }
     if (event.code === "Space") {
       event.preventDefault();
     }
