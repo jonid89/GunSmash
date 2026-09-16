@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "pnpm -r --parallel --filter @zombs/client --filter @zombs/server dev",
     "dev:client": "pnpm --filter @zombs/client dev",
-    "dev:server": "pnpm --filter @zombs/server dev"
+    "dev:server": "pnpm --filter @zombs/server dev",
+    "typecheck": "pnpm --filter @zombs/shared typecheck && pnpm --filter @zombs/server typecheck && pnpm --filter @zombs/client typecheck"
   }
 }

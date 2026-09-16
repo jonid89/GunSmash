@@ -1,1 +1,15 @@
-export {};
+export const TICK_RATE = 20;
+export const TICK_MS = 1000 / TICK_RATE;
+
+export const MAP_BOUNDS = {
+  minX: 0,
+  minY: 0,
+  maxX: 2000,
+  maxY: 2000,
+  width: 2000,
+  height: 2000,
+} as const;
+
+export const MAX_PLAYERS = 16;
+
+export const PLAYER_SPEED = 200;
