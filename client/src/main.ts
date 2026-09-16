@@ -6,13 +6,15 @@ import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
+import { createBuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
 import { setInventory, setStatus } from "./ui/hud";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
-  const { world, resources: resourceLayer, actors, fx } = createWorldLayers();
+  const { world, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
+    createWorldLayers();
   app.stage.addChild(world);
   fitWorldToView(app, world);
   app.renderer.on("resize", () => fitWorldToView(app, world));
@@ -24,11 +26,13 @@ async function boot(): Promise<void> {
   const playerViews = new Map<string, PlayerView>();
   const zombieViews = new Map<string, Graphics>();
   const resourceViews = new Map<string, Graphics>();
+  const buildingViews = new Map<string, Graphics>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
   const resources = callbacks(room.state).resources;
-  if (!players || !zombies || !resources) {
+  const buildings = callbacks(room.state).buildings;
+  if (!players || !zombies || !resources || !buildings) {
     throw new Error("GameState maps are missing");
   }
 
@@ -96,6 +100,22 @@ async function boot(): Promise<void> {
     }
     view.destroy();
     resourceViews.delete(id);
+  });
+
+  buildings.onAdd((building, id) => {
+    const view = createBuildingView(building.type);
+    view.position.set(building.x, building.y);
+    buildingLayer.addChild(view);
+    buildingViews.set(id, view);
+  });
+
+  buildings.onRemove((_building, id) => {
+    const view = buildingViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.destroy();
+    buildingViews.delete(id);
   });
 
   startInputDispatch(room, world);

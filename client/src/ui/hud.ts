@@ -15,3 +15,10 @@ export function setInventory(wood: number, stone: number): void {
     stoneEl.textContent = String(stone);
   }
 }
+
+export function setBuildSelection(name: string): void {
+  const el = document.getElementById("build");
+  if (el) {
+    el.textContent = name;
+  }
+}

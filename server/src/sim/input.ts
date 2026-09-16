@@ -1,4 +1,4 @@
-import type { PlayerInput } from "@zombs/shared";
+import { isBuildingType, type BuildIntent, type PlayerInput } from "@zombs/shared";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export function parsePlayerInput(message: unknown): StoredInput | undefined {
@@ -20,7 +20,7 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
   }
 
   const { x, y } = clampUnit(raw.moveX, raw.moveY);
-  return {
+  const stored: StoredInput = {
     seq: raw.seq >>> 0,
     moveX: x,
     moveY: y,
@@ -28,6 +28,28 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
     isShooting: raw.isShooting === true,
     isHarvesting: raw.isHarvesting === true,
   };
+  const intent = parseBuildIntent(raw.buildIntent);
+  if (intent) {
+    stored.buildIntent = intent;
+  }
+  return stored;
+}
+
+function parseBuildIntent(value: unknown): BuildIntent | undefined {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  const raw = value as BuildIntent;
+  if (typeof raw.type !== "string" || !isBuildingType(raw.type)) {
+    return undefined;
+  }
+  if (typeof raw.x !== "number" || typeof raw.y !== "number") {
+    return undefined;
+  }
+  if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) {
+    return undefined;
+  }
+  return { type: raw.type, x: raw.x, y: raw.y };
 }
 
 function clampUnit(moveX: number, moveY: number): { x: number; y: number } {

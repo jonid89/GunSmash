@@ -1,3 +1,5 @@
+import type { BuildingType } from "./catalogs/buildings.js";
+
 export const ROOM_NAME = "game";
 
 export const MESSAGE = {
@@ -14,9 +16,9 @@ export const INPUT_BITS = {
 } as const;
 
 export type BuildIntent = {
-  type: string;
-  cellX: number;
-  cellY: number;
+  type: BuildingType;
+  x: number;
+  y: number;
 };
 
 export type PlayerInput = {
@@ -27,7 +29,7 @@ export type PlayerInput = {
   isShooting: boolean;
   isHarvesting: boolean;
   bits: number;
-  build?: BuildIntent;
+  buildIntent?: BuildIntent;
 };
 
 export const ResourceType = {

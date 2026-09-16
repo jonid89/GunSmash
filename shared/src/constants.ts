@@ -29,3 +29,5 @@ export const WEAPON_CONE_HALF = 0.28;
 export const HARVEST_COOLDOWN = 500;
 export const HARVEST_RANGE = 60;
 export const HARVEST_AMOUNT = 5;
+
+export const GRID_SIZE = 40;

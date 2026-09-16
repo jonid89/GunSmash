@@ -1,6 +1,7 @@
-import { MESSAGE, TICK_MS, type PlayerInput } from "@zombs/shared";
+import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
+import { setBuildSelection } from "../ui/hud";
 
 const pressed = new Set<string>();
 
@@ -8,10 +9,31 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
   let pointerY = window.innerHeight / 2;
   let isShooting = false;
+  let selectedType: typeof BuildingType.STASH | typeof BuildingType.WALL =
+    BuildingType.WALL;
+  let pendingBuild: BuildIntent | undefined;
+
+  const queueBuild = () => {
+    const worldPos = world.toLocal({ x: pointerX, y: pointerY });
+    const snapped = snapToGrid(worldPos.x, worldPos.y);
+    const clamped = clampToMap(snapped.x, snapped.y);
+    pendingBuild = { type: selectedType, x: clamped.x, y: clamped.y };
+  };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.code === "Space") {
       event.preventDefault();
+    }
+    if (event.code === "Digit1") {
+      selectedType = BuildingType.STASH;
+      setBuildSelection("Stash");
+    }
+    if (event.code === "Digit2") {
+      selectedType = BuildingType.WALL;
+      setBuildSelection("Wall");
+    }
+    if (event.code === "KeyB") {
+      queueBuild();
     }
     pressed.add(event.code);
   };
@@ -26,11 +48,18 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.button === 0) {
       isShooting = true;
     }
+    if (event.button === 2) {
+      event.preventDefault();
+      queueBuild();
+    }
   };
   const onPointerUp = (event: PointerEvent) => {
     if (event.button === 0) {
       isShooting = false;
     }
+  };
+  const onContextMenu = (event: Event) => {
+    event.preventDefault();
   };
   const onBlur = () => {
     pressed.clear();
@@ -42,6 +71,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerdown", onPointerDown);
   window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("contextmenu", onContextMenu);
   window.addEventListener("blur", onBlur);
 
   let seq = 0;
@@ -57,6 +87,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       isHarvesting: pressed.has("Space"),
       bits: 0,
     };
+    if (pendingBuild) {
+      input.buildIntent = pendingBuild;
+      pendingBuild = undefined;
+    }
     room.send(MESSAGE.INPUT, input);
   }, TICK_MS);
 
@@ -67,6 +101,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("contextmenu", onContextMenu);
     window.removeEventListener("blur", onBlur);
     pressed.clear();
   };

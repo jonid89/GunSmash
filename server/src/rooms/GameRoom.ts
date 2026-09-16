@@ -16,6 +16,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly weaponCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
+  private readonly buildings = { nextBuildingId: 0 };
 
   onCreate(): void {
     this.setState(new GameState());
@@ -28,6 +29,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.weaponCooldowns,
         this.zombieAttackCooldowns,
         this.harvestCooldowns,
+        this.buildings,
       );
       for (const shot of shots) {
         this.broadcast(MESSAGE.SHOT, shot);
