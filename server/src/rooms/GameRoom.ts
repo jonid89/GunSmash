@@ -1,6 +1,14 @@
 import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
-import { MAP_BOUNDS, MAX_PLAYERS, MESSAGE, PLAYER_MAX_HP, TICK_MS } from "@zombs/shared";
+import {
+  DAY_DURATION,
+  MAP_BOUNDS,
+  MAX_PLAYERS,
+  MESSAGE,
+  PHASE_DAY,
+  PLAYER_MAX_HP,
+  TICK_MS,
+} from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { stepSimulation } from "../sim/tick.js";
@@ -12,7 +20,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   maxClients = MAX_PLAYERS;
 
   private readonly moveIntents = new Map<string, StoredInput>();
-  private readonly spawn = { nextZombieId: 0 };
+  private readonly spawn = { nextZombieId: 0, spawnCooldown: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
@@ -21,6 +29,9 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   onCreate(): void {
     this.setState(new GameState());
+    this.state.waveIndex = 1;
+    this.state.wavePhase = PHASE_DAY;
+    this.state.phaseTimeRemaining = DAY_DURATION;
     scatterResourceNodes(this.state);
     this.setSimulationInterval(() => {
       const events = stepSimulation(

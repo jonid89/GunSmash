@@ -7,7 +7,6 @@ import {
   type TowerShotEvent,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
-import { spawnZombies, type SpawnContext } from "./waves.js";
 
 const DT = 1 / TICK_RATE;
 const COOLDOWN_SEC = TOWER_COOLDOWN / 1000;
@@ -15,7 +14,6 @@ const COOLDOWN_SEC = TOWER_COOLDOWN / 1000;
 export function resolveTowers(
   state: GameState,
   cooldowns: Map<string, number>,
-  spawn: SpawnContext,
 ): TowerShotEvent[] {
   pruneMissingTowers(state, cooldowns);
   const shots: TowerShotEvent[] = [];
@@ -52,7 +50,6 @@ export function resolveTowers(
 
     if (target.zombie.hp <= 0) {
       state.zombies.delete(target.id);
-      spawnZombies(state, spawn);
     }
   }
 

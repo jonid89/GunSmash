@@ -1,15 +1,50 @@
-import { MAP_BOUNDS, ZOMBIE_MAX_HP } from "@zombs/shared";
+import {
+  DAY_DURATION,
+  MAP_BOUNDS,
+  NIGHT_DURATION,
+  PHASE_DAY,
+  PHASE_NIGHT,
+  TICK_RATE,
+  ZOMBIE_MAX_HP,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
 
-export const MAX_ALIVE_ZOMBIES = 5;
+const DT = 1 / TICK_RATE;
 
 export type SpawnContext = {
   nextZombieId: number;
+  spawnCooldown: number;
 };
 
+export function advanceWavePhase(state: GameState): void {
+  state.phaseTimeRemaining = Math.max(0, state.phaseTimeRemaining - DT * 1000);
+  if (state.phaseTimeRemaining > 0) {
+    return;
+  }
+
+  if (state.wavePhase === PHASE_DAY) {
+    state.wavePhase = PHASE_NIGHT;
+    state.phaseTimeRemaining = NIGHT_DURATION;
+    return;
+  }
+
+  state.wavePhase = PHASE_DAY;
+  state.waveIndex += 1;
+  state.phaseTimeRemaining = DAY_DURATION;
+}
+
 export function spawnZombies(state: GameState, ctx: SpawnContext): void {
-  if (state.zombies.size >= MAX_ALIVE_ZOMBIES) {
+  ctx.spawnCooldown = Math.max(0, ctx.spawnCooldown - DT);
+  if (state.wavePhase !== PHASE_NIGHT) {
+    return;
+  }
+
+  const cap = 3 + state.waveIndex * 2;
+  if (state.zombies.size >= cap) {
+    return;
+  }
+  if (ctx.spawnCooldown > 0) {
     return;
   }
 
@@ -22,6 +57,7 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
   zombie.y = randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
   zombie.hp = ZOMBIE_MAX_HP;
   state.zombies.set(id, zombie);
+  ctx.spawnCooldown = 1 + Math.random();
 }
 
 function randomInRange(min: number, max: number): number {

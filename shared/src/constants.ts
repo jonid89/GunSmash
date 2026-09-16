@@ -37,3 +37,8 @@ export const GRID_SIZE = 40;
 export const TOWER_RANGE = 150;
 export const TOWER_COOLDOWN = 500;
 export const TOWER_DAMAGE = 10;
+
+export const PHASE_DAY = 0;
+export const PHASE_NIGHT = 1;
+export const DAY_DURATION = 15000;
+export const NIGHT_DURATION = 15000;

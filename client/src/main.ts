@@ -1,23 +1,30 @@
 import type { Graphics } from "pixi.js";
+import { PHASE_NIGHT } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
 import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
+import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
 import { createBuildingView, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
-import { setInventory, setStatus } from "./ui/hud";
+import { setInventory, setStatus, setWaveHud } from "./ui/hud";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
   const { world, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
     createWorldLayers();
+  const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   app.stage.addChild(world);
+  app.stage.addChild(nightOverlay);
   fitWorldToView(app, world);
-  app.renderer.on("resize", () => fitWorldToView(app, world));
+  app.renderer.on("resize", () => {
+    fitWorldToView(app, world);
+    resizeNightOverlay(nightOverlay, app.renderer.width, app.renderer.height);
+  });
 
   setStatus("Connecting…");
   const room = await connectGameRoom();
@@ -122,6 +129,16 @@ async function boot(): Promise<void> {
     view.root.destroy();
     buildingViews.delete(id);
   });
+
+  const syncWaveUi = (): void => {
+    const waveIndex = room.state.waveIndex ?? 1;
+    const wavePhase = room.state.wavePhase ?? 0;
+    const remaining = room.state.phaseTimeRemaining ?? 0;
+    setWaveHud(waveIndex, wavePhase, remaining);
+    nightOverlay.alpha = wavePhase === PHASE_NIGHT ? 0.4 : 0;
+  };
+  callbacks(room.state).onChange(syncWaveUi);
+  syncWaveUi();
 
   startInputDispatch(room, world);
   listenForShots(room, fx);

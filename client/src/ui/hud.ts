@@ -1,3 +1,5 @@
+import { PHASE_NIGHT } from "@zombs/shared";
+
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
   if (el) {
@@ -21,4 +23,18 @@ export function setBuildSelection(name: string): void {
   if (el) {
     el.textContent = name;
   }
+}
+
+export function setWaveHud(
+  waveIndex: number,
+  wavePhase: number,
+  phaseTimeRemaining: number,
+): void {
+  const el = document.getElementById("wave");
+  if (!el) {
+    return;
+  }
+  const phaseName = wavePhase === PHASE_NIGHT ? "Night" : "Day";
+  const seconds = Math.max(0, Math.ceil(phaseTimeRemaining / 1000));
+  el.textContent = `Wave ${waveIndex} - ${phaseName} - ${seconds}`;
 }
