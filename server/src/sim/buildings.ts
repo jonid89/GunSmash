@@ -3,6 +3,7 @@ import {
   BuildingType,
   MAP_BOUNDS,
   SELL_REFUND,
+  buildingLevelStats,
   clampToMap,
   isBuildingType,
   snapToGrid,
@@ -63,6 +64,7 @@ export function applyBuildingPlacement(
     building.x = snapped.x;
     building.y = snapped.y;
     building.hp = stats.maxHp;
+    building.level = 1;
     building.ownerId = sessionId;
     state.buildings.set(id, building);
   }
@@ -99,10 +101,44 @@ export function applyBuildingSell(
       continue;
     }
 
-    const stats = BUILDING_CATALOG[match.building.type];
+    const stats = buildingLevelStats(match.building.type, match.building.level);
     player.wood += Math.floor(stats.wood * SELL_REFUND);
     player.stone += Math.floor(stats.stone * SELL_REFUND);
     state.buildings.delete(match.id);
+  }
+}
+
+export function applyBuildingUpgrade(
+  state: GameState,
+  inputs: Map<string, StoredInput>,
+): void {
+  for (const [sessionId, player] of state.players) {
+    const input = inputs.get(sessionId);
+    const intent = input?.upgradeIntent;
+    if (!input || !intent) {
+      continue;
+    }
+    delete input.upgradeIntent;
+
+    const grid = snapToGrid(intent.x, intent.y);
+    const snapped = clampToMap(grid.x, grid.y);
+    const match = findBuildingAt(state, snapped.x, snapped.y);
+    if (!match) {
+      continue;
+    }
+    if (match.building.ownerId !== sessionId) {
+      continue;
+    }
+    if (match.building.type !== BuildingType.WALL || match.building.level !== 1) {
+      continue;
+    }
+    const next = buildingLevelStats(BuildingType.WALL, 2);
+    if (player.stone < next.stone) {
+      continue;
+    }
+    player.stone -= next.stone;
+    match.building.level = 2;
+    match.building.hp = next.maxHp;
   }
 }
 
@@ -137,7 +173,7 @@ function findBuildingAt(
   state: GameState,
   x: number,
   y: number,
-): { id: string; building: { type: string; ownerId: string } } | undefined {
+): { id: string; building: Building } | undefined {
   for (const [id, building] of state.buildings) {
     if (building.x === x && building.y === y) {
       return { id, building };

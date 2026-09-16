@@ -13,6 +13,7 @@ export {
   PLAYER_RADIUS,
   PLAYER_SPEED,
   SELL_REFUND,
+  STASH_GOLD_PER_SECOND,
   TICK_MS,
   TICK_RATE,
   TOWER_COOLDOWN,
@@ -32,6 +33,7 @@ export {
 export {
   BUILDING_CATALOG,
   BuildingType,
+  buildingLevelStats,
   isBuildingType,
 } from "./catalogs/buildings.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
@@ -56,4 +58,5 @@ export {
   type SellIntent,
   type ShotEvent,
   type TowerShotEvent,
+  type UpgradeIntent,
 } from "./protocol.js";

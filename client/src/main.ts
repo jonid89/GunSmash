@@ -10,7 +10,7 @@ import { createMinimap, layoutMinimap, redrawMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
-import { createBuildingView, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
+import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
 import { setInventory, setStatus, setWaveHud } from "./ui/hud";
@@ -59,7 +59,7 @@ async function boot(): Promise<void> {
     view.body.rotation = player.aim ?? 0;
     setPlayerHealthBar(view.hpFill, player.hp ?? 0);
     if (sessionId === room.sessionId) {
-      setInventory(player.wood ?? 0, player.stone ?? 0);
+      setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
     }
     actors.addChild(view.root);
     playerViews.set(sessionId, view);
@@ -69,7 +69,7 @@ async function boot(): Promise<void> {
       view.body.rotation = player.aim ?? 0;
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
       if (sessionId === room.sessionId) {
-        setInventory(player.wood ?? 0, player.stone ?? 0);
+        setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
       }
     });
   };
@@ -129,20 +129,29 @@ async function boot(): Promise<void> {
   });
 
   const addBuilding = (
-    building: { type: string; x: number; y: number; hp?: number },
+    building: { type: string; x: number; y: number; hp?: number; level?: number },
     id: string,
   ): void => {
     if (buildingViews.has(id)) {
       return;
     }
-    const view = createBuildingView(building.type, building.hp ?? 0);
+    const level = building.level ?? 1;
+    const view = createBuildingView(building.type, building.hp ?? 0, level);
     view.root.position.set(building.x, building.y);
     buildingLayer.addChild(view.root);
     buildingViews.set(id, view);
 
     callbacks(building).onChange(() => {
+      const nextLevel = building.level ?? 1;
       view.root.position.set(building.x, building.y);
-      setBuildingHealthBar(view.hpFill, building.type, building.hp ?? 0, view.barY);
+      setBuildingAppearance(view.body, building.type, nextLevel);
+      setBuildingHealthBar(
+        view.hpFill,
+        building.type,
+        building.hp ?? 0,
+        view.barY,
+        nextLevel,
+      );
     });
   };
 
@@ -215,6 +224,7 @@ type PlayerLike = PosLike & {
   hp?: number;
   wood?: number;
   stone?: number;
+  gold?: number;
 };
 
 function forEachMap<T>(

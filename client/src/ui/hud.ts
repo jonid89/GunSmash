@@ -7,14 +7,18 @@ export function setStatus(text: string): void {
   }
 }
 
-export function setInventory(wood: number, stone: number): void {
+export function setInventory(wood: number, stone: number, gold = 0): void {
   const woodEl = document.getElementById("wood");
   const stoneEl = document.getElementById("stone");
+  const goldEl = document.getElementById("gold");
   if (woodEl) {
     woodEl.textContent = String(wood);
   }
   if (stoneEl) {
     stoneEl.textContent = String(stone);
+  }
+  if (goldEl) {
+    goldEl.textContent = String(gold);
   }
 }
 

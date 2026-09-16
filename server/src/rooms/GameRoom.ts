@@ -29,6 +29,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly towerCooldowns = new Map<string, number>();
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
+  private readonly gold = { accumulator: 0 };
 
   onCreate(): void {
     this.setState(new GameState());
@@ -48,6 +49,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.towerCooldowns,
         this.godMode,
         this.fastMove,
+        this.gold,
       );
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -107,6 +109,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.hp = PLAYER_MAX_HP;
     player.wood = 0;
     player.stone = 0;
+    player.gold = 0;
     player.lastProcessedSeq = 0;
     player.isAdmin = true;
     this.state.players.set(client.sessionId, player);

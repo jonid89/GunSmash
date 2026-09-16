@@ -54,3 +54,28 @@
 - [ ] The player keeps their gathered resources after a base wipe.
 - [ ] The player can build a new Stash after their previous one is destroyed.
 - [ ] The game world persists for everyone else (Wave and Day/Night cycle continue uninterrupted).
+
+## 8. Developer Tools & Cheats
+- [ ] UI cheat panel is visible on the left side of the screen.
+- [ ] `/resources` grants 10,000 Wood and Stone to the current player.
+- [ ] `/god` sets HP to 9999 and prevents damage.
+- [ ] `/day` and `/night` instantly change the wave phase and sync to all players.
+- [ ] `/spawnzombie` spawns a zombie exactly at the center of the map.
+- [ ] `/clearzombies` instantly removes all zombies from the map.
+- [ ] `/speed` toggles movement speed to 800 and back for the current player only.
+- [ ] `/wipebase` instantly destroys the player's own Stash and triggers the base wipe sequence.
+
+## 9. Minimap & Selling Buildings
+- [ ] Minimap (200x200) renders in the bottom-right corner.
+- [ ] Minimap accurately displays the local player (white dot), other players (grey dots), and the player's Stash (yellow dot).
+- [ ] Pressing 'E' while aiming at an owned Wall or Tower sells it and makes it disappear for all players.
+- [ ] Selling refunds exactly 50% of the building's resource cost.
+- [ ] Pressing 'E' on empty coordinates, other players' buildings, or the Stash does nothing.
+
+## 10. Gold Generation & Upgrades
+- [ ] HUD displays a Gold counter starting at 0.
+- [ ] Placing a Stash generates +10 Gold per second exclusively for the owner.
+- [ ] Pressing 'U' while aiming at an owned Level 1 Wall upgrades it to a Level 2 Stone Wall (turns grey).
+- [ ] Upgrading deducts 20 Stone and increases the wall's HP to 300.
+- [ ] Selling a Level 2 Stone Wall refunds exactly 10 Stone.
+- [ ] Pressing 'U' on empty coordinates or other players' buildings does nothing.

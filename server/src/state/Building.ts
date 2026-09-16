@@ -7,6 +7,7 @@ export const Building = schema(
     x: t.number(),
     y: t.number(),
     hp: t.uint16(),
+    level: t.uint8(),
     ownerId: t.string(),
   },
   "Building",

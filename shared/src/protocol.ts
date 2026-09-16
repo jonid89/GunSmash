@@ -29,6 +29,11 @@ export type SellIntent = {
   y: number;
 };
 
+export type UpgradeIntent = {
+  x: number;
+  y: number;
+};
+
 export type PlayerInput = {
   seq: number;
   moveX: number;
@@ -39,6 +44,7 @@ export type PlayerInput = {
   bits: number;
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
+  upgradeIntent?: UpgradeIntent;
 };
 
 export const ResourceType = {

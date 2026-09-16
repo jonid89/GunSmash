@@ -1,4 +1,4 @@
-import { isBuildingType, type BuildIntent, type PlayerInput, type SellIntent } from "@zombs/shared";
+import { isBuildingType, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export function parsePlayerInput(message: unknown): StoredInput | undefined {
@@ -36,6 +36,10 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
   if (sell) {
     stored.sellIntent = sell;
   }
+  const upgrade = parseGridIntent(raw.upgradeIntent);
+  if (upgrade) {
+    stored.upgradeIntent = upgrade;
+  }
   return stored;
 }
 
@@ -57,6 +61,10 @@ function parseBuildIntent(value: unknown): BuildIntent | undefined {
 }
 
 function parseSellIntent(value: unknown): SellIntent | undefined {
+  return parseGridIntent(value);
+}
+
+function parseGridIntent(value: unknown): UpgradeIntent | undefined {
   if (typeof value !== "object" || value === null) {
     return undefined;
   }

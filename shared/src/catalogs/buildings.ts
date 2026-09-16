@@ -6,11 +6,15 @@ export const BuildingType = {
 
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
 
-export type BuildingStats = {
+export type BuildingLevelStats = {
   wood: number;
   stone: number;
   maxHp: number;
+};
+
+export type BuildingStats = BuildingLevelStats & {
   maxPerPlayer: number;
+  levels: Record<number, BuildingLevelStats>;
 };
 
 export const BUILDING_CATALOG: Record<BuildingType, BuildingStats> = {
@@ -19,18 +23,28 @@ export const BUILDING_CATALOG: Record<BuildingType, BuildingStats> = {
     stone: 0,
     maxHp: 500,
     maxPerPlayer: 1,
+    levels: {
+      1: { wood: 0, stone: 0, maxHp: 500 },
+    },
   },
   [BuildingType.WALL]: {
     wood: 10,
     stone: 0,
     maxHp: 100,
     maxPerPlayer: Number.POSITIVE_INFINITY,
+    levels: {
+      1: { wood: 10, stone: 0, maxHp: 100 },
+      2: { wood: 0, stone: 20, maxHp: 300 },
+    },
   },
   [BuildingType.TOWER]: {
     wood: 20,
     stone: 10,
     maxHp: 150,
     maxPerPlayer: Number.POSITIVE_INFINITY,
+    levels: {
+      1: { wood: 20, stone: 10, maxHp: 150 },
+    },
   },
 };
 
@@ -40,4 +54,15 @@ export function isBuildingType(value: string): value is BuildingType {
     value === BuildingType.WALL ||
     value === BuildingType.TOWER
   );
+}
+
+export function buildingLevelStats(
+  type: string,
+  level = 1,
+): BuildingLevelStats {
+  if (!isBuildingType(type)) {
+    return { wood: 0, stone: 0, maxHp: 100 };
+  }
+  const catalog = BUILDING_CATALOG[type];
+  return catalog.levels[level] ?? catalog.levels[1] ?? catalog;
 }

@@ -9,6 +9,7 @@ export const Player = schema(
     hp: t.uint16(),
     wood: t.uint32(),
     stone: t.uint32(),
+    gold: t.uint32(),
     lastProcessedSeq: t.uint32(),
     isAdmin: t.boolean(),
   },

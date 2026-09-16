@@ -1,4 +1,4 @@
-import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput, type SellIntent } from "@zombs/shared";
+import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
 import { setBuildSelection } from "../ui/hud";
@@ -13,6 +13,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     BuildingType.WALL;
   let pendingBuild: BuildIntent | undefined;
   let pendingSell: SellIntent | undefined;
+  let pendingUpgrade: UpgradeIntent | undefined;
 
   const pointerWorld = () => {
     const worldPos = world.toLocal({ x: pointerX, y: pointerY });
@@ -56,6 +57,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "KeyE") {
       queueSell();
+    }
+    if (event.code === "KeyU") {
+      pendingUpgrade = pointerWorld();
     }
     pressed.add(event.code);
   };
@@ -116,6 +120,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (pendingSell) {
       input.sellIntent = pendingSell;
       pendingSell = undefined;
+    }
+    if (pendingUpgrade) {
+      input.upgradeIntent = pendingUpgrade;
+      pendingUpgrade = undefined;
     }
     room.send(MESSAGE.INPUT, input);
   }, TICK_MS);
