@@ -4,3 +4,14 @@ export function setStatus(text: string): void {
     el.textContent = text;
   }
 }
+
+export function setInventory(wood: number, stone: number): void {
+  const woodEl = document.getElementById("wood");
+  const stoneEl = document.getElementById("stone");
+  if (woodEl) {
+    woodEl.textContent = String(wood);
+  }
+  if (stoneEl) {
+    stoneEl.textContent = String(stone);
+  }
+}

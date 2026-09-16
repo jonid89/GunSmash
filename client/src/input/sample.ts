@@ -10,6 +10,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   let isShooting = false;
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (event.code === "Space") {
+      event.preventDefault();
+    }
     pressed.add(event.code);
   };
   const onKeyUp = (event: KeyboardEvent) => {
@@ -51,6 +54,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
       isShooting,
+      isHarvesting: pressed.has("Space"),
       bits: 0,
     };
     room.send(MESSAGE.INPUT, input);

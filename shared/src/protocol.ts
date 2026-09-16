@@ -25,9 +25,17 @@ export type PlayerInput = {
   moveY: number;
   aim: number;
   isShooting: boolean;
+  isHarvesting: boolean;
   bits: number;
   build?: BuildIntent;
 };
+
+export const ResourceType = {
+  WOOD: "wood",
+  STONE: "stone",
+} as const;
+
+export type ResourceType = (typeof ResourceType)[keyof typeof ResourceType];
 
 export type ShotEvent = {
   x: number;

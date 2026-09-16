@@ -4,4 +4,5 @@ export type StoredInput = {
   moveY: number;
   aim: number;
   isShooting: boolean;
+  isHarvesting: boolean;
 };

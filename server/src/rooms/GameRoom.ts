@@ -2,6 +2,7 @@ import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import { MAP_BOUNDS, MAX_PLAYERS, MESSAGE, PLAYER_MAX_HP, TICK_MS } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
+import { scatterResourceNodes } from "../sim/resources.js";
 import { stepSimulation } from "../sim/tick.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
@@ -14,9 +15,11 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly spawn = { nextZombieId: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
+  private readonly harvestCooldowns = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
+    scatterResourceNodes(this.state);
     this.setSimulationInterval(() => {
       const shots = stepSimulation(
         this.state,
@@ -24,6 +27,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.spawn,
         this.weaponCooldowns,
         this.zombieAttackCooldowns,
+        this.harvestCooldowns,
       );
       for (const shot of shots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -50,6 +54,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.y = MAP_BOUNDS.height / 2;
     player.aim = 0;
     player.hp = PLAYER_MAX_HP;
+    player.wood = 0;
+    player.stone = 0;
     player.lastProcessedSeq = 0;
     this.state.players.set(client.sessionId, player);
     this.moveIntents.set(client.sessionId, {
@@ -58,13 +64,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       moveY: 0,
       aim: 0,
       isShooting: false,
+      isHarvesting: false,
     });
     this.weaponCooldowns.set(client.sessionId, 0);
+    this.harvestCooldowns.set(client.sessionId, 0);
   }
 
   onLeave(client: Client): void {
     this.state.players.delete(client.sessionId);
     this.moveIntents.delete(client.sessionId);
     this.weaponCooldowns.delete(client.sessionId);
+    this.harvestCooldowns.delete(client.sessionId);
   }
 }

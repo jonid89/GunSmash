@@ -25,3 +25,7 @@ export const WEAPON_COOLDOWN = 200;
 export const WEAPON_DAMAGE = 10;
 export const WEAPON_RANGE = 480;
 export const WEAPON_CONE_HALF = 0.28;
+
+export const HARVEST_COOLDOWN = 500;
+export const HARVEST_RANGE = 60;
+export const HARVEST_AMOUNT = 5;

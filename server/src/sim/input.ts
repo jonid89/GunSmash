@@ -26,6 +26,7 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
     moveY: y,
     aim: raw.aim,
     isShooting: raw.isShooting === true,
+    isHarvesting: raw.isHarvesting === true,
   };
 }
 
