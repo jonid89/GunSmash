@@ -6,6 +6,7 @@ export const Player = schema(
     x: t.number(),
     y: t.number(),
     aim: t.number(),
+    hp: t.uint8(),
     lastProcessedSeq: t.uint32(),
   },
   "Player",

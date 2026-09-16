@@ -1,13 +1,44 @@
-import { Graphics } from "pixi.js";
+import { PLAYER_MAX_HP } from "@zombs/shared";
+import { Container, Graphics } from "pixi.js";
 
-const PLAYER_RADIUS = 18;
+export const PLAYER_RADIUS = 18;
 
-export function createPlayerView(sessionId: string): Graphics {
-  const graphic = new Graphics();
-  graphic.circle(0, 0, PLAYER_RADIUS).fill(colorFromId(sessionId));
-  graphic.stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
-  graphic.rect(PLAYER_RADIUS - 2, -3, 14, 6).fill(0xf8fafc);
-  return graphic;
+const BAR_WIDTH = 36;
+const BAR_HEIGHT = 5;
+const BAR_Y = -PLAYER_RADIUS - 12;
+
+export type PlayerView = {
+  root: Container;
+  body: Graphics;
+  hpFill: Graphics;
+};
+
+export function createPlayerView(sessionId: string): PlayerView {
+  const root = new Container();
+
+  const body = new Graphics();
+  body.circle(0, 0, PLAYER_RADIUS).fill(colorFromId(sessionId));
+  body.stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
+  body.rect(PLAYER_RADIUS - 2, -3, 14, 6).fill(0xf8fafc);
+  root.addChild(body);
+
+  const hpBg = new Graphics();
+  hpBg.rect(-BAR_WIDTH / 2, BAR_Y, BAR_WIDTH, BAR_HEIGHT).fill(0x1f2937);
+  root.addChild(hpBg);
+
+  const hpFill = new Graphics();
+  root.addChild(hpFill);
+  setPlayerHealthBar(hpFill, PLAYER_MAX_HP);
+
+  return { root, body, hpFill };
+}
+
+export function setPlayerHealthBar(hpFill: Graphics, hp: number): void {
+  const ratio = Math.min(1, Math.max(0, hp / PLAYER_MAX_HP));
+  hpFill.clear();
+  hpFill
+    .rect(-BAR_WIDTH / 2, BAR_Y, BAR_WIDTH * ratio, BAR_HEIGHT)
+    .fill(ratio > 0.35 ? 0x22c55e : 0xef4444);
 }
 
 function colorFromId(id: string): number {

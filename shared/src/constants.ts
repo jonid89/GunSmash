@@ -13,10 +13,13 @@ export const MAP_BOUNDS = {
 export const MAX_PLAYERS = 16;
 
 export const PLAYER_SPEED = 200;
+export const PLAYER_MAX_HP = 100;
 
 export const ZOMBIE_SPEED = 100;
-
 export const ZOMBIE_MAX_HP = 30;
+export const ZOMBIE_DAMAGE = 10;
+export const ZOMBIE_ATTACK_COOLDOWN = 1000;
+export const ZOMBIE_ATTACK_RANGE = 40;
 
 export const WEAPON_COOLDOWN = 200;
 export const WEAPON_DAMAGE = 10;

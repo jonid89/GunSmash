@@ -1,6 +1,6 @@
 import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
-import { MAP_BOUNDS, MAX_PLAYERS, MESSAGE, TICK_MS } from "@zombs/shared";
+import { MAP_BOUNDS, MAX_PLAYERS, MESSAGE, PLAYER_MAX_HP, TICK_MS } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { stepSimulation } from "../sim/tick.js";
 import { GameState } from "../state/GameState.js";
@@ -13,6 +13,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
+  private readonly zombieAttackCooldowns = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
@@ -22,6 +23,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.moveIntents,
         this.spawn,
         this.weaponCooldowns,
+        this.zombieAttackCooldowns,
       );
       for (const shot of shots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -47,6 +49,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.x = MAP_BOUNDS.width / 2 + (index % 8) * 48;
     player.y = MAP_BOUNDS.height / 2;
     player.aim = 0;
+    player.hp = PLAYER_MAX_HP;
     player.lastProcessedSeq = 0;
     this.state.players.set(client.sessionId, player);
     this.moveIntents.set(client.sessionId, {

@@ -4,7 +4,7 @@ import { connectGameRoom, getStateCallbacks } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
 import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
-import { createPlayerView } from "./render/views/PlayerView";
+import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
 import { listenForShots } from "./render/shotVfx";
 import { setStatus } from "./ui/hud";
@@ -20,7 +20,7 @@ async function boot(): Promise<void> {
   const room = await connectGameRoom();
   setStatus(`Connected · session ${room.sessionId}`);
 
-  const playerViews = new Map<string, Graphics>();
+  const playerViews = new Map<string, PlayerView>();
   const zombieViews = new Map<string, Graphics>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
@@ -31,14 +31,16 @@ async function boot(): Promise<void> {
 
   players.onAdd((player, sessionId) => {
     const view = createPlayerView(sessionId);
-    view.position.set(player.x, player.y);
-    view.rotation = player.aim ?? 0;
-    actors.addChild(view);
+    view.root.position.set(player.x, player.y);
+    view.body.rotation = player.aim ?? 0;
+    setPlayerHealthBar(view.hpFill, player.hp ?? 0);
+    actors.addChild(view.root);
     playerViews.set(sessionId, view);
 
     callbacks(player).onChange(() => {
-      view.position.set(player.x, player.y);
-      view.rotation = player.aim ?? 0;
+      view.root.position.set(player.x, player.y);
+      view.body.rotation = player.aim ?? 0;
+      setPlayerHealthBar(view.hpFill, player.hp ?? 0);
     });
   });
 
@@ -47,7 +49,7 @@ async function boot(): Promise<void> {
     if (!view) {
       return;
     }
-    view.destroy();
+    view.root.destroy();
     playerViews.delete(sessionId);
   });
 
