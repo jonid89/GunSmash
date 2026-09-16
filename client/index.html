@@ -39,24 +39,35 @@
         pointer-events: none;
         line-height: 1.45;
       }
-      #cheat {
-        display: none;
+      #cheats {
         position: fixed;
-        left: 50%;
-        bottom: 24px;
-        transform: translateX(-50%);
+        top: 12px;
+        left: 12px;
+        margin-top: 118px;
         z-index: 2;
-        width: min(480px, calc(100% - 32px));
-        padding: 8px 12px;
-        border: 1px solid #3f3f46;
-        border-radius: 6px;
-        background: #18181b;
-        color: #f4f4f5;
-        font: inherit;
-        font-size: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding: 8px;
+        width: 140px;
+        border-radius: 8px;
+        background: rgba(15, 15, 18, 0.72);
+        pointer-events: auto;
       }
-      #cheat.visible {
-        display: block;
+      #cheats button {
+        margin: 0;
+        padding: 6px 8px;
+        border: 1px solid #3f3f46;
+        border-radius: 4px;
+        background: #27272a;
+        color: #e8e8ed;
+        font: inherit;
+        font-size: 12px;
+        text-align: left;
+        cursor: pointer;
+      }
+      #cheats button:hover {
+        background: #3f3f46;
       }
     </style>
   </head>
@@ -73,7 +84,16 @@
       <div>XY: <span id="debug-xy">—</span></div>
       <div>Ping: <span id="debug-ping">—</span></div>
     </div>
-    <input id="cheat" type="text" autocomplete="off" spellcheck="false" placeholder="/resources  /god  /day  /night  /spawnzombie" />
+    <div id="cheats">
+      <button type="button" data-cheat="/resources">Resources</button>
+      <button type="button" data-cheat="/god">God</button>
+      <button type="button" data-cheat="/day">Day</button>
+      <button type="button" data-cheat="/night">Night</button>
+      <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
+      <button type="button" data-cheat="/clearzombies">Clear zombies</button>
+      <button type="button" data-cheat="/speed">Speed</button>
+      <button type="button" data-cheat="/wipebase">Wipe base</button>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

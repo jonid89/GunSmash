@@ -1,11 +1,14 @@
 import {
+  BuildingType,
   DAY_DURATION,
+  MAP_BOUNDS,
   NIGHT_DURATION,
   PHASE_DAY,
   PHASE_NIGHT,
   type CheatPayload,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import { destroyDeadBuilding } from "./buildings.js";
 import type { SpawnContext } from "./waves.js";
 import { spawnZombieAt } from "./waves.js";
 
@@ -18,39 +21,71 @@ export function applyCheat(
   payload: unknown,
   spawn: SpawnContext,
   godMode: Set<string>,
-): void {
+  fastMove: Set<string>,
+): string | undefined {
   const player = state.players.get(sessionId);
   if (!player?.isAdmin) {
-    return;
+    return undefined;
   }
   const command = parseCheatCommand(payload);
   if (!command) {
-    return;
+    return undefined;
   }
 
   if (command === "/resources") {
     player.wood = CHEAT_RESOURCES;
     player.stone = CHEAT_RESOURCES;
-    return;
+    return undefined;
   }
   if (command === "/god") {
     godMode.add(sessionId);
     player.hp = GOD_HP;
-    return;
+    return undefined;
   }
   if (command === "/day") {
     state.wavePhase = PHASE_DAY;
     state.phaseTimeRemaining = DAY_DURATION;
-    return;
+    return undefined;
   }
   if (command === "/night") {
     state.wavePhase = PHASE_NIGHT;
     state.phaseTimeRemaining = NIGHT_DURATION;
-    return;
+    return undefined;
   }
   if (command === "/spawnzombie") {
-    spawnZombieAt(state, spawn, player.x, player.y);
+    spawnZombieAt(state, spawn, MAP_BOUNDS.width / 2, MAP_BOUNDS.height / 2);
+    return undefined;
   }
+  if (command === "/clearzombies") {
+    const ids = [...state.zombies.keys()];
+    for (const id of ids) {
+      state.zombies.delete(id);
+    }
+    return undefined;
+  }
+  if (command === "/speed") {
+    if (fastMove.has(sessionId)) {
+      fastMove.delete(sessionId);
+    } else {
+      fastMove.add(sessionId);
+    }
+    return undefined;
+  }
+  if (command === "/wipebase") {
+    return wipePlayerStash(state, sessionId);
+  }
+  return undefined;
+}
+
+function wipePlayerStash(state: GameState, ownerId: string): string | undefined {
+  for (const [id, building] of state.buildings) {
+    if (building.ownerId !== ownerId || building.type !== BuildingType.STASH) {
+      continue;
+    }
+    building.hp = 0;
+    return destroyDeadBuilding(state, id);
+  }
+  return undefined;
 }
 
 function parseCheatCommand(payload: unknown): string | undefined {

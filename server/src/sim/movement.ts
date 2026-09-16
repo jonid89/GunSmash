@@ -8,14 +8,16 @@ const DT = 1 / TICK_RATE;
 export function applyMovement(
   state: GameState,
   inputs: Map<string, StoredInput>,
+  fastMove: Set<string>,
 ): void {
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
     if (input) {
       player.lastProcessedSeq = input.seq;
       player.aim = input.aim;
-      player.x += input.moveX * PLAYER_SPEED * DT;
-      player.y += input.moveY * PLAYER_SPEED * DT;
+      const speed = fastMove.has(sessionId) ? 800 : PLAYER_SPEED;
+      player.x += input.moveX * speed * DT;
+      player.y += input.moveY * speed * DT;
     }
     const separated = separateFromBuildings(
       state,

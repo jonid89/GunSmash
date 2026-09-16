@@ -25,8 +25,9 @@ export function stepSimulation(
   buildings: BuildingContext,
   towerCooldowns: Map<string, number>,
   godMode: Set<string>,
+  fastMove: Set<string>,
 ): SimEvents {
-  applyMovement(state, inputs);
+  applyMovement(state, inputs, fastMove);
   applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
   advanceWavePhase(state);

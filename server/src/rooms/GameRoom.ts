@@ -28,6 +28,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly buildings = { nextBuildingId: 0 };
   private readonly towerCooldowns = new Map<string, number>();
   private readonly godMode = new Set<string>();
+  private readonly fastMove = new Set<string>();
 
   onCreate(): void {
     this.setState(new GameState());
@@ -46,6 +47,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.buildings,
         this.towerCooldowns,
         this.godMode,
+        this.fastMove,
       );
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -75,13 +77,23 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
 
     this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
-      applyCheat(
+      const wipedOwner = applyCheat(
         this.state,
         client.sessionId,
         message,
         this.spawn,
         this.godMode,
+        this.fastMove,
       );
+      if (!wipedOwner) {
+        return;
+      }
+      for (const roomClient of this.clients) {
+        if (roomClient.sessionId === wipedOwner) {
+          roomClient.send(MESSAGE.BASE_DESTROYED);
+          break;
+        }
+      }
     });
   }
 
@@ -116,5 +128,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.weaponCooldowns.delete(client.sessionId);
     this.harvestCooldowns.delete(client.sessionId);
     this.godMode.delete(client.sessionId);
+    this.fastMove.delete(client.sessionId);
   }
 }

@@ -14,7 +14,7 @@ import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
 import { setInventory, setStatus, setWaveHud } from "./ui/hud";
 import { startDebugOverlay } from "./ui/debug";
-import { startCheatChat } from "./ui/cheatChat";
+import { startCheatPanel } from "./ui/cheatPanel";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
@@ -169,7 +169,7 @@ async function boot(): Promise<void> {
   syncWaveUi();
 
   startInputDispatch(room, world);
-  startCheatChat(room);
+  startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number }
