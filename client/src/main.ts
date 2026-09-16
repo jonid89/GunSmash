@@ -6,11 +6,12 @@ import { fitWorldToView } from "./render/camera";
 import { createWorldLayers } from "./render/layers";
 import { createPlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
+import { listenForShots } from "./render/shotVfx";
 import { setStatus } from "./ui/hud";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
-  const { world, actors } = createWorldLayers();
+  const { world, actors, fx } = createWorldLayers();
   app.stage.addChild(world);
   fitWorldToView(app, world);
   app.renderer.on("resize", () => fitWorldToView(app, world));
@@ -31,11 +32,13 @@ async function boot(): Promise<void> {
   players.onAdd((player, sessionId) => {
     const view = createPlayerView(sessionId);
     view.position.set(player.x, player.y);
+    view.rotation = player.aim ?? 0;
     actors.addChild(view);
     playerViews.set(sessionId, view);
 
     callbacks(player).onChange(() => {
       view.position.set(player.x, player.y);
+      view.rotation = player.aim ?? 0;
     });
   });
 
@@ -68,7 +71,8 @@ async function boot(): Promise<void> {
     zombieViews.delete(id);
   });
 
-  startInputDispatch(room);
+  startInputDispatch(room, world);
+  listenForShots(room, fx);
 }
 
 boot().catch((error: unknown) => {

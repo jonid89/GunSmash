@@ -6,6 +6,7 @@ export function createPlayerView(sessionId: string): Graphics {
   const graphic = new Graphics();
   graphic.circle(0, 0, PLAYER_RADIUS).fill(colorFromId(sessionId));
   graphic.stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
+  graphic.rect(PLAYER_RADIUS - 2, -3, 14, 6).fill(0xf8fafc);
   return graphic;
 }
 

@@ -1,4 +1,4 @@
-import { MAP_BOUNDS } from "@zombs/shared";
+import { MAP_BOUNDS, ZOMBIE_MAX_HP } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
 
@@ -20,7 +20,7 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
   zombie.id = id;
   zombie.x = randomInRange(MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
   zombie.y = randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
-  zombie.hp = 100;
+  zombie.hp = ZOMBIE_MAX_HP;
   state.zombies.set(id, zombie);
 }
 

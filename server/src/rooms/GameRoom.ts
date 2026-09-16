@@ -12,11 +12,20 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0 };
+  private readonly weaponCooldowns = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
     this.setSimulationInterval(() => {
-      stepSimulation(this.state, this.moveIntents, this.spawn);
+      const shots = stepSimulation(
+        this.state,
+        this.moveIntents,
+        this.spawn,
+        this.weaponCooldowns,
+      );
+      for (const shot of shots) {
+        this.broadcast(MESSAGE.SHOT, shot);
+      }
     }, TICK_MS);
 
     this.onMessage(MESSAGE.INPUT, (client, message: unknown) => {
@@ -37,13 +46,22 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.id = client.sessionId;
     player.x = MAP_BOUNDS.width / 2 + (index % 8) * 48;
     player.y = MAP_BOUNDS.height / 2;
+    player.aim = 0;
     player.lastProcessedSeq = 0;
     this.state.players.set(client.sessionId, player);
-    this.moveIntents.set(client.sessionId, { seq: 0, moveX: 0, moveY: 0 });
+    this.moveIntents.set(client.sessionId, {
+      seq: 0,
+      moveX: 0,
+      moveY: 0,
+      aim: 0,
+      isShooting: false,
+    });
+    this.weaponCooldowns.set(client.sessionId, 0);
   }
 
   onLeave(client: Client): void {
     this.state.players.delete(client.sessionId);
     this.moveIntents.delete(client.sessionId);
+    this.weaponCooldowns.delete(client.sessionId);
   }
 }

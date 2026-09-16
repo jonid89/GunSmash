@@ -12,6 +12,7 @@ export function applyMovement(
     const input = inputs.get(sessionId);
     if (input) {
       player.lastProcessedSeq = input.seq;
+      player.aim = input.aim;
       player.x += input.moveX * PLAYER_SPEED * DT;
       player.y += input.moveY * PLAYER_SPEED * DT;
     }

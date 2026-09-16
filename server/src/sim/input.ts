@@ -15,12 +15,17 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
   if (!Number.isFinite(raw.moveX) || !Number.isFinite(raw.moveY)) {
     return undefined;
   }
+  if (typeof raw.aim !== "number" || !Number.isFinite(raw.aim)) {
+    return undefined;
+  }
 
   const { x, y } = clampUnit(raw.moveX, raw.moveY);
   return {
     seq: raw.seq >>> 0,
     moveX: x,
     moveY: y,
+    aim: raw.aim,
+    isShooting: raw.isShooting === true,
   };
 }
 

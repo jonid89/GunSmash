@@ -15,3 +15,10 @@ export const MAX_PLAYERS = 16;
 export const PLAYER_SPEED = 200;
 
 export const ZOMBIE_SPEED = 100;
+
+export const ZOMBIE_MAX_HP = 30;
+
+export const WEAPON_COOLDOWN = 200;
+export const WEAPON_DAMAGE = 10;
+export const WEAPON_RANGE = 480;
+export const WEAPON_CONE_HALF = 0.28;
