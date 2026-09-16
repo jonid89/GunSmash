@@ -13,12 +13,19 @@ export type BuildingView = {
 export function createBuildingView(type: string, hp: number): BuildingView {
   const root = new Container();
   const size = type === BuildingType.STASH ? GRID_SIZE * 1.4 : GRID_SIZE;
-  const color = type === BuildingType.STASH ? 0xeab308 : 0x92400e;
-  const stroke = type === BuildingType.STASH ? 0xa16207 : 0x451a03;
 
   const body = new Graphics();
-  body.rect(-size / 2, -size / 2, size, size).fill(color);
-  body.stroke({ width: 2, color: stroke });
+  if (type === BuildingType.TOWER) {
+    body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
+    body.stroke({ width: 2, color: 0x374151 });
+    body.circle(0, 0, size * 0.22).fill(0x3b82f6);
+  } else if (type === BuildingType.STASH) {
+    body.rect(-size / 2, -size / 2, size, size).fill(0xeab308);
+    body.stroke({ width: 2, color: 0xa16207 });
+  } else {
+    body.rect(-size / 2, -size / 2, size, size).fill(0x92400e);
+    body.stroke({ width: 2, color: 0x451a03 });
+  }
   root.addChild(body);
 
   const barY = -size / 2 - 10;

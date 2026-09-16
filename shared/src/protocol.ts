@@ -5,6 +5,7 @@ export const ROOM_NAME = "game";
 export const MESSAGE = {
   INPUT: "input",
   SHOT: "shot",
+  TOWER_SHOT: "tower_shot",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -43,4 +44,11 @@ export type ShotEvent = {
   x: number;
   y: number;
   aim: number;
+};
+
+export type TowerShotEvent = {
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
 };

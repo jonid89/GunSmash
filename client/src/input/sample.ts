@@ -9,7 +9,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
   let pointerY = window.innerHeight / 2;
   let isShooting = false;
-  let selectedType: typeof BuildingType.STASH | typeof BuildingType.WALL =
+  let selectedType: (typeof BuildingType)[keyof typeof BuildingType] =
     BuildingType.WALL;
   let pendingBuild: BuildIntent | undefined;
 
@@ -31,6 +31,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.code === "Digit2") {
       selectedType = BuildingType.WALL;
       setBuildSelection("Wall");
+    }
+    if (event.code === "Digit3") {
+      selectedType = BuildingType.TOWER;
+      setBuildSelection("Tower");
     }
     if (event.code === "KeyB") {
       queueBuild();

@@ -1,4 +1,4 @@
-import type { ShotEvent } from "@zombs/shared";
+import type { ShotEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
@@ -6,7 +6,13 @@ import { applyBuildingPlacement, type BuildingContext } from "./buildings.js";
 import { resolveHitscan } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
+import { resolveTowers } from "./towers.js";
 import { spawnZombies, type SpawnContext } from "./waves.js";
+
+export type SimEvents = {
+  playerShots: ShotEvent[];
+  towerShots: TowerShotEvent[];
+};
 
 export function stepSimulation(
   state: GameState,
@@ -16,14 +22,16 @@ export function stepSimulation(
   zombieAttackCooldowns: Map<string, number>,
   harvestCooldowns: Map<string, number>,
   buildings: BuildingContext,
-): ShotEvent[] {
+  towerCooldowns: Map<string, number>,
+): SimEvents {
   applyMovement(state, inputs);
   applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
   spawnZombies(state, spawn);
   chaseNearestPlayer(state, zombieAttackCooldowns);
-  const shots = resolveHitscan(state, inputs, weaponCooldowns);
+  const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
+  const towerShots = resolveTowers(state, towerCooldowns, spawn);
   respawnDeadPlayers(state);
   state.tick += 1;
-  return shots;
+  return { playerShots, towerShots };
 }

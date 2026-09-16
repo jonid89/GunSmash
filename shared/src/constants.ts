@@ -33,3 +33,7 @@ export const HARVEST_RANGE = 60;
 export const HARVEST_AMOUNT = 5;
 
 export const GRID_SIZE = 40;
+
+export const TOWER_RANGE = 150;
+export const TOWER_COOLDOWN = 500;
+export const TOWER_DAMAGE = 10;

@@ -10,6 +10,9 @@ export {
   PLAYER_SPEED,
   TICK_MS,
   TICK_RATE,
+  TOWER_COOLDOWN,
+  TOWER_DAMAGE,
+  TOWER_RANGE,
   WEAPON_CONE_HALF,
   WEAPON_COOLDOWN,
   WEAPON_DAMAGE,
@@ -45,4 +48,5 @@ export {
   type MessageType,
   type PlayerInput,
   type ShotEvent,
+  type TowerShotEvent,
 } from "./protocol.js";

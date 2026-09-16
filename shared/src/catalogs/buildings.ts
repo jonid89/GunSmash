@@ -1,6 +1,7 @@
 export const BuildingType = {
   STASH: "stash",
   WALL: "wall",
+  TOWER: "tower",
 } as const;
 
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
@@ -25,8 +26,18 @@ export const BUILDING_CATALOG: Record<BuildingType, BuildingStats> = {
     maxHp: 100,
     maxPerPlayer: Number.POSITIVE_INFINITY,
   },
+  [BuildingType.TOWER]: {
+    wood: 20,
+    stone: 10,
+    maxHp: 150,
+    maxPerPlayer: Number.POSITIVE_INFINITY,
+  },
 };
 
 export function isBuildingType(value: string): value is BuildingType {
-  return value === BuildingType.STASH || value === BuildingType.WALL;
+  return (
+    value === BuildingType.STASH ||
+    value === BuildingType.WALL ||
+    value === BuildingType.TOWER
+  );
 }

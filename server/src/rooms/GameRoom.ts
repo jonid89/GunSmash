@@ -17,12 +17,13 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
   private readonly buildings = { nextBuildingId: 0 };
+  private readonly towerCooldowns = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
     scatterResourceNodes(this.state);
     this.setSimulationInterval(() => {
-      const shots = stepSimulation(
+      const events = stepSimulation(
         this.state,
         this.moveIntents,
         this.spawn,
@@ -30,9 +31,13 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.zombieAttackCooldowns,
         this.harvestCooldowns,
         this.buildings,
+        this.towerCooldowns,
       );
-      for (const shot of shots) {
+      for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
+      }
+      for (const shot of events.towerShots) {
+        this.broadcast(MESSAGE.TOWER_SHOT, shot);
       }
     }, TICK_MS);
 
