@@ -1,14 +1,21 @@
-import { MAP_BOUNDS } from "@zombs/shared";
 import type { Application, Container } from "pixi.js";
 
-export function fitWorldToView(app: Application, world: Container): void {
-  const scale = Math.min(
-    app.renderer.width / MAP_BOUNDS.width,
-    app.renderer.height / MAP_BOUNDS.height,
-  );
-  world.scale.set(scale);
-  world.position.set(
-    (app.renderer.width - MAP_BOUNDS.width * scale) / 2,
-    (app.renderer.height - MAP_BOUNDS.height * scale) / 2,
-  );
+export function followWorldTarget(
+  world: Container,
+  x: number,
+  y: number,
+  viewWidth: number,
+  viewHeight: number,
+): void {
+  world.scale.set(1);
+  world.position.set(viewWidth / 2 - x, viewHeight / 2 - y);
+}
+
+export function followLocalPlayer(
+  app: Application,
+  world: Container,
+  x: number,
+  y: number,
+): void {
+  followWorldTarget(world, x, y, app.renderer.width, app.renderer.height);
 }

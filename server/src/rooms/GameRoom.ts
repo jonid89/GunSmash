@@ -50,6 +50,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const shot of events.towerShots) {
         this.broadcast(MESSAGE.TOWER_SHOT, shot);
       }
+      for (const ownerId of events.baseDestroyed) {
+        for (const client of this.clients) {
+          if (client.sessionId === ownerId) {
+            client.send(MESSAGE.BASE_DESTROYED);
+            break;
+          }
+        }
+      }
     }, TICK_MS);
 
     this.onMessage(MESSAGE.INPUT, (client, message: unknown) => {

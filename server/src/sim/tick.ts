@@ -12,6 +12,7 @@ import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
 export type SimEvents = {
   playerShots: ShotEvent[];
   towerShots: TowerShotEvent[];
+  baseDestroyed: string[];
 };
 
 export function stepSimulation(
@@ -29,10 +30,10 @@ export function stepSimulation(
   applyBuildingPlacement(state, inputs, buildings);
   advanceWavePhase(state);
   spawnZombies(state, spawn);
-  chaseNearestPlayer(state, zombieAttackCooldowns);
+  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);
   respawnDeadPlayers(state);
   state.tick += 1;
-  return { playerShots, towerShots };
+  return { playerShots, towerShots, baseDestroyed };
 }

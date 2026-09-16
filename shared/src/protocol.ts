@@ -6,6 +6,7 @@ export const MESSAGE = {
   INPUT: "input",
   SHOT: "shot",
   TOWER_SHOT: "tower_shot",
+  BASE_DESTROYED: "base_destroyed",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];

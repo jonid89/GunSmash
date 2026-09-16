@@ -3,7 +3,8 @@ import { PHASE_NIGHT } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
-import { fitWorldToView } from "./render/camera";
+import { followLocalPlayer } from "./render/camera";
+import { listenForBaseDestroyed } from "./render/baseDestroyed";
 import { createWorldLayers } from "./render/layers";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
@@ -15,14 +16,13 @@ import { setInventory, setStatus, setWaveHud } from "./ui/hud";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
-  const { world, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
+  const { world, ui, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
     createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   app.stage.addChild(world);
   app.stage.addChild(nightOverlay);
-  fitWorldToView(app, world);
+  app.stage.addChild(ui);
   app.renderer.on("resize", () => {
-    fitWorldToView(app, world);
     resizeNightOverlay(nightOverlay, app.renderer.width, app.renderer.height);
   });
 
@@ -142,6 +142,20 @@ async function boot(): Promise<void> {
 
   startInputDispatch(room, world);
   listenForShots(room, fx);
+  listenForBaseDestroyed(room, ui, () => ({
+    width: app.renderer.width,
+    height: app.renderer.height,
+  }));
+
+  app.ticker.add(() => {
+    const local = room.state.players.get(room.sessionId) as
+      | { x: number; y: number }
+      | undefined;
+    if (!local) {
+      return;
+    }
+    followLocalPlayer(app, world, local.x, local.y);
+  });
 }
 
 boot().catch((error: unknown) => {

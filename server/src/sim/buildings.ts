@@ -67,6 +67,33 @@ export function applyBuildingPlacement(
   }
 }
 
+export function destroyDeadBuilding(
+  state: GameState,
+  buildingId: string,
+): string | undefined {
+  const building = state.buildings.get(buildingId);
+  if (!building || building.hp > 0) {
+    return undefined;
+  }
+
+  if (building.type !== BuildingType.STASH) {
+    state.buildings.delete(buildingId);
+    return undefined;
+  }
+
+  const ownerId = building.ownerId;
+  const toRemove: string[] = [];
+  for (const [id, owned] of state.buildings) {
+    if (owned.ownerId === ownerId) {
+      toRemove.push(id);
+    }
+  }
+  for (const id of toRemove) {
+    state.buildings.delete(id);
+  }
+  return ownerId;
+}
+
 function cellOccupied(state: GameState, x: number, y: number): boolean {
   for (const building of state.buildings.values()) {
     if (building.x === x && building.y === y) {

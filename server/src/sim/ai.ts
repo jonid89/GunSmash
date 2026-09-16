@@ -16,6 +16,7 @@ import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { separateFromBuildings } from "./collision.js";
+import { destroyDeadBuilding } from "./buildings.js";
 
 const DT = 1 / TICK_RATE;
 const ATTACK_COOLDOWN_SEC = ZOMBIE_ATTACK_COOLDOWN / 1000;
@@ -28,8 +29,9 @@ type SiegeTarget =
 export function chaseNearestPlayer(
   state: GameState,
   attackCooldowns: Map<string, number>,
-): void {
+): string[] {
   pruneMissing(state, attackCooldowns);
+  const stashOwners: string[] = [];
 
   for (const [id, zombie] of state.zombies) {
     const remaining = attackCooldowns.get(id) ?? 0;
@@ -46,7 +48,10 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "stash" && inMeleeOfBuilding(zombie.x, zombie.y, target.building)) {
-      tryAttackBuilding(state, target.id, target.building, attackCooldowns, id);
+      const ownerId = tryAttackBuilding(state, target.id, target.building, attackCooldowns, id);
+      if (ownerId) {
+        stashOwners.push(ownerId);
+      }
       continue;
     }
 
@@ -75,9 +80,20 @@ export function chaseNearestPlayer(
     if (blocking) {
       zombie.x = beforeX;
       zombie.y = beforeY;
-      tryAttackBuilding(state, blocking.id, blocking.building, attackCooldowns, id);
+      const ownerId = tryAttackBuilding(
+        state,
+        blocking.id,
+        blocking.building,
+        attackCooldowns,
+        id,
+      );
+      if (ownerId) {
+        stashOwners.push(ownerId);
+      }
     }
   }
+
+  return stashOwners;
 }
 
 export function respawnDeadPlayers(state: GameState): void {
@@ -109,15 +125,19 @@ function tryAttackBuilding(
   building: Building,
   attackCooldowns: Map<string, number>,
   zombieId: string,
-): void {
+): string | undefined {
+  if (!state.buildings.has(buildingId)) {
+    return undefined;
+  }
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
-    return;
+    return undefined;
   }
   building.hp = Math.max(0, building.hp - ZOMBIE_DAMAGE);
   attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
-  if (building.hp <= 0) {
-    state.buildings.delete(buildingId);
+  if (building.hp > 0) {
+    return undefined;
   }
+  return destroyDeadBuilding(state, buildingId);
 }
 
 function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget | undefined {
