@@ -1,0 +1,10 @@
+{
+  "name": "zombs-clone",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter @zombs/client --filter @zombs/server dev",
+    "dev:client": "pnpm --filter @zombs/client dev",
+    "dev:server": "pnpm --filter @zombs/server dev"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@zombs/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.5.0",
+    "tsx": "^4.23.13",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@colyseus/core": "^0.18.11",
+    "@colyseus/schema": "^5.0.27",
+    "@colyseus/ws-transport": "^0.18.2",
+    "@zombs/shared": "workspace:*",
+    "express": "^5.2.1"
+  }
+}
