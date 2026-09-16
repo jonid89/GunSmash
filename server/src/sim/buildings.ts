@@ -2,6 +2,7 @@ import {
   BUILDING_CATALOG,
   BuildingType,
   MAP_BOUNDS,
+  SELL_REFUND,
   clampToMap,
   isBuildingType,
   snapToGrid,
@@ -67,6 +68,44 @@ export function applyBuildingPlacement(
   }
 }
 
+export function applyBuildingSell(
+  state: GameState,
+  inputs: Map<string, StoredInput>,
+): void {
+  for (const [sessionId, player] of state.players) {
+    const input = inputs.get(sessionId);
+    const intent = input?.sellIntent;
+    if (!input || !intent) {
+      continue;
+    }
+    delete input.sellIntent;
+
+    const grid = snapToGrid(intent.x, intent.y);
+    const snapped = clampToMap(grid.x, grid.y);
+    const match = findBuildingAt(state, snapped.x, snapped.y);
+    if (!match) {
+      continue;
+    }
+    if (match.building.ownerId !== sessionId) {
+      continue;
+    }
+    if (match.building.type === BuildingType.STASH) {
+      continue;
+    }
+    if (
+      match.building.type !== BuildingType.WALL &&
+      match.building.type !== BuildingType.TOWER
+    ) {
+      continue;
+    }
+
+    const stats = BUILDING_CATALOG[match.building.type];
+    player.wood += Math.floor(stats.wood * SELL_REFUND);
+    player.stone += Math.floor(stats.stone * SELL_REFUND);
+    state.buildings.delete(match.id);
+  }
+}
+
 export function destroyDeadBuilding(
   state: GameState,
   buildingId: string,
@@ -92,6 +131,19 @@ export function destroyDeadBuilding(
     state.buildings.delete(id);
   }
   return ownerId;
+}
+
+function findBuildingAt(
+  state: GameState,
+  x: number,
+  y: number,
+): { id: string; building: { type: string; ownerId: string } } | undefined {
+  for (const [id, building] of state.buildings) {
+    if (building.x === x && building.y === y) {
+      return { id, building };
+    }
+  }
+  return undefined;
 }
 
 function cellOccupied(state: GameState, x: number, y: number): boolean {

@@ -6,6 +6,7 @@ import { createPixiApp } from "./render/app";
 import { followLocalPlayer } from "./render/camera";
 import { listenForBaseDestroyed } from "./render/baseDestroyed";
 import { createWorldLayers } from "./render/layers";
+import { createMinimap, layoutMinimap, redrawMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView } from "./render/views/ZombieView";
@@ -21,11 +22,14 @@ async function boot(): Promise<void> {
   const { world, ui, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
     createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
+  const minimap = createMinimap(ui);
+  layoutMinimap(minimap, app.renderer.width, app.renderer.height);
   app.stage.addChild(world);
   app.stage.addChild(nightOverlay);
   app.stage.addChild(ui);
   app.renderer.on("resize", () => {
     resizeNightOverlay(nightOverlay, app.renderer.width, app.renderer.height);
+    layoutMinimap(minimap, app.renderer.width, app.renderer.height);
   });
 
   setStatus("Connecting…");
@@ -186,10 +190,15 @@ async function boot(): Promise<void> {
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number }
       | undefined;
-    if (!local) {
-      return;
+    if (local) {
+      followLocalPlayer(app, world, local.x, local.y);
     }
-    followLocalPlayer(app, world, local.x, local.y);
+    redrawMinimap(
+      minimap,
+      room.sessionId,
+      iterateMap(room.state.players),
+      iterateMap(room.state.buildings),
+    );
   });
 }
 
@@ -215,4 +224,14 @@ function forEachMap<T>(
   map?.forEach((value, key) => {
     fn(value, key);
   });
+}
+
+function iterateMap<T>(
+  map: { forEach: (fn: (value: T, key: string) => void) => void } | undefined,
+): [string, T][] {
+  const entries: [string, T][] = [];
+  map?.forEach((value, key) => {
+    entries.push([key, value]);
+  });
+  return entries;
 }

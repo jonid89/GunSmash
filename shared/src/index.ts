@@ -12,6 +12,7 @@ export {
   PLAYER_MAX_HP,
   PLAYER_RADIUS,
   PLAYER_SPEED,
+  SELL_REFUND,
   TICK_MS,
   TICK_RATE,
   TOWER_COOLDOWN,
@@ -52,6 +53,7 @@ export {
   type CheatPayload,
   type MessageType,
   type PlayerInput,
+  type SellIntent,
   type ShotEvent,
   type TowerShotEvent,
 } from "./protocol.js";

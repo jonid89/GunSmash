@@ -1,4 +1,4 @@
-import { isBuildingType, type BuildIntent, type PlayerInput } from "@zombs/shared";
+import { isBuildingType, type BuildIntent, type PlayerInput, type SellIntent } from "@zombs/shared";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export function parsePlayerInput(message: unknown): StoredInput | undefined {
@@ -32,6 +32,10 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
   if (intent) {
     stored.buildIntent = intent;
   }
+  const sell = parseSellIntent(raw.sellIntent);
+  if (sell) {
+    stored.sellIntent = sell;
+  }
   return stored;
 }
 
@@ -50,6 +54,20 @@ function parseBuildIntent(value: unknown): BuildIntent | undefined {
     return undefined;
   }
   return { type: raw.type, x: raw.x, y: raw.y };
+}
+
+function parseSellIntent(value: unknown): SellIntent | undefined {
+  if (typeof value !== "object" || value === null) {
+    return undefined;
+  }
+  const raw = value as SellIntent;
+  if (typeof raw.x !== "number" || typeof raw.y !== "number") {
+    return undefined;
+  }
+  if (!Number.isFinite(raw.x) || !Number.isFinite(raw.y)) {
+    return undefined;
+  }
+  return { x: raw.x, y: raw.y };
 }
 
 function clampUnit(moveX: number, moveY: number): { x: number; y: number } {

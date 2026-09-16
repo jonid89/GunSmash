@@ -1,4 +1,4 @@
-import type { BuildIntent } from "@zombs/shared";
+import type { BuildIntent, SellIntent } from "@zombs/shared";
 
 export type StoredInput = {
   seq: number;
@@ -8,4 +8,5 @@ export type StoredInput = {
   isShooting: boolean;
   isHarvesting: boolean;
   buildIntent?: BuildIntent;
+  sellIntent?: SellIntent;
 };

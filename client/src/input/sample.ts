@@ -1,4 +1,4 @@
-import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput } from "@zombs/shared";
+import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput, type SellIntent } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
 import { setBuildSelection } from "../ui/hud";
@@ -12,12 +12,21 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   let selectedType: (typeof BuildingType)[keyof typeof BuildingType] =
     BuildingType.WALL;
   let pendingBuild: BuildIntent | undefined;
+  let pendingSell: SellIntent | undefined;
 
-  const queueBuild = () => {
+  const pointerWorld = () => {
     const worldPos = world.toLocal({ x: pointerX, y: pointerY });
     const snapped = snapToGrid(worldPos.x, worldPos.y);
-    const clamped = clampToMap(snapped.x, snapped.y);
+    return clampToMap(snapped.x, snapped.y);
+  };
+
+  const queueBuild = () => {
+    const clamped = pointerWorld();
     pendingBuild = { type: selectedType, x: clamped.x, y: clamped.y };
+  };
+
+  const queueSell = () => {
+    pendingSell = pointerWorld();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -44,6 +53,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "KeyB") {
       queueBuild();
+    }
+    if (event.code === "KeyE") {
+      queueSell();
     }
     pressed.add(event.code);
   };
@@ -100,6 +112,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (pendingBuild) {
       input.buildIntent = pendingBuild;
       pendingBuild = undefined;
+    }
+    if (pendingSell) {
+      input.sellIntent = pendingSell;
+      pendingSell = undefined;
     }
     room.send(MESSAGE.INPUT, input);
   }, TICK_MS);

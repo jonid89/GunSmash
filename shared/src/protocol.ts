@@ -24,6 +24,11 @@ export type BuildIntent = {
   y: number;
 };
 
+export type SellIntent = {
+  x: number;
+  y: number;
+};
+
 export type PlayerInput = {
   seq: number;
   moveX: number;
@@ -33,6 +38,7 @@ export type PlayerInput = {
   isHarvesting: boolean;
   bits: number;
   buildIntent?: BuildIntent;
+  sellIntent?: SellIntent;
 };
 
 export const ResourceType = {
