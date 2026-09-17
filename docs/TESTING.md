@@ -132,3 +132,8 @@
 - [ ] Level 2 Tower correctly deducts 10 Wood and 25 Stone.
 - [ ] Level 2 Tower reflects increased stats (HP, damage, fire rate) and distinct visual changes.
 
+## 18. Movement Collision
+- [ ] Players cannot walk through trees, rocks, or buildings.
+- [ ] Players cannot walk through zombies.
+- [ ] Walking into obstacles results in a smooth sliding motion along the edge rather than getting completely stuck.
+

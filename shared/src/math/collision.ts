@@ -108,3 +108,38 @@ export function resolveCircleAabbs(
   }
   return { x, y };
 }
+
+export function resolveCircleCircle(moving: Circle, solid: Circle): { x: number; y: number } {
+  const dx = moving.x - solid.x;
+  const dy = moving.y - solid.y;
+  const minDist = moving.radius + solid.radius;
+  const distSq = dx * dx + dy * dy;
+  if (distSq >= minDist * minDist && distSq > 0) {
+    return { x: moving.x, y: moving.y };
+  }
+  if (distSq === 0) {
+    return { x: moving.x, y: moving.y - minDist };
+  }
+  const dist = Math.sqrt(distSq);
+  const push = minDist - dist;
+  return {
+    x: moving.x + (dx / dist) * push,
+    y: moving.y + (dy / dist) * push,
+  };
+}
+
+export function resolveCircleCircles(
+  circle: Circle,
+  solids: readonly Circle[],
+): { x: number; y: number } {
+  let x = circle.x;
+  let y = circle.y;
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const solid of solids) {
+      const resolved = resolveCircleCircle({ x, y, radius: circle.radius }, solid);
+      x = resolved.x;
+      y = resolved.y;
+    }
+  }
+  return { x, y };
+}

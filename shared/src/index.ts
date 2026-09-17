@@ -64,6 +64,8 @@ export {
   closestPointOnAabb,
   resolveCircleAabb,
   resolveCircleAabbs,
+  resolveCircleCircle,
+  resolveCircleCircles,
   type Aabb,
   type Circle,
 } from "./math/collision.js";

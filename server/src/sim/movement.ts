@@ -1,7 +1,7 @@
 import { MAP_BOUNDS, PLAYER_RADIUS, PLAYER_SPEED, TICK_RATE } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
-import { separateFromBuildings } from "./collision.js";
+import { separatePlayer } from "./collision.js";
 
 const DT = 1 / TICK_RATE;
 
@@ -19,7 +19,7 @@ export function applyMovement(
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
     }
-    const separated = separateFromBuildings(
+    const separated = separatePlayer(
       state,
       player.x,
       player.y,
