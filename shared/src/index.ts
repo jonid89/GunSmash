@@ -79,6 +79,8 @@ export {
   type MessageType,
   type PlayerInput,
   type CollectVfxEvent,
+  type PlayerDeadEvent,
+  type BuildingRemovedEvent,
   type SellIntent,
   type ShotEvent,
   type SwordSwingEvent,

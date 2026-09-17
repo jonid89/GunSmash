@@ -26,7 +26,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly meleeCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
-  private readonly buildings = { nextBuildingId: 0 };
+  private readonly buildings = { nextBuildingId: 0, removals: [] as { reason: "sold" | "destroyed" }[] };
   private readonly towerCooldowns = new Map<string, number>();
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
@@ -74,6 +74,12 @@ export class GameRoom extends Room<{ state: GameState }> {
             break;
           }
         }
+      }
+      for (const death of events.playerDeaths) {
+        this.broadcast(MESSAGE.PLAYER_DEAD, death);
+      }
+      for (const removal of events.buildingRemovals) {
+        this.broadcast(MESSAGE.BUILDING_REMOVED, removal);
       }
     }, TICK_MS);
 

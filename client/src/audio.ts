@@ -88,39 +88,48 @@ export function playDamage(): void {
 
 export function playPlayerDead(): void {
   blip({
-    type: "sawtooth",
-    startFreq: 320,
-    endFreq: 55,
-    duration: 0.45,
-    peak: 0.12,
+    type: "square",
+    startFreq: 880,
+    endFreq: 330,
+    duration: 0.18,
+    peak: 0.18,
   });
-  noiseBurst(0.2, 0.05);
+  blip({
+    type: "sawtooth",
+    startFreq: 440,
+    endFreq: 110,
+    duration: 0.32,
+    peak: 0.12,
+    delay: 0.12,
+  });
+  noiseBurst(0.18, 0.08);
 }
 
 export function playBuild(): void {
   blip({
     type: "square",
-    startFreq: 420,
-    endFreq: 210,
-    duration: 0.14,
-    peak: 0.16,
-  });
-  blip({
-    type: "triangle",
-    startFreq: 630,
-    endFreq: 315,
-    duration: 0.1,
-    peak: 0.08,
+    startFreq: 280,
+    endFreq: 140,
+    duration: 0.12,
+    peak: 0.07,
   });
 }
 
 export function playSell(): void {
   blip({
-    type: "triangle",
-    startFreq: 660,
-    endFreq: 330,
-    duration: 0.12,
-    peak: 0.1,
+    type: "square",
+    startFreq: 620,
+    endFreq: 380,
+    duration: 0.2,
+    peak: 0.025,
+  });
+  blip({
+    type: "square",
+    startFreq: 1920,
+    endFreq: 1890,
+    duration: 0.4,
+    peak: 0.025,
+    delay: 0.055,
   });
 }
 
@@ -135,14 +144,7 @@ export function playUpgrade(): void {
 }
 
 export function playBuildingDestroyed(): void {
-  blip({
-    type: "sawtooth",
-    startFreq: 160,
-    endFreq: 70,
-    duration: 0.22,
-    peak: 0.11,
-  });
-  noiseBurst(0.16, 0.07);
+  crumble(0.42, 0.14);
 }
 
 function blip(options: {
@@ -151,12 +153,13 @@ function blip(options: {
   endFreq: number;
   duration: number;
   peak: number;
+  delay?: number;
 }): void {
   const audio = getContext();
   if (!audio || !master) {
     return;
   }
-  const now = audio.currentTime;
+  const now = audio.currentTime + (options.delay ?? 0);
   const osc = audio.createOscillator();
   const gain = audio.createGain();
   osc.type = options.type;
@@ -169,6 +172,41 @@ function blip(options: {
   gain.connect(master);
   osc.start(now);
   osc.stop(now + options.duration + 0.02);
+}
+
+function crumble(duration: number, peak: number): void {
+  const audio = getContext();
+  if (!audio || !master) {
+    return;
+  }
+  const now = audio.currentTime;
+  const length = Math.max(1, Math.floor(audio.sampleRate * duration));
+  const buffer = audio.createBuffer(1, length, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) {
+    const t = i / length;
+    const envelope = (1 - t) * (0.35 + 0.65 * (1 - Math.cos(t * 18) ** 2));
+    const gravel = Math.random() * 2 - 1;
+    const crack = Math.random() > 0.97 ? (Math.random() * 2 - 1) * 1.8 : 0;
+    data[i] = (gravel * 0.7 + crack) * envelope;
+  }
+  const source = audio.createBufferSource();
+  const highpass = audio.createBiquadFilter();
+  const lowpass = audio.createBiquadFilter();
+  const gain = audio.createGain();
+  source.buffer = buffer;
+  highpass.type = "highpass";
+  highpass.frequency.value = 180;
+  lowpass.type = "lowpass";
+  lowpass.frequency.setValueAtTime(2400, now);
+  lowpass.frequency.exponentialRampToValueAtTime(420, now + duration);
+  gain.gain.setValueAtTime(peak, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  source.connect(highpass);
+  highpass.connect(lowpass);
+  lowpass.connect(gain);
+  gain.connect(master);
+  source.start(now);
 }
 
 function noiseBurst(duration: number, peak: number): void {

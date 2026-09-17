@@ -150,3 +150,9 @@
 - [ ] Towers shooting plays at a distinctly lower volume than player shooting.
 - [ ] Upgrade sound plays successfully on tower level-up.
 
+## 21. Audio Polish
+- [ ] Player death sound plays audibly when HP reaches 0.
+- [ ] Sell sound plays a two-tone "cha-ching".
+- [ ] Building destroyed sound mimics crumbling rocks.
+- [ ] Build sound is lower in pitch and volume.
+

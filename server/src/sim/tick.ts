@@ -1,4 +1,4 @@
-import type { CollectVfxEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
+import type { BuildingRemovedEvent, CollectVfxEvent, PlayerDeadEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
@@ -17,6 +17,8 @@ export type SimEvents = {
   swordSwings: SwordSwingEvent[];
   collectVfx: CollectVfxEvent[];
   baseDestroyed: string[];
+  playerDeaths: PlayerDeadEvent[];
+  buildingRemovals: BuildingRemovedEvent[];
 };
 
 export function stepSimulation(
@@ -34,21 +36,45 @@ export function stepSimulation(
   gold: GoldContext,
   regen: RegenContext,
 ): SimEvents {
+  buildings.removals.length = 0;
   applyMovement(state, inputs, fastMove);
   const collectVfx = applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
-  applyBuildingSell(state, inputs);
+  applyBuildingSell(state, inputs, buildings);
   applyBuildingUpgrade(state, inputs);
   applyGoldIncome(state, gold);
   advanceWavePhase(state);
   spawnZombies(state, spawn);
-  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen);
+  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen, buildings);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
   const swordSwings = resolveMelee(state, inputs, meleeCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);
   applyHealthRegen(state, regen);
+  const playerDeaths = collectPlayerDeaths(state, godMode);
   respawnDeadPlayers(state, godMode);
   applyGodMode(state, godMode);
   state.tick += 1;
-  return { playerShots, towerShots, swordSwings, collectVfx, baseDestroyed };
+  return {
+    playerShots,
+    towerShots,
+    swordSwings,
+    collectVfx,
+    baseDestroyed,
+    playerDeaths,
+    buildingRemovals: buildings.removals.slice(),
+  };
+}
+
+function collectPlayerDeaths(
+  state: GameState,
+  godMode: Set<string>,
+): PlayerDeadEvent[] {
+  const deaths: PlayerDeadEvent[] = [];
+  for (const [sessionId, player] of state.players) {
+    if (godMode.has(sessionId) || player.hp > 0) {
+      continue;
+    }
+    deaths.push({ sessionId });
+  }
+  return deaths;
 }

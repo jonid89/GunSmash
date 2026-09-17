@@ -9,6 +9,8 @@ export const MESSAGE = {
   SWORD_SWING: "sword_swing",
   COLLECT_VFX: "collect_vfx",
   BASE_DESTROYED: "base_destroyed",
+  PLAYER_DEAD: "player_dead",
+  BUILDING_REMOVED: "building_removed",
   CHEAT: "cheat",
 } as const;
 
@@ -79,6 +81,14 @@ export type SwordSwingEvent = {
 export type CollectVfxEvent = {
   x: number;
   y: number;
+};
+
+export type PlayerDeadEvent = {
+  sessionId: string;
+};
+
+export type BuildingRemovedEvent = {
+  reason: "sold" | "destroyed";
 };
 
 export type CheatPayload = {

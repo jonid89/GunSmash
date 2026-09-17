@@ -15,7 +15,7 @@ import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { separateFromBuildings } from "./collision.js";
-import { destroyDeadBuilding } from "./buildings.js";
+import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import { markPlayerDamaged, type RegenContext } from "./regen.js";
 
 const DT = 1 / TICK_RATE;
@@ -31,6 +31,7 @@ export function chaseNearestPlayer(
   attackCooldowns: Map<string, number>,
   godMode: Set<string>,
   regen: RegenContext,
+  buildings: BuildingContext,
 ): string[] {
   pruneMissing(state, attackCooldowns);
   const stashOwners: string[] = [];
@@ -50,7 +51,15 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "stash" && inMeleeOfBuilding(zombie.x, zombie.y, target.building)) {
-      const ownerId = tryAttackBuilding(state, target.id, target.building, attackCooldowns, id, zombie.type);
+      const ownerId = tryAttackBuilding(
+        state,
+        target.id,
+        target.building,
+        attackCooldowns,
+        id,
+        zombie.type,
+        buildings,
+      );
       if (ownerId) {
         stashOwners.push(ownerId);
       }
@@ -89,6 +98,7 @@ export function chaseNearestPlayer(
         attackCooldowns,
         id,
         zombie.type,
+        buildings,
       );
       if (ownerId) {
         stashOwners.push(ownerId);
@@ -146,6 +156,7 @@ function tryAttackBuilding(
   attackCooldowns: Map<string, number>,
   zombieId: string,
   zombieType: number,
+  buildings: BuildingContext,
 ): string | undefined {
   if (!state.buildings.has(buildingId)) {
     return undefined;
@@ -158,7 +169,7 @@ function tryAttackBuilding(
   if (building.hp > 0) {
     return undefined;
   }
-  return destroyDeadBuilding(state, buildingId);
+  return destroyDeadBuilding(state, buildingId, buildings);
 }
 
 function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget | undefined {

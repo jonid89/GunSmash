@@ -16,6 +16,7 @@ import {
   clampToMap,
   isBuildingType,
   snapToGrid,
+  type BuildingRemovedEvent,
 } from "@zombs/shared";
 import { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
@@ -23,6 +24,7 @@ import type { StoredInput } from "../types/inputBuffer.js";
 
 export type BuildingContext = {
   nextBuildingId: number;
+  removals: BuildingRemovedEvent[];
 };
 
 export function applyBuildingPlacement(
@@ -82,6 +84,7 @@ export function applyBuildingPlacement(
 export function applyBuildingSell(
   state: GameState,
   inputs: Map<string, StoredInput>,
+  ctx: BuildingContext,
 ): void {
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
@@ -114,6 +117,7 @@ export function applyBuildingSell(
     player.wood += Math.floor(stats.wood * SELL_REFUND);
     player.stone += Math.floor(stats.stone * SELL_REFUND);
     state.buildings.delete(match.id);
+    ctx.removals.push({ reason: "sold" });
   }
 }
 
@@ -161,6 +165,7 @@ export function applyBuildingUpgrade(
 export function destroyDeadBuilding(
   state: GameState,
   buildingId: string,
+  ctx?: BuildingContext,
 ): string | undefined {
   const building = state.buildings.get(buildingId);
   if (!building || building.hp > 0) {
@@ -169,6 +174,7 @@ export function destroyDeadBuilding(
 
   if (building.type !== BuildingType.STASH) {
     state.buildings.delete(buildingId);
+    ctx?.removals.push({ reason: "destroyed" });
     return undefined;
   }
 
@@ -181,6 +187,7 @@ export function destroyDeadBuilding(
   }
   for (const id of toRemove) {
     state.buildings.delete(id);
+    ctx?.removals.push({ reason: "destroyed" });
   }
   return ownerId;
 }

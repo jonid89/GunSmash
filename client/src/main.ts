@@ -1,5 +1,5 @@
 import type { Graphics } from "pixi.js";
-import { PHASE_NIGHT } from "@zombs/shared";
+import { MESSAGE, PHASE_NIGHT } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks, waitForInitialState } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
@@ -94,12 +94,8 @@ async function boot(): Promise<void> {
       view.body.rotation = player.aim ?? 0;
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
       const hp = player.hp ?? 0;
-      if (sessionId === room.sessionId && hp < lastHp) {
-        if (hp <= 0) {
-          playPlayerDead();
-        } else {
-          playDamage();
-        }
+      if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
+        playDamage();
       }
       lastHp = hp;
       if (sessionId === room.sessionId) {
@@ -213,13 +209,6 @@ async function boot(): Promise<void> {
     if (!view) {
       return;
     }
-    if (buildingsReady) {
-      if (view.lastHp <= 0) {
-        playBuildingDestroyed();
-      } else {
-        playSell();
-      }
-    }
     view.root.destroy();
     buildingViews.delete(id);
   });
@@ -252,6 +241,20 @@ async function boot(): Promise<void> {
     return local ? { x: local.x, y: local.y } : undefined;
   });
   listenForShots(room, fx);
+  room.onMessage(MESSAGE.BUILDING_REMOVED, (payload: { reason?: string }) => {
+    if (payload?.reason === "sold") {
+      playSell();
+      return;
+    }
+    if (payload?.reason === "destroyed") {
+      playBuildingDestroyed();
+    }
+  });
+  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string }) => {
+    if (payload?.sessionId === room.sessionId) {
+      playPlayerDead();
+    }
+  });
   listenForBaseDestroyed(room, ui, () => ({
     width: app.renderer.width,
     height: app.renderer.height,
