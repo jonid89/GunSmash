@@ -100,3 +100,12 @@
 - [ ] Right-clicking and dragging paints a continuous line of buildings without skipping grid cells.
 - [ ] Holding 'E' while dragging the mouse continuously sells buildings along the cursor path.
 - [ ] Holding 'U' while dragging the mouse continuously upgrades valid buildings along the cursor path.
+
+## 14. Tool Selection & Hotbar Modes
+- [ ] Pressing 'Q' toggles the hotbar mode between BUILDINGS and WEAPONS, with clear UI feedback.
+- [ ] In WEAPONS mode, pressing 1 selects 'Collect' and 2 selects 'Shoot'.
+- [ ] In BUILDINGS mode, number keys select buildings (Stash, Wall, Tower).
+- [ ] Left-click performs the active tool's action (harvesting or shooting).
+- [ ] Spacebar performs the active tool's action (harvesting or shooting).
+- [ ] UI correctly highlights the currently selected tool and dims/hides inactive hotbars.
+

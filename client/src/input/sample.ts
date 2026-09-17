@@ -12,7 +12,14 @@ import {
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
-import { getSelectedBuilding, setSelectedBuilding } from "../ui/buildHotbar";
+import {
+  getActiveTool,
+  getHotbarMode,
+  getSelectedBuilding,
+  setActiveTool,
+  setSelectedBuilding,
+  toggleHotbarMode,
+} from "../ui/buildHotbar";
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
@@ -20,7 +27,7 @@ const RIGHT_BUTTON = 2;
 export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
   let pointerY = window.innerHeight / 2;
-  let isShooting = false;
+  let toolHeld = false;
   let isPainting = false;
   let pendingSell: SellIntent | undefined;
   let pendingUpgrade: UpgradeIntent | undefined;
@@ -76,13 +83,24 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.code === "Space") {
       event.preventDefault();
     }
+    if (event.code === "KeyQ") {
+      toggleHotbarMode();
+    }
     if (event.code === "Digit1") {
-      setSelectedBuilding(BuildingType.STASH);
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("COLLECT");
+      } else {
+        setSelectedBuilding(BuildingType.STASH);
+      }
     }
     if (event.code === "Digit2") {
-      setSelectedBuilding(BuildingType.WALL);
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("SHOOT");
+      } else {
+        setSelectedBuilding(BuildingType.WALL);
+      }
     }
-    if (event.code === "Digit3") {
+    if (event.code === "Digit3" && getHotbarMode() === "BUILDINGS") {
       setSelectedBuilding(BuildingType.TOWER);
     }
     if (event.code === "KeyB") {
@@ -113,7 +131,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       return;
     }
     if (event.button === 0) {
-      isShooting = true;
+      toolHeld = true;
       return;
     }
     if (event.button === RIGHT_BUTTON) {
@@ -130,7 +148,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   };
   const onPointerUp = (event: PointerEvent) => {
     if (event.button === 0) {
-      isShooting = false;
+      toolHeld = false;
     }
     if (event.button === RIGHT_BUTTON) {
       isPainting = false;
@@ -142,7 +160,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   };
   const onBlur = () => {
     pressed.clear();
-    isShooting = false;
+    toolHeld = false;
     isPainting = false;
     lastPaintCell = undefined;
   };
@@ -159,13 +177,15 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const timer = window.setInterval(() => {
     seq += 1;
     const { moveX, moveY } = sampleMove();
+    const usingTool = toolHeld || pressed.has("Space");
+    const collect = usingTool && getActiveTool() === "COLLECT";
     const input: PlayerInput = {
       seq,
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting,
-      isHarvesting: pressed.has("Space"),
+      isShooting: usingTool && !collect,
+      isHarvesting: collect,
       bits: 0,
     };
     const nextBuild = paintQueue.shift();
