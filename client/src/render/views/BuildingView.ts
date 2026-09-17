@@ -71,9 +71,13 @@ function drawBuildingBody(
 ): void {
   body.clear();
   if (type === BuildingType.TOWER) {
-    body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
-    body.stroke({ width: 2, color: 0x374151 });
-    body.circle(0, 0, size * 0.22).fill(0x3b82f6);
+    const upgraded = level >= 2;
+    body.rect(-size / 2, -size / 2, size, size).fill(upgraded ? 0x1e3a5f : 0x6b7280);
+    body.stroke({ width: 2, color: upgraded ? 0x0f172a : 0x374151 });
+    body.circle(0, 0, size * (upgraded ? 0.28 : 0.22)).fill(upgraded ? 0xf59e0b : 0x3b82f6);
+    if (upgraded) {
+      body.circle(0, 0, size * 0.12).fill(0xfef3c7);
+    }
     return;
   }
   if (type === BuildingType.STASH) {

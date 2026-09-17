@@ -3,10 +3,12 @@ import {
   BuildingType,
   GRID_SIZE,
   MAP_BOUNDS,
+  PLAYER_RADIUS,
   RESOURCE_ROCK_SIZE,
   RESOURCE_TREE_RADIUS,
   ResourceType,
   SELL_REFUND,
+  ZOMBIE_RADIUS,
   aabbFromCenter,
   aabbsOverlap,
   buildingLevelStats,
@@ -136,13 +138,20 @@ export function applyBuildingUpgrade(
     if (match.building.ownerId !== sessionId) {
       continue;
     }
-    if (match.building.type !== BuildingType.WALL || match.building.level !== 1) {
+    if (
+      match.building.type !== BuildingType.WALL &&
+      match.building.type !== BuildingType.TOWER
+    ) {
       continue;
     }
-    const next = buildingLevelStats(BuildingType.WALL, 2);
-    if (player.stone < next.stone) {
+    if (match.building.level !== 1) {
       continue;
     }
+    const next = buildingLevelStats(match.building.type, 2);
+    if (player.wood < next.wood || player.stone < next.stone) {
+      continue;
+    }
+    player.wood -= next.wood;
     player.stone -= next.stone;
     match.building.level = 2;
     match.building.hp = next.maxHp;
@@ -195,7 +204,25 @@ function cellOccupied(state: GameState, x: number, y: number): boolean {
       return true;
     }
   }
-  return resourceBlocksCell(state, x, y);
+  return resourceBlocksCell(state, x, y) || actorBlocksCell(state, x, y);
+}
+
+function actorBlocksCell(state: GameState, x: number, y: number): boolean {
+  const cell = aabbFromCenter(x, y, GRID_SIZE);
+  for (const player of state.players.values()) {
+    if (player.hp <= 0) {
+      continue;
+    }
+    if (circleOverlapsAabb({ x: player.x, y: player.y, radius: PLAYER_RADIUS }, cell)) {
+      return true;
+    }
+  }
+  for (const zombie of state.zombies.values()) {
+    if (circleOverlapsAabb({ x: zombie.x, y: zombie.y, radius: ZOMBIE_RADIUS }, cell)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function resourceBlocksCell(state: GameState, x: number, y: number): boolean {

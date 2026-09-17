@@ -1,15 +1,7 @@
-import {
-  BuildingType,
-  TICK_RATE,
-  TOWER_COOLDOWN,
-  TOWER_DAMAGE,
-  TOWER_RANGE,
-  type TowerShotEvent,
-} from "@zombs/shared";
+import { BuildingType, TICK_RATE, towerCombatStats, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
 const DT = 1 / TICK_RATE;
-const COOLDOWN_SEC = TOWER_COOLDOWN / 1000;
 
 export function resolveTowers(
   state: GameState,
@@ -34,13 +26,14 @@ export function resolveTowers(
       continue;
     }
 
-    const target = closestZombieInRange(state, building.x, building.y);
+    const combat = towerCombatStats(building.level);
+    const target = closestZombieInRange(state, building.x, building.y, combat.range);
     if (!target) {
       continue;
     }
 
-    target.zombie.hp = Math.max(0, target.zombie.hp - TOWER_DAMAGE);
-    cooldowns.set(id, COOLDOWN_SEC);
+    target.zombie.hp = Math.max(0, target.zombie.hp - combat.damage);
+    cooldowns.set(id, combat.cooldown / 1000);
     shots.push({
       startX: building.x,
       startY: building.y,
@@ -60,14 +53,15 @@ function closestZombieInRange(
   state: GameState,
   x: number,
   y: number,
+  range: number,
 ): { id: string; zombie: { x: number; y: number; hp: number } } | undefined {
   let closestId: string | undefined;
   let closestZombie: { x: number; y: number; hp: number } | undefined;
-  let closestDist = TOWER_RANGE;
+  let closestDist = range;
 
   for (const [id, zombie] of state.zombies) {
     const dist = Math.hypot(zombie.x - x, zombie.y - y);
-    if (dist > TOWER_RANGE) {
+    if (dist > range) {
       continue;
     }
     if (dist < closestDist) {

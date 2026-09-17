@@ -125,3 +125,10 @@
 - [ ] Dead players (0 HP) do not regenerate health.
 - [ ] Buildings cannot be placed on top of resources (trees, rocks).
 
+## 17. Regen Cooldown, Entity Collision & Tower Upgrades
+- [ ] Health regeneration only triggers if the player has not taken damage in the last 5 seconds.
+- [ ] Buildings cannot be placed on cells occupied by players or zombies.
+- [ ] Level 1 Towers can be upgraded to Level 2 with the 'U' key.
+- [ ] Level 2 Tower correctly deducts 10 Wood and 25 Stone.
+- [ ] Level 2 Tower reflects increased stats (HP, damage, fire rate) and distinct visual changes.
+

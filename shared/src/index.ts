@@ -11,6 +11,7 @@ export {
   PHASE_NIGHT,
   PLAYER_MAX_HP,
   PLAYER_RADIUS,
+  PLAYER_REGEN_DELAY,
   PLAYER_REGEN_PER_SECOND,
   PLAYER_SPEED,
   RESOURCE_ROCK_SIZE,
@@ -38,6 +39,7 @@ export {
   BuildingType,
   buildingLevelStats,
   isBuildingType,
+  towerCombatStats,
 } from "./catalogs/buildings.js";
 export {
   SWORD_CONE_HALF,

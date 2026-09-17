@@ -16,6 +16,7 @@ import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { separateFromBuildings } from "./collision.js";
 import { destroyDeadBuilding } from "./buildings.js";
+import { markPlayerDamaged, type RegenContext } from "./regen.js";
 
 const DT = 1 / TICK_RATE;
 const ATTACK_COOLDOWN_SEC = ZOMBIE_ATTACK_COOLDOWN / 1000;
@@ -29,6 +30,7 @@ export function chaseNearestPlayer(
   state: GameState,
   attackCooldowns: Map<string, number>,
   godMode: Set<string>,
+  regen: RegenContext,
 ): string[] {
   pruneMissing(state, attackCooldowns);
   const stashOwners: string[] = [];
@@ -43,7 +45,7 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "player" && target.dist <= ZOMBIE_ATTACK_RANGE) {
-      tryAttackPlayer(target.player, attackCooldowns, id, godMode, zombie.type);
+      tryAttackPlayer(target.player, attackCooldowns, id, godMode, zombie.type, regen);
       continue;
     }
 
@@ -125,12 +127,14 @@ function tryAttackPlayer(
   zombieId: string,
   godMode: Set<string>,
   zombieType: number,
+  regen: RegenContext,
 ): void {
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return;
   }
   if (!godMode.has(player.id)) {
     player.hp = Math.max(0, player.hp - zombieStats(zombieType).damage);
+    markPlayerDamaged(regen, player.id);
   }
   attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
 }

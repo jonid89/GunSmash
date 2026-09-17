@@ -16,6 +16,7 @@ export const PLAYER_SPEED = 200;
 export const PLAYER_MAX_HP = 100;
 export const PLAYER_RADIUS = 18;
 export const PLAYER_REGEN_PER_SECOND = 2;
+export const PLAYER_REGEN_DELAY = 5000;
 
 export const ZOMBIE_SPEED = 100;
 export const ZOMBIE_MAX_HP = 30;

@@ -31,7 +31,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
   private readonly gold = { accumulator: 0 };
-  private readonly regen = { accumulator: 0 };
+  private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
 
   onCreate(): void {
     this.setState(new GameState());
@@ -146,5 +146,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.harvestCooldowns.delete(client.sessionId);
     this.godMode.delete(client.sessionId);
     this.fastMove.delete(client.sessionId);
+    this.regen.lastHitRemaining.delete(client.sessionId);
   }
 }

@@ -42,7 +42,7 @@ export function stepSimulation(
   applyGoldIncome(state, gold);
   advanceWavePhase(state);
   spawnZombies(state, spawn);
-  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode);
+  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
   const swordSwings = resolveMelee(state, inputs, meleeCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);

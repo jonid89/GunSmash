@@ -1,3 +1,5 @@
+import { TOWER_COOLDOWN, TOWER_DAMAGE, TOWER_RANGE } from "../constants.js";
+
 export const BuildingType = {
   STASH: "stash",
   WALL: "wall",
@@ -44,6 +46,7 @@ export const BUILDING_CATALOG: Record<BuildingType, BuildingStats> = {
     maxPerPlayer: Number.POSITIVE_INFINITY,
     levels: {
       1: { wood: 20, stone: 10, maxHp: 150 },
+      2: { wood: 10, stone: 25, maxHp: 200 },
     },
   },
 };
@@ -65,4 +68,17 @@ export function buildingLevelStats(
   }
   const catalog = BUILDING_CATALOG[type];
   return catalog.levels[level] ?? catalog.levels[1] ?? catalog;
+}
+
+export type TowerCombatStats = {
+  damage: number;
+  cooldown: number;
+  range: number;
+};
+
+export function towerCombatStats(level = 1): TowerCombatStats {
+  if (level >= 2) {
+    return { damage: 20, cooldown: 300, range: 200 };
+  }
+  return { damage: TOWER_DAMAGE, cooldown: TOWER_COOLDOWN, range: TOWER_RANGE };
 }
