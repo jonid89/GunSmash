@@ -1,8 +1,19 @@
-import { MESSAGE, WEAPON_RANGE, type ShotEvent, type TowerShotEvent } from "@zombs/shared";
+import {
+  MESSAGE,
+  SWORD_CONE_HALF,
+  SWORD_RANGE,
+  WEAPON_RANGE,
+  type CollectVfxEvent,
+  type ShotEvent,
+  type SwordSwingEvent,
+  type TowerShotEvent,
+} from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Container } from "pixi.js";
 
 const FLASH_MS = 80;
+const SWING_MS = 140;
+const COLLECT_MS = 220;
 
 export function listenForShots(room: Room, fx: Container): () => void {
   const unbindPlayer = room.onMessage(MESSAGE.SHOT, (payload: ShotEvent) => {
@@ -31,9 +42,35 @@ export function listenForShots(room: Room, fx: Container): () => void {
     },
   );
 
+  const unbindSwing = room.onMessage(
+    MESSAGE.SWORD_SWING,
+    (payload: SwordSwingEvent) => {
+      if (
+        typeof payload?.x !== "number" ||
+        typeof payload?.y !== "number" ||
+        typeof payload?.aim !== "number"
+      ) {
+        return;
+      }
+      spawnSwordSwing(fx, payload);
+    },
+  );
+
+  const unbindCollect = room.onMessage(
+    MESSAGE.COLLECT_VFX,
+    (payload: CollectVfxEvent) => {
+      if (typeof payload?.x !== "number" || typeof payload?.y !== "number") {
+        return;
+      }
+      spawnCollectBurst(fx, payload);
+    },
+  );
+
   return () => {
     unbindPlayer();
     unbindTower();
+    unbindSwing();
+    unbindCollect();
   };
 }
 
@@ -63,4 +100,45 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
   window.setTimeout(() => {
     line.destroy();
   }, FLASH_MS);
+}
+
+function spawnSwordSwing(fx: Container, swing: SwordSwingEvent): void {
+  const arc = new Graphics();
+  const start = swing.aim - SWORD_CONE_HALF;
+  const end = swing.aim + SWORD_CONE_HALF;
+  arc
+    .moveTo(swing.x, swing.y)
+    .arc(swing.x, swing.y, SWORD_RANGE, start, end)
+    .lineTo(swing.x, swing.y)
+    .fill({ color: 0xf8fafc, alpha: 0.28 })
+    .stroke({ width: 3, color: 0xe2e8f0, alpha: 0.9 });
+  fx.addChild(arc);
+  window.setTimeout(() => {
+    arc.destroy();
+  }, SWING_MS);
+}
+
+function spawnCollectBurst(fx: Container, event: CollectVfxEvent): void {
+  const ring = new Graphics();
+  fx.addChild(ring);
+  const started = performance.now();
+  const tick = (): void => {
+    if (ring.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / COLLECT_MS);
+    const radius = 6 + t * 22;
+    ring.clear();
+    ring.circle(event.x, event.y, radius).stroke({
+      width: 3,
+      color: 0xffffff,
+      alpha: 1 - t,
+    });
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    ring.destroy();
+  };
+  tick();
 }

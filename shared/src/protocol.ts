@@ -6,6 +6,8 @@ export const MESSAGE = {
   INPUT: "input",
   SHOT: "shot",
   TOWER_SHOT: "tower_shot",
+  SWORD_SWING: "sword_swing",
+  COLLECT_VFX: "collect_vfx",
   BASE_DESTROYED: "base_destroyed",
   CHEAT: "cheat",
 } as const;
@@ -41,6 +43,7 @@ export type PlayerInput = {
   aim: number;
   isShooting: boolean;
   isHarvesting: boolean;
+  isMelee: boolean;
   bits: number;
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
@@ -65,6 +68,17 @@ export type TowerShotEvent = {
   startY: number;
   endX: number;
   endY: number;
+};
+
+export type SwordSwingEvent = {
+  x: number;
+  y: number;
+  aim: number;
+};
+
+export type CollectVfxEvent = {
+  x: number;
+  y: number;
 };
 
 export type CheatPayload = {

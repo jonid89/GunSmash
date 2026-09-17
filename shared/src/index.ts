@@ -37,6 +37,14 @@ export {
   isBuildingType,
 } from "./catalogs/buildings.js";
 export {
+  SWORD_CONE_HALF,
+  SWORD_COOLDOWN,
+  SWORD_DAMAGE,
+  SWORD_RANGE,
+  SWORD_UNLOCK_KILLS,
+  WeaponType,
+} from "./catalogs/weapons.js";
+export {
   ZOMBIE_CATALOG,
   ZombieType,
   isZombieType,
@@ -62,8 +70,10 @@ export {
   type CheatPayload,
   type MessageType,
   type PlayerInput,
+  type CollectVfxEvent,
   type SellIntent,
   type ShotEvent,
+  type SwordSwingEvent,
   type TowerShotEvent,
   type UpgradeIntent,
 } from "./protocol.js";

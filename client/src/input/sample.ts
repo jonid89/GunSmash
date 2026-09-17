@@ -100,8 +100,12 @@ export function startInputDispatch(room: Room, world: Container): () => void {
         setSelectedBuilding(BuildingType.WALL);
       }
     }
-    if (event.code === "Digit3" && getHotbarMode() === "BUILDINGS") {
-      setSelectedBuilding(BuildingType.TOWER);
+    if (event.code === "Digit3") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("SWORD");
+      } else {
+        setSelectedBuilding(BuildingType.TOWER);
+      }
     }
     if (event.code === "KeyB") {
       lastPaintCell = undefined;
@@ -178,14 +182,15 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     seq += 1;
     const { moveX, moveY } = sampleMove();
     const usingTool = toolHeld || pressed.has("Space");
-    const collect = usingTool && getActiveTool() === "COLLECT";
+    const tool = getActiveTool();
     const input: PlayerInput = {
       seq,
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting: usingTool && !collect,
-      isHarvesting: collect,
+      isShooting: usingTool && tool === "SHOOT",
+      isHarvesting: usingTool && tool === "COLLECT",
+      isMelee: usingTool && tool === "SWORD",
       bits: 0,
     };
     const nextBuild = paintQueue.shift();

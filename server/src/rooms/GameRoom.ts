@@ -23,6 +23,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0, spawnCooldown: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
+  private readonly meleeCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
   private readonly buildings = { nextBuildingId: 0 };
@@ -43,6 +44,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.moveIntents,
         this.spawn,
         this.weaponCooldowns,
+        this.meleeCooldowns,
         this.zombieAttackCooldowns,
         this.harvestCooldowns,
         this.buildings,
@@ -56,6 +58,12 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       for (const shot of events.towerShots) {
         this.broadcast(MESSAGE.TOWER_SHOT, shot);
+      }
+      for (const swing of events.swordSwings) {
+        this.broadcast(MESSAGE.SWORD_SWING, swing);
+      }
+      for (const collect of events.collectVfx) {
+        this.broadcast(MESSAGE.COLLECT_VFX, collect);
       }
       for (const ownerId of events.baseDestroyed) {
         for (const client of this.clients) {
@@ -110,6 +118,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.wood = 0;
     player.stone = 0;
     player.gold = 0;
+    player.zombiesKilled = 0;
     player.lastProcessedSeq = 0;
     player.isAdmin = true;
     this.state.players.set(client.sessionId, player);
@@ -120,8 +129,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       aim: 0,
       isShooting: false,
       isHarvesting: false,
+      isMelee: false,
     });
     this.weaponCooldowns.set(client.sessionId, 0);
+    this.meleeCooldowns.set(client.sessionId, 0);
     this.harvestCooldowns.set(client.sessionId, 0);
   }
 
@@ -129,6 +140,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.players.delete(client.sessionId);
     this.moveIntents.delete(client.sessionId);
     this.weaponCooldowns.delete(client.sessionId);
+    this.meleeCooldowns.delete(client.sessionId);
     this.harvestCooldowns.delete(client.sessionId);
     this.godMode.delete(client.sessionId);
     this.fastMove.delete(client.sessionId);

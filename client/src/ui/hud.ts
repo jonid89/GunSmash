@@ -22,6 +22,13 @@ export function setInventory(wood: number, stone: number, gold = 0): void {
   }
 }
 
+export function setKills(kills: number): void {
+  const el = document.getElementById("kills");
+  if (el) {
+    el.textContent = String(Math.max(0, Math.round(kills)));
+  }
+}
+
 export function setLocalHp(hp: number): void {
   const label = document.getElementById("hp-label");
   const fill = document.getElementById("hp-fill");

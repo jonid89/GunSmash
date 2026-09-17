@@ -1,10 +1,10 @@
-import type { ShotEvent, TowerShotEvent } from "@zombs/shared";
+import type { CollectVfxEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
-import { resolveHitscan } from "./combat.js";
+import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
 import { resolveTowers } from "./towers.js";
@@ -13,6 +13,8 @@ import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
 export type SimEvents = {
   playerShots: ShotEvent[];
   towerShots: TowerShotEvent[];
+  swordSwings: SwordSwingEvent[];
+  collectVfx: CollectVfxEvent[];
   baseDestroyed: string[];
 };
 
@@ -21,6 +23,7 @@ export function stepSimulation(
   inputs: Map<string, StoredInput>,
   spawn: SpawnContext,
   weaponCooldowns: Map<string, number>,
+  meleeCooldowns: Map<string, number>,
   zombieAttackCooldowns: Map<string, number>,
   harvestCooldowns: Map<string, number>,
   buildings: BuildingContext,
@@ -30,7 +33,7 @@ export function stepSimulation(
   gold: GoldContext,
 ): SimEvents {
   applyMovement(state, inputs, fastMove);
-  applyHarvest(state, inputs, harvestCooldowns);
+  const collectVfx = applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs);
   applyBuildingUpgrade(state, inputs);
@@ -39,9 +42,10 @@ export function stepSimulation(
   spawnZombies(state, spawn);
   const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
+  const swordSwings = resolveMelee(state, inputs, meleeCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);
   respawnDeadPlayers(state, godMode);
   applyGodMode(state, godMode);
   state.tick += 1;
-  return { playerShots, towerShots, baseDestroyed };
+  return { playerShots, towerShots, swordSwings, collectVfx, baseDestroyed };
 }

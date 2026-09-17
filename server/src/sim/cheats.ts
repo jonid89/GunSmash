@@ -87,8 +87,16 @@ export function applyCheat(
     player.gold = CHEAT_RESOURCES;
     return undefined;
   }
+  if (command === "/addkills") {
+    const amount = parseCheatInt(payload);
+    if (amount === undefined) {
+      return undefined;
+    }
+    player.zombiesKilled = Math.min(0xffffffff, (player.zombiesKilled ?? 0) + amount);
+    return undefined;
+  }
   if (command === "/setwave") {
-    const wave = parseWaveArg(payload);
+    const wave = parseCheatInt(payload);
     if (wave === undefined) {
       return undefined;
     }
@@ -143,7 +151,7 @@ function parseCheatCommand(payload: unknown): string | undefined {
   return normalizeCommand(raw.command);
 }
 
-function parseWaveArg(payload: unknown): number | undefined {
+function parseCheatInt(payload: unknown): number | undefined {
   if (typeof payload === "string") {
     const parts = payload.trim().split(/\s+/);
     return parsePositiveInt(parts[1]);

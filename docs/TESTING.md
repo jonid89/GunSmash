@@ -109,3 +109,14 @@
 - [ ] Spacebar performs the active tool's action (harvesting or shooting).
 - [ ] UI correctly highlights the currently selected tool and dims/hides inactive hotbars.
 
+## 15. Sword Weapon & VFX
+- [ ] UI displays "Kills: X" below the Gold counter, starting at 0.
+- [ ] Kills increment correctly and only for the player who dealt the final blow.
+- [ ] `/addkills [amount]` cheat instantly adds the specified number of kills.
+- [ ] "3: Sword" is locked and unselectable in WEAPONS mode until the player has 10 kills.
+- [ ] Sword unlocks independently per player.
+- [ ] Using the Sword (Space/Left-click) deals 20 damage to all enemies within an 80-range, 90-degree forward cone.
+- [ ] Sword attack respects a cooldown and does not deal friendly fire damage.
+- [ ] Harvesting plays a fading/expanding shape VFX at the resource.
+- [ ] Sword attack plays a sweeping arc VFX in the aim direction.
+

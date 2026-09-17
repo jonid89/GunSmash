@@ -1,9 +1,9 @@
-import { BuildingType } from "@zombs/shared";
+import { BuildingType, SWORD_UNLOCK_KILLS } from "@zombs/shared";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
-export type ActiveTool = "COLLECT" | "SHOOT";
+export type ActiveTool = "COLLECT" | "SHOOT" | "SWORD";
 
 type SelectionListener = (type: SelectedBuilding) => void;
 
@@ -11,6 +11,7 @@ const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.WALL;
 let hotbarMode: HotbarMode = "BUILDINGS";
 let activeTool: ActiveTool = "SHOOT";
+let zombieKills = 0;
 
 export function getSelectedBuilding(): SelectedBuilding {
   return selectedType;
@@ -42,8 +43,23 @@ export function getActiveTool(): ActiveTool {
   return activeTool;
 }
 
+export function swordUnlocked(): boolean {
+  return zombieKills >= SWORD_UNLOCK_KILLS;
+}
+
 export function setActiveTool(tool: ActiveTool): void {
+  if (tool === "SWORD" && !swordUnlocked()) {
+    return;
+  }
   activeTool = tool;
+  syncHotbarChrome();
+}
+
+export function setHotbarKills(kills: number): void {
+  zombieKills = Math.max(0, kills);
+  if (activeTool === "SWORD" && !swordUnlocked()) {
+    activeTool = "SHOOT";
+  }
   syncHotbarChrome();
 }
 
@@ -76,6 +92,10 @@ export function startBuildHotbar(): () => void {
       setActiveTool("SHOOT");
       return;
     }
+    if (tool === "sword") {
+      setActiveTool("SWORD");
+      return;
+    }
     const build = target.dataset.build;
     if (build === BuildingType.STASH) {
       setSelectedBuilding(BuildingType.STASH);
@@ -103,11 +123,19 @@ function syncHotbarChrome(): void {
   toolRow?.classList.toggle("inactive", hotbarMode !== "WEAPONS");
   buildRow?.classList.toggle("inactive", hotbarMode !== "BUILDINGS");
 
+  const unlocked = swordUnlocked();
   const toolButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-tool]");
   for (const button of toolButtons) {
+    const tool = button.dataset.tool;
+    if (tool === "sword") {
+      button.textContent = unlocked ? "3: Sword" : "3: Locked";
+      button.classList.toggle("locked", !unlocked);
+      button.disabled = !unlocked;
+    }
     const selected =
-      (button.dataset.tool === "collect" && activeTool === "COLLECT") ||
-      (button.dataset.tool === "shoot" && activeTool === "SHOOT");
+      (tool === "collect" && activeTool === "COLLECT") ||
+      (tool === "shoot" && activeTool === "SHOOT") ||
+      (tool === "sword" && activeTool === "SWORD");
     button.classList.toggle("selected", selected);
   }
 }

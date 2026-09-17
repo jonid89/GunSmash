@@ -13,8 +13,8 @@ import { createZombieView, setZombieAppearance } from "./render/views/ZombieView
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
-import { setInventory, setLocalHp, setStatus, setWaveHud, setZombieCounts, countZombies } from "./ui/hud";
-import { startBuildHotbar } from "./ui/buildHotbar";
+import { setInventory, setKills, setLocalHp, setStatus, setWaveHud, setZombieCounts, countZombies } from "./ui/hud";
+import { setHotbarKills, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
 
@@ -69,6 +69,8 @@ async function boot(): Promise<void> {
     setPlayerHealthBar(view.hpFill, player.hp ?? 0);
     if (sessionId === room.sessionId) {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+      setKills(player.zombiesKilled ?? 0);
+      setHotbarKills(player.zombiesKilled ?? 0);
       setLocalHp(player.hp ?? 0);
     }
     actors.addChild(view.root);
@@ -80,6 +82,8 @@ async function boot(): Promise<void> {
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
       if (sessionId === room.sessionId) {
         setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+        setKills(player.zombiesKilled ?? 0);
+        setHotbarKills(player.zombiesKilled ?? 0);
         setLocalHp(player.hp ?? 0);
       }
     });
@@ -242,6 +246,7 @@ type PlayerLike = PosLike & {
   wood?: number;
   stone?: number;
   gold?: number;
+  zombiesKilled?: number;
 };
 
 function forEachMap<T>(

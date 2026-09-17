@@ -4,6 +4,7 @@ import {
   HARVEST_RANGE,
   ResourceType,
   TICK_RATE,
+  type CollectVfxEvent,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
@@ -15,15 +16,16 @@ export function applyHarvest(
   state: GameState,
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
-): void {
+): CollectVfxEvent[] {
   for (const sessionId of cooldowns.keys()) {
     const remaining = cooldowns.get(sessionId) ?? 0;
     cooldowns.set(sessionId, Math.max(0, remaining - DT));
   }
 
+  const vfx: CollectVfxEvent[] = [];
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isHarvesting) {
+    if (!input?.isHarvesting || input.isShooting || input.isMelee) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
@@ -44,7 +46,9 @@ export function applyHarvest(
     }
 
     cooldowns.set(sessionId, COOLDOWN_SEC);
+    vfx.push({ x: node.x, y: node.y });
   }
+  return vfx;
 }
 
 function closestNodeInRange(state: GameState, x: number, y: number) {

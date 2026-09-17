@@ -7,6 +7,7 @@ export type StoredInput = {
   aim: number;
   isShooting: boolean;
   isHarvesting: boolean;
+  isMelee: boolean;
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
   upgradeIntent?: UpgradeIntent;

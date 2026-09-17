@@ -27,6 +27,7 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
     aim: raw.aim,
     isShooting: raw.isShooting === true,
     isHarvesting: raw.isHarvesting === true,
+    isMelee: raw.isMelee === true,
   };
   const intent = parseBuildIntent(raw.buildIntent);
   if (intent) {

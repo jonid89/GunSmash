@@ -22,6 +22,16 @@ export function startCheatPanel(room: Room): () => void {
       });
       return;
     }
+    if (target.id === "add-kills") {
+      const input = document.getElementById("kills-input");
+      const value = input instanceof HTMLInputElement ? input.value.trim() : "";
+      room.send(MESSAGE.CHEAT, {
+        command: "/addkills",
+        value,
+        args: value ? [value] : [],
+      });
+      return;
+    }
     const command = target.dataset.cheat;
     if (!command) {
       return;

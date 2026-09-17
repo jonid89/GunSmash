@@ -109,11 +109,13 @@
       .hotbar-row.inactive {
         opacity: 0.35;
       }
-      #wave-row {
+      #wave-row,
+      #kills-row {
         display: flex;
         gap: 4px;
       }
-      #wave-input {
+      #wave-input,
+      #kills-input {
         width: 52px;
         padding: 4px 6px;
         border: 1px solid #3f3f46;
@@ -142,6 +144,10 @@
         min-width: 88px;
         text-align: center;
       }
+      #hotbar button.locked {
+        opacity: 0.55;
+        border-style: dashed;
+      }
     </style>
   </head>
   <body>
@@ -151,6 +157,7 @@
       <div>Wood: <span id="wood">0</span></div>
       <div>Stone: <span id="stone">0</span></div>
       <div>Gold: <span id="gold">0</span></div>
+      <div>Kills: <span id="kills">0</span></div>
       <div id="hp-row">
         HP: <span id="hp-label">100/100</span>
         <div id="hp-bar"><div id="hp-fill"></div></div>
@@ -172,6 +179,10 @@
         <input id="wave-input" type="number" min="1" value="1" />
         <button type="button" id="set-wave">Set Wave</button>
       </div>
+      <div id="kills-row">
+        <input id="kills-input" type="text" value="10" />
+        <button type="button" id="add-kills">Add kills</button>
+      </div>
       <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
       <button type="button" data-cheat="/spawnfast">Spawn fast</button>
       <button type="button" data-cheat="/spawntank">Spawn tank</button>
@@ -184,6 +195,7 @@
       <div id="tool-row" class="hotbar-row inactive">
         <button type="button" data-tool="collect">1: Collect</button>
         <button type="button" data-tool="shoot" class="selected">2: Shoot</button>
+        <button type="button" data-tool="sword" class="locked">3: Locked</button>
       </div>
       <div id="build-row" class="hotbar-row">
         <button type="button" data-build="stash">1 Stash</button>
