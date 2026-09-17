@@ -1,39 +1,75 @@
-import { BuildingType, MESSAGE, TICK_MS, clampToMap, snapToGrid, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
+import {
+  BuildingType,
+  GRID_SIZE,
+  MESSAGE,
+  TICK_MS,
+  clampToMap,
+  snapToGrid,
+  type BuildIntent,
+  type PlayerInput,
+  type SellIntent,
+  type UpgradeIntent,
+} from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
-import { setBuildSelection } from "../ui/hud";
+import { getSelectedBuilding, setSelectedBuilding } from "../ui/buildHotbar";
 
 const pressed = new Set<string>();
+const RIGHT_BUTTON = 2;
 
 export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
   let pointerY = window.innerHeight / 2;
   let isShooting = false;
-  let selectedType: (typeof BuildingType)[keyof typeof BuildingType] =
-    BuildingType.WALL;
-  let pendingBuild: BuildIntent | undefined;
+  let isPainting = false;
   let pendingSell: SellIntent | undefined;
   let pendingUpgrade: UpgradeIntent | undefined;
+  let lastPaintCell: { x: number; y: number } | undefined;
+  const paintQueue: BuildIntent[] = [];
 
-  const pointerWorld = () => {
+  const pointerCell = () => {
     const worldPos = world.toLocal({ x: pointerX, y: pointerY });
     const snapped = snapToGrid(worldPos.x, worldPos.y);
     return clampToMap(snapped.x, snapped.y);
   };
 
-  const queueBuild = () => {
-    const clamped = pointerWorld();
-    pendingBuild = { type: selectedType, x: clamped.x, y: clamped.y };
+  const enqueuePaint = (cell: { x: number; y: number }, paintStroke: boolean) => {
+    const type = getSelectedBuilding();
+    if (paintStroke && type === BuildingType.STASH) {
+      return;
+    }
+    const from = lastPaintCell;
+    lastPaintCell = cell;
+    if (!from) {
+      pushPaint(type, cell);
+      return;
+    }
+    for (const step of cellsAlongGrid(from, cell)) {
+      pushPaint(type, step);
+    }
+  };
+
+  const pushPaint = (type: BuildIntent["type"], cell: { x: number; y: number }) => {
+    const last = paintQueue[paintQueue.length - 1];
+    if (last && last.x === cell.x && last.y === cell.y && last.type === type) {
+      return;
+    }
+    paintQueue.push({ type, x: cell.x, y: cell.y });
+  };
+
+  const paintFromPointer = (stroke: boolean) => {
+    enqueuePaint(pointerCell(), stroke);
   };
 
   const queueSell = () => {
-    pendingSell = pointerWorld();
+    pendingSell = pointerCell();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
     if (
       event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLTextAreaElement
+      event.target instanceof HTMLTextAreaElement ||
+      event.target instanceof HTMLButtonElement
     ) {
       return;
     }
@@ -41,25 +77,23 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       event.preventDefault();
     }
     if (event.code === "Digit1") {
-      selectedType = BuildingType.STASH;
-      setBuildSelection("Stash");
+      setSelectedBuilding(BuildingType.STASH);
     }
     if (event.code === "Digit2") {
-      selectedType = BuildingType.WALL;
-      setBuildSelection("Wall");
+      setSelectedBuilding(BuildingType.WALL);
     }
     if (event.code === "Digit3") {
-      selectedType = BuildingType.TOWER;
-      setBuildSelection("Tower");
+      setSelectedBuilding(BuildingType.TOWER);
     }
     if (event.code === "KeyB") {
-      queueBuild();
+      lastPaintCell = undefined;
+      paintFromPointer(false);
     }
     if (event.code === "KeyE") {
       queueSell();
     }
     if (event.code === "KeyU") {
-      pendingUpgrade = pointerWorld();
+      pendingUpgrade = pointerCell();
     }
     pressed.add(event.code);
   };
@@ -69,19 +103,38 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const onPointerMove = (event: PointerEvent) => {
     pointerX = event.clientX;
     pointerY = event.clientY;
+    if (!isPainting || (event.buttons & RIGHT_BUTTON) === 0) {
+      return;
+    }
+    paintFromPointer(true);
   };
   const onPointerDown = (event: PointerEvent) => {
+    if (isUiTarget(event.target)) {
+      return;
+    }
     if (event.button === 0) {
       isShooting = true;
+      return;
     }
-    if (event.button === 2) {
+    if (event.button === RIGHT_BUTTON) {
       event.preventDefault();
-      queueBuild();
+      lastPaintCell = undefined;
+      if (getSelectedBuilding() === BuildingType.STASH) {
+        isPainting = false;
+        paintFromPointer(false);
+      } else {
+        isPainting = true;
+        paintFromPointer(true);
+      }
     }
   };
   const onPointerUp = (event: PointerEvent) => {
     if (event.button === 0) {
       isShooting = false;
+    }
+    if (event.button === RIGHT_BUTTON) {
+      isPainting = false;
+      lastPaintCell = undefined;
     }
   };
   const onContextMenu = (event: Event) => {
@@ -90,6 +143,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const onBlur = () => {
     pressed.clear();
     isShooting = false;
+    isPainting = false;
+    lastPaintCell = undefined;
   };
 
   window.addEventListener("keydown", onKeyDown);
@@ -113,9 +168,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       isHarvesting: pressed.has("Space"),
       bits: 0,
     };
-    if (pendingBuild) {
-      input.buildIntent = pendingBuild;
-      pendingBuild = undefined;
+    const nextBuild = paintQueue.shift();
+    if (nextBuild) {
+      input.buildIntent = nextBuild;
     }
     if (pendingSell) {
       input.sellIntent = pendingSell;
@@ -139,6 +194,41 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     window.removeEventListener("blur", onBlur);
     pressed.clear();
   };
+}
+
+function cellsAlongGrid(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): { x: number; y: number }[] {
+  const x0 = from.x / GRID_SIZE;
+  const y0 = from.y / GRID_SIZE;
+  const x1 = to.x / GRID_SIZE;
+  const y1 = to.y / GRID_SIZE;
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 0);
+  if (steps < 1) {
+    return [];
+  }
+  const cells: { x: number; y: number }[] = [];
+  let prevX = from.x;
+  let prevY = from.y;
+  for (let i = 1; i <= steps; i += 1) {
+    const t = i / steps;
+    const cell = clampToMap(
+      Math.round(x0 + (x1 - x0) * t) * GRID_SIZE,
+      Math.round(y0 + (y1 - y0) * t) * GRID_SIZE,
+    );
+    if (cell.x === prevX && cell.y === prevY) {
+      continue;
+    }
+    prevX = cell.x;
+    prevY = cell.y;
+    cells.push(cell);
+  }
+  return cells;
+}
+
+function isUiTarget(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && target !== document.body && target.tagName !== "CANVAS";
 }
 
 function aimAtPointer(

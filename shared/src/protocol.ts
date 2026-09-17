@@ -69,4 +69,6 @@ export type TowerShotEvent = {
 
 export type CheatPayload = {
   command: string;
+  value?: string;
+  args?: string[];
 };

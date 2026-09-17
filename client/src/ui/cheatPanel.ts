@@ -12,6 +12,16 @@ export function startCheatPanel(room: Room): () => void {
     if (!(target instanceof HTMLButtonElement)) {
       return;
     }
+    if (target.id === "set-wave") {
+      const input = document.getElementById("wave-input");
+      const value = input instanceof HTMLInputElement ? input.value.trim() : "";
+      room.send(MESSAGE.CHEAT, {
+        command: "/setwave",
+        value,
+        args: value ? [value] : [],
+      });
+      return;
+    }
     const command = target.dataset.cheat;
     if (!command) {
       return;

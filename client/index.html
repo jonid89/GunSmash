@@ -27,6 +27,27 @@
         pointer-events: none;
         line-height: 1.45;
       }
+      #hp-row {
+        margin-top: 6px;
+        width: 180px;
+      }
+      #hp-bar {
+        height: 10px;
+        margin-top: 2px;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #1f2937;
+      }
+      #hp-fill {
+        height: 100%;
+        width: 100%;
+        background: #22c55e;
+      }
+      #zombie-counts {
+        margin-top: 6px;
+        font-size: 12px;
+        opacity: 0.9;
+      }
       #debug {
         position: fixed;
         top: 12px;
@@ -43,18 +64,19 @@
         position: fixed;
         top: 12px;
         left: 12px;
-        margin-top: 136px;
+        margin-top: 168px;
         z-index: 2;
         display: flex;
         flex-direction: column;
         gap: 6px;
         padding: 8px;
-        width: 140px;
+        width: 148px;
         border-radius: 8px;
         background: rgba(15, 15, 18, 0.72);
         pointer-events: auto;
       }
-      #cheats button {
+      #cheats button,
+      #hotbar button {
         margin: 0;
         padding: 6px 8px;
         border: 1px solid #3f3f46;
@@ -66,8 +88,44 @@
         text-align: left;
         cursor: pointer;
       }
-      #cheats button:hover {
+      #cheats button:hover,
+      #hotbar button:hover {
         background: #3f3f46;
+      }
+      #hotbar button.selected {
+        border-color: #facc15;
+        background: #3f3f22;
+      }
+      #wave-row {
+        display: flex;
+        gap: 4px;
+      }
+      #wave-input {
+        width: 52px;
+        padding: 4px 6px;
+        border: 1px solid #3f3f46;
+        border-radius: 4px;
+        background: #18181b;
+        color: #e8e8ed;
+        font: inherit;
+        font-size: 12px;
+      }
+      #hotbar {
+        position: fixed;
+        left: 50%;
+        bottom: 16px;
+        z-index: 2;
+        display: flex;
+        gap: 8px;
+        padding: 8px;
+        transform: translateX(-50%);
+        border-radius: 10px;
+        background: rgba(15, 15, 18, 0.78);
+        pointer-events: auto;
+      }
+      #hotbar button {
+        min-width: 88px;
+        text-align: center;
       }
     </style>
   </head>
@@ -78,7 +136,11 @@
       <div>Wood: <span id="wood">0</span></div>
       <div>Stone: <span id="stone">0</span></div>
       <div>Gold: <span id="gold">0</span></div>
-      <div>Build: <span id="build">Wall</span> (1 Stash / 2 Wall / 3 Tower, right-click or B)</div>
+      <div id="hp-row">
+        HP: <span id="hp-label">100/100</span>
+        <div id="hp-bar"><div id="hp-fill"></div></div>
+      </div>
+      <div id="zombie-counts">Normal: 0 | Fast: 0 | Tank: 0</div>
     </div>
     <div id="debug">
       <div>FPS: <span id="debug-fps">—</span></div>
@@ -87,16 +149,25 @@
     </div>
     <div id="cheats">
       <button type="button" data-cheat="/resources">Resources</button>
+      <button type="button" data-cheat="/gold">Gold</button>
       <button type="button" data-cheat="/god">God</button>
       <button type="button" data-cheat="/day">Day</button>
       <button type="button" data-cheat="/night">Night</button>
+      <div id="wave-row">
+        <input id="wave-input" type="number" min="1" value="1" />
+        <button type="button" id="set-wave">Set Wave</button>
+      </div>
       <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
       <button type="button" data-cheat="/spawnfast">Spawn fast</button>
       <button type="button" data-cheat="/spawntank">Spawn tank</button>
-      <button type="button" data-cheat="/waveup">Wave up</button>
       <button type="button" data-cheat="/clearzombies">Clear zombies</button>
       <button type="button" data-cheat="/speed">Speed</button>
       <button type="button" data-cheat="/wipebase">Wipe base</button>
+    </div>
+    <div id="hotbar">
+      <button type="button" data-build="stash">1 Stash</button>
+      <button type="button" data-build="wall" class="selected">2 Wall</button>
+      <button type="button" data-build="tower">3 Tower</button>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

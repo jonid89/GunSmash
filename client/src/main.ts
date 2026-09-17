@@ -13,7 +13,8 @@ import { createZombieView, setZombieAppearance } from "./render/views/ZombieView
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
-import { setInventory, setStatus, setWaveHud } from "./ui/hud";
+import { setInventory, setLocalHp, setStatus, setWaveHud, setZombieCounts, countZombies } from "./ui/hud";
+import { startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
 
@@ -50,6 +51,14 @@ async function boot(): Promise<void> {
     throw new Error("GameState maps are missing");
   }
 
+  const refreshZombieCounts = (): void => {
+    const list: { type?: number }[] = [];
+    forEachMap(room.state.zombies, (zombie: { type?: number }) => {
+      list.push(zombie);
+    });
+    setZombieCounts(countZombies(list));
+  };
+
   const addPlayer = (player: PlayerLike, sessionId: string): void => {
     if (playerViews.has(sessionId)) {
       return;
@@ -60,6 +69,7 @@ async function boot(): Promise<void> {
     setPlayerHealthBar(view.hpFill, player.hp ?? 0);
     if (sessionId === room.sessionId) {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+      setLocalHp(player.hp ?? 0);
     }
     actors.addChild(view.root);
     playerViews.set(sessionId, view);
@@ -70,6 +80,7 @@ async function boot(): Promise<void> {
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
       if (sessionId === room.sessionId) {
         setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+        setLocalHp(player.hp ?? 0);
       }
     });
   };
@@ -92,10 +103,12 @@ async function boot(): Promise<void> {
     view.position.set(zombie.x, zombie.y);
     actors.addChild(view);
     zombieViews.set(id, view);
+    refreshZombieCounts();
 
     callbacks(zombie).onChange(() => {
       view.position.set(zombie.x, zombie.y);
       setZombieAppearance(view, zombie.type ?? 0);
+      refreshZombieCounts();
     });
   };
 
@@ -107,6 +120,7 @@ async function boot(): Promise<void> {
     }
     view.destroy();
     zombieViews.delete(id);
+    refreshZombieCounts();
   });
 
   const addResource = (node: { type: string; x: number; y: number }, id: string): void => {
@@ -170,6 +184,7 @@ async function boot(): Promise<void> {
   forEachMap(room.state.zombies, addZombie);
   forEachMap(room.state.resources, addResource);
   forEachMap(room.state.buildings, addBuilding);
+  refreshZombieCounts();
 
   const syncWaveUi = (): void => {
     const waveIndex = room.state.waveIndex ?? 1;
@@ -183,6 +198,7 @@ async function boot(): Promise<void> {
   syncWaveUi();
 
   startInputDispatch(room, world);
+  startBuildHotbar();
   startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {
     const local = room.state.players.get(room.sessionId) as

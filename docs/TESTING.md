@@ -87,3 +87,16 @@
 - [ ] Cheat `/spawnfast` spawns an orange zombie at the map center.
 - [ ] Cheat `/spawntank` spawns a purple zombie at the map center.
 - [ ] Cheat `/waveup` increments the wave index by 1 and immediately triggers Night.
+
+## 12. UI Polish
+- [ ] Top-left UI displays Player HP as a bar and numerical value (e.g., 100/100).
+- [ ] Top-left UI displays the real-time count of each zombie type on the map.
+- [ ] Bottom-center UI has clickable buttons for Stash, Wall, and Tower selection.
+- [ ] `/gold` cheat grants 10,000 Gold to the local player.
+- [ ] `/setwave` cheat successfully changes the wave number and instantly starts the Night phase.
+
+## 13. Advanced Building Controls
+- [ ] Left-clicking or left-dragging never triggers building placement.
+- [ ] Right-clicking and dragging paints a continuous line of buildings without skipping grid cells.
+- [ ] Holding 'E' while dragging the mouse continuously sells buildings along the cursor path.
+- [ ] Holding 'U' while dragging the mouse continuously upgrades valid buildings along the cursor path.

@@ -83,8 +83,16 @@ export function applyCheat(
     );
     return undefined;
   }
-  if (command === "/waveup") {
-    state.waveIndex += 1;
+  if (command === "/gold") {
+    player.gold = CHEAT_RESOURCES;
+    return undefined;
+  }
+  if (command === "/setwave") {
+    const wave = parseWaveArg(payload);
+    if (wave === undefined) {
+      return undefined;
+    }
+    state.waveIndex = wave;
     state.wavePhase = PHASE_NIGHT;
     state.phaseTimeRemaining = NIGHT_DURATION;
     return undefined;
@@ -123,7 +131,7 @@ function wipePlayerStash(state: GameState, ownerId: string): string | undefined 
 
 function parseCheatCommand(payload: unknown): string | undefined {
   if (typeof payload === "string") {
-    return normalizeCommand(payload);
+    return normalizeCommand(payload.split(/\s+/)[0] ?? payload);
   }
   if (typeof payload !== "object" || payload === null) {
     return undefined;
@@ -133,6 +141,38 @@ function parseCheatCommand(payload: unknown): string | undefined {
     return undefined;
   }
   return normalizeCommand(raw.command);
+}
+
+function parseWaveArg(payload: unknown): number | undefined {
+  if (typeof payload === "string") {
+    const parts = payload.trim().split(/\s+/);
+    return parsePositiveInt(parts[1]);
+  }
+  if (typeof payload !== "object" || payload === null) {
+    return undefined;
+  }
+  const raw = payload as CheatPayload;
+  if (typeof raw.value === "string") {
+    const fromValue = parsePositiveInt(raw.value);
+    if (fromValue !== undefined) {
+      return fromValue;
+    }
+  }
+  if (Array.isArray(raw.args) && raw.args.length > 0) {
+    return parsePositiveInt(raw.args[0]);
+  }
+  return undefined;
+}
+
+function parsePositiveInt(value: string | undefined): number | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return undefined;
+  }
+  return Math.min(65535, parsed);
 }
 
 function normalizeCommand(value: string): string | undefined {
