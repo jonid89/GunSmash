@@ -120,3 +120,8 @@
 - [ ] Harvesting plays a fading/expanding shape VFX at the resource.
 - [ ] Sword attack plays a sweeping arc VFX in the aim direction.
 
+## 16. Auto-Healing & Resource Collision
+- [ ] Players passively regenerate 3 HP per second up to max HP.
+- [ ] Dead players (0 HP) do not regenerate health.
+- [ ] Buildings cannot be placed on top of resources (trees, rocks).
+

@@ -21,6 +21,10 @@ export function aabbFromCenter(x: number, y: number, size: number): Aabb {
   };
 }
 
+export function aabbsOverlap(a: Aabb, b: Aabb): boolean {
+  return a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
+}
+
 export function closestPointOnAabb(
   x: number,
   y: number,

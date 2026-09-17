@@ -11,7 +11,10 @@ export {
   PHASE_NIGHT,
   PLAYER_MAX_HP,
   PLAYER_RADIUS,
+  PLAYER_REGEN_PER_SECOND,
   PLAYER_SPEED,
+  RESOURCE_ROCK_SIZE,
+  RESOURCE_TREE_RADIUS,
   SELL_REFUND,
   STASH_GOLD_PER_SECOND,
   TICK_MS,
@@ -54,6 +57,7 @@ export {
 export { clampToMap, snapToGrid } from "./math/grid.js";
 export {
   aabbFromCenter,
+  aabbsOverlap,
   circleOverlapsAabb,
   closestPointOnAabb,
   resolveCircleAabb,

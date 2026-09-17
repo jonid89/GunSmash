@@ -1,9 +1,16 @@
 import {
   BUILDING_CATALOG,
   BuildingType,
+  GRID_SIZE,
   MAP_BOUNDS,
+  RESOURCE_ROCK_SIZE,
+  RESOURCE_TREE_RADIUS,
+  ResourceType,
   SELL_REFUND,
+  aabbFromCenter,
+  aabbsOverlap,
   buildingLevelStats,
+  circleOverlapsAabb,
   clampToMap,
   isBuildingType,
   snapToGrid,
@@ -185,6 +192,28 @@ function findBuildingAt(
 function cellOccupied(state: GameState, x: number, y: number): boolean {
   for (const building of state.buildings.values()) {
     if (building.x === x && building.y === y) {
+      return true;
+    }
+  }
+  return resourceBlocksCell(state, x, y);
+}
+
+function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
+  const cell = aabbFromCenter(x, y, GRID_SIZE);
+  for (const node of state.resources.values()) {
+    if (node.type === ResourceType.WOOD) {
+      if (
+        circleOverlapsAabb(
+          { x: node.x, y: node.y, radius: RESOURCE_TREE_RADIUS },
+          cell,
+        )
+      ) {
+        return true;
+      }
+      continue;
+    }
+    const rock = aabbFromCenter(node.x, node.y, RESOURCE_ROCK_SIZE);
+    if (aabbsOverlap(cell, rock)) {
       return true;
     }
   }

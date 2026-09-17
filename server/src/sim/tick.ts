@@ -4,6 +4,7 @@ import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
+import { applyHealthRegen, type RegenContext } from "./regen.js";
 import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
@@ -31,6 +32,7 @@ export function stepSimulation(
   godMode: Set<string>,
   fastMove: Set<string>,
   gold: GoldContext,
+  regen: RegenContext,
 ): SimEvents {
   applyMovement(state, inputs, fastMove);
   const collectVfx = applyHarvest(state, inputs, harvestCooldowns);
@@ -44,6 +46,7 @@ export function stepSimulation(
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
   const swordSwings = resolveMelee(state, inputs, meleeCooldowns);
   const towerShots = resolveTowers(state, towerCooldowns);
+  applyHealthRegen(state, regen);
   respawnDeadPlayers(state, godMode);
   applyGodMode(state, godMode);
   state.tick += 1;

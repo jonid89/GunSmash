@@ -15,6 +15,7 @@ export const MAX_PLAYERS = 16;
 export const PLAYER_SPEED = 200;
 export const PLAYER_MAX_HP = 100;
 export const PLAYER_RADIUS = 18;
+export const PLAYER_REGEN_PER_SECOND = 2;
 
 export const ZOMBIE_SPEED = 100;
 export const ZOMBIE_MAX_HP = 30;
@@ -31,6 +32,9 @@ export const WEAPON_CONE_HALF = 0.28;
 export const HARVEST_COOLDOWN = 500;
 export const HARVEST_RANGE = 60;
 export const HARVEST_AMOUNT = 5;
+
+export const RESOURCE_TREE_RADIUS = 16;
+export const RESOURCE_ROCK_SIZE = 22;
 
 export const GRID_SIZE = 40;
 export const SELL_REFUND = 0.5;

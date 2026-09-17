@@ -31,6 +31,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
   private readonly gold = { accumulator: 0 };
+  private readonly regen = { accumulator: 0 };
 
   onCreate(): void {
     this.setState(new GameState());
@@ -52,6 +53,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.godMode,
         this.fastMove,
         this.gold,
+        this.regen,
       );
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
