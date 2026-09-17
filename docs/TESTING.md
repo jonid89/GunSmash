@@ -145,3 +145,8 @@
 - [ ] Taking damage plays a noise burst.
 - [ ] Build sound triggers successfully (Currently Bugged - fixing in Phase 24).
 
+## 20. Audio Controls & Expanded Sounds
+- [ ] Top-right UI has a Volume slider (0-100) and a Mute button that control master volume.
+- [ ] Towers shooting plays at a distinctly lower volume than player shooting.
+- [ ] Upgrade sound plays successfully on tower level-up.
+

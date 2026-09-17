@@ -17,7 +17,16 @@ import { setInventory, setKills, setLocalHp, setStatus, setWaveHud, setZombieCou
 import { setHotbarKills, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
-import { playBuild, playDamage, startAudio } from "./audio";
+import { startAudioControls } from "./ui/audioControls";
+import {
+  playBuild,
+  playBuildingDestroyed,
+  playDamage,
+  playPlayerDead,
+  playSell,
+  playUpgrade,
+  startAudio,
+} from "./audio";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
@@ -36,6 +45,7 @@ async function boot(): Promise<void> {
 
   setStatus("Connecting…");
   startAudio();
+  startAudioControls();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
@@ -85,7 +95,11 @@ async function boot(): Promise<void> {
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
       const hp = player.hp ?? 0;
       if (sessionId === room.sessionId && hp < lastHp) {
-        playDamage();
+        if (hp <= 0) {
+          playPlayerDead();
+        } else {
+          playDamage();
+        }
       }
       lastHp = hp;
       if (sessionId === room.sessionId) {
@@ -168,6 +182,8 @@ async function boot(): Promise<void> {
     view.root.position.set(building.x, building.y);
     buildingLayer.addChild(view.root);
     buildingViews.set(id, view);
+    view.lastHp = building.hp ?? 0;
+    view.lastLevel = level;
     if (buildingsReady) {
       playBuild();
     }
@@ -183,6 +199,11 @@ async function boot(): Promise<void> {
         view.barY,
         nextLevel,
       );
+      if (buildingsReady && nextLevel > view.lastLevel) {
+        playUpgrade();
+      }
+      view.lastHp = building.hp ?? 0;
+      view.lastLevel = nextLevel;
     });
   };
 
@@ -191,6 +212,13 @@ async function boot(): Promise<void> {
     const view = buildingViews.get(id);
     if (!view) {
       return;
+    }
+    if (buildingsReady) {
+      if (view.lastHp <= 0) {
+        playBuildingDestroyed();
+      } else {
+        playSell();
+      }
     }
     view.root.destroy();
     buildingViews.delete(id);

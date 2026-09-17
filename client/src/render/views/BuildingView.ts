@@ -13,6 +13,8 @@ export type BuildingView = {
   body: Graphics;
   hpFill: Graphics;
   barY: number;
+  lastHp: number;
+  lastLevel: number;
 };
 
 export function createBuildingView(
@@ -36,7 +38,7 @@ export function createBuildingView(
   root.addChild(hpFill);
   setBuildingHealthBar(hpFill, type, hp, barY, level);
 
-  return { root, body, hpFill, barY };
+  return { root, body, hpFill, barY, lastHp: hp, lastLevel: level };
 }
 
 export function setBuildingAppearance(

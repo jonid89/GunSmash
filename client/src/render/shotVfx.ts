@@ -10,7 +10,7 @@ import {
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Container } from "pixi.js";
-import { playHarvest, playShoot, playSwing } from "../audio";
+import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 
 const FLASH_MS = 80;
 const SWING_MS = 140;
@@ -41,6 +41,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnTowerLaser(fx, payload);
+      playTowerShoot();
     },
   );
 
