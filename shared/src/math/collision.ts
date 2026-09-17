@@ -56,10 +56,11 @@ export function closestPointOnAabb(
 }
 
 export function circleOverlapsAabb(circle: Circle, box: Aabb): boolean {
-  const closest = closestPointOnAabb(circle.x, circle.y, box);
-  const dx = circle.x - closest.x;
-  const dy = circle.y - closest.y;
-  return dx * dx + dy * dy < circle.radius * circle.radius;
+  const closestX = Math.min(box.maxX, Math.max(box.minX, circle.x));
+  const closestY = Math.min(box.maxY, Math.max(box.minY, circle.y));
+  const dx = circle.x - closestX;
+  const dy = circle.y - closestY;
+  return dx * dx + dy * dy <= circle.radius * circle.radius;
 }
 
 export function resolveCircleAabb(circle: Circle, box: Aabb): { x: number; y: number } {
