@@ -5,6 +5,7 @@ import {
   NIGHT_DURATION,
   PHASE_DAY,
   PHASE_NIGHT,
+  ZombieType,
   type CheatPayload,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
@@ -53,7 +54,39 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/spawnzombie") {
-    spawnZombieAt(state, spawn, MAP_BOUNDS.width / 2, MAP_BOUNDS.height / 2);
+    spawnZombieAt(
+      state,
+      spawn,
+      MAP_BOUNDS.width / 2,
+      MAP_BOUNDS.height / 2,
+      ZombieType.NORMAL,
+    );
+    return undefined;
+  }
+  if (command === "/spawnfast") {
+    spawnZombieAt(
+      state,
+      spawn,
+      MAP_BOUNDS.width / 2,
+      MAP_BOUNDS.height / 2,
+      ZombieType.FAST,
+    );
+    return undefined;
+  }
+  if (command === "/spawntank") {
+    spawnZombieAt(
+      state,
+      spawn,
+      MAP_BOUNDS.width / 2,
+      MAP_BOUNDS.height / 2,
+      ZombieType.TANK,
+    );
+    return undefined;
+  }
+  if (command === "/waveup") {
+    state.waveIndex += 1;
+    state.wavePhase = PHASE_NIGHT;
+    state.phaseTimeRemaining = NIGHT_DURATION;
     return undefined;
   }
   if (command === "/clearzombies") {

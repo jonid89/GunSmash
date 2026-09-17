@@ -9,7 +9,7 @@ import { createWorldLayers } from "./render/layers";
 import { createMinimap, layoutMinimap, redrawMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
-import { createZombieView } from "./render/views/ZombieView";
+import { createZombieView, setZombieAppearance } from "./render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
@@ -84,17 +84,18 @@ async function boot(): Promise<void> {
     playerViews.delete(sessionId);
   });
 
-  const addZombie = (zombie: PosLike, id: string): void => {
+  const addZombie = (zombie: PosLike & { type?: number }, id: string): void => {
     if (zombieViews.has(id)) {
       return;
     }
-    const view = createZombieView();
+    const view = createZombieView(zombie.type ?? 0);
     view.position.set(zombie.x, zombie.y);
     actors.addChild(view);
     zombieViews.set(id, view);
 
     callbacks(zombie).onChange(() => {
       view.position.set(zombie.x, zombie.y);
+      setZombieAppearance(view, zombie.type ?? 0);
     });
   };
 

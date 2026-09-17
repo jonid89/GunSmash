@@ -5,7 +5,9 @@ import {
   PHASE_DAY,
   PHASE_NIGHT,
   TICK_RATE,
-  ZOMBIE_MAX_HP,
+  ZombieType,
+  pickZombieType,
+  zombieStats,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
@@ -53,6 +55,7 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
     ctx,
     randomInRange(MAP_BOUNDS.minX, MAP_BOUNDS.maxX),
     randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY),
+    pickZombieType(state.waveIndex),
   );
   ctx.spawnCooldown = 1 + Math.random();
 }
@@ -62,14 +65,17 @@ export function spawnZombieAt(
   ctx: SpawnContext,
   x: number,
   y: number,
+  type: number = ZombieType.NORMAL,
 ): void {
+  const stats = zombieStats(type);
   const id = `z_${ctx.nextZombieId}`;
   ctx.nextZombieId += 1;
   const zombie = new Zombie();
   zombie.id = id;
   zombie.x = x;
   zombie.y = y;
-  zombie.hp = ZOMBIE_MAX_HP;
+  zombie.type = type;
+  zombie.hp = stats.maxHp;
   state.zombies.set(id, zombie);
 }
 

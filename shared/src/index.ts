@@ -36,6 +36,13 @@ export {
   buildingLevelStats,
   isBuildingType,
 } from "./catalogs/buildings.js";
+export {
+  ZOMBIE_CATALOG,
+  ZombieType,
+  isZombieType,
+  pickZombieType,
+  zombieStats,
+} from "./catalogs/zombies.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
 export {
   aabbFromCenter,

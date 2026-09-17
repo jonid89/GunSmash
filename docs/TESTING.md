@@ -79,3 +79,11 @@
 - [ ] Upgrading deducts 20 Stone and increases the wall's HP to 300.
 - [ ] Selling a Level 2 Stone Wall refunds exactly 10 Stone.
 - [ ] Pressing 'U' on empty coordinates or other players' buildings does nothing.
+
+## 11. Advanced Zombie Types
+- [ ] Wave 1+ spawns NORMAL zombies (red, average stats).
+- [ ] Wave 3+ introduces FAST zombies (orange, smaller, very fast, low HP/damage).
+- [ ] Wave 5+ introduces TANK zombies (purple, larger, very slow, high HP/damage).
+- [ ] Cheat `/spawnfast` spawns an orange zombie at the map center.
+- [ ] Cheat `/spawntank` spawns a purple zombie at the map center.
+- [ ] Cheat `/waveup` increments the wave index by 1 and immediately triggers Night.

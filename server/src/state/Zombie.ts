@@ -6,6 +6,7 @@ export const Zombie = schema(
     x: t.number(),
     y: t.number(),
     hp: t.uint16(),
+    type: t.uint8(),
   },
   "Zombie",
 );

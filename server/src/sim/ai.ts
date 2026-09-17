@@ -6,9 +6,8 @@ import {
   TICK_RATE,
   ZOMBIE_ATTACK_COOLDOWN,
   ZOMBIE_ATTACK_RANGE,
-  ZOMBIE_DAMAGE,
   ZOMBIE_RADIUS,
-  ZOMBIE_SPEED,
+  zombieStats,
   aabbFromCenter,
   closestPointOnAabb,
 } from "@zombs/shared";
@@ -44,12 +43,12 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "player" && target.dist <= ZOMBIE_ATTACK_RANGE) {
-      tryAttackPlayer(target.player, attackCooldowns, id, godMode);
+      tryAttackPlayer(target.player, attackCooldowns, id, godMode, zombie.type);
       continue;
     }
 
     if (target.kind === "stash" && inMeleeOfBuilding(zombie.x, zombie.y, target.building)) {
-      const ownerId = tryAttackBuilding(state, target.id, target.building, attackCooldowns, id);
+      const ownerId = tryAttackBuilding(state, target.id, target.building, attackCooldowns, id, zombie.type);
       if (ownerId) {
         stashOwners.push(ownerId);
       }
@@ -65,7 +64,7 @@ export function chaseNearestPlayer(
 
     const beforeX = zombie.x;
     const beforeY = zombie.y;
-    const step = ZOMBIE_SPEED * DT;
+    const step = zombieStats(zombie.type).speed * DT;
     zombie.x += (dx / length) * step;
     zombie.y += (dy / length) * step;
     const separated = separateFromBuildings(state, zombie.x, zombie.y, ZOMBIE_RADIUS);
@@ -87,6 +86,7 @@ export function chaseNearestPlayer(
         blocking.building,
         attackCooldowns,
         id,
+        zombie.type,
       );
       if (ownerId) {
         stashOwners.push(ownerId);
@@ -124,12 +124,13 @@ function tryAttackPlayer(
   attackCooldowns: Map<string, number>,
   zombieId: string,
   godMode: Set<string>,
+  zombieType: number,
 ): void {
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return;
   }
   if (!godMode.has(player.id)) {
-    player.hp = Math.max(0, player.hp - ZOMBIE_DAMAGE);
+    player.hp = Math.max(0, player.hp - zombieStats(zombieType).damage);
   }
   attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
 }
@@ -140,6 +141,7 @@ function tryAttackBuilding(
   building: Building,
   attackCooldowns: Map<string, number>,
   zombieId: string,
+  zombieType: number,
 ): string | undefined {
   if (!state.buildings.has(buildingId)) {
     return undefined;
@@ -147,7 +149,7 @@ function tryAttackBuilding(
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return undefined;
   }
-  building.hp = Math.max(0, building.hp - ZOMBIE_DAMAGE);
+  building.hp = Math.max(0, building.hp - zombieStats(zombieType).damage);
   attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
   if (building.hp > 0) {
     return undefined;
