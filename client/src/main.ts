@@ -17,6 +17,7 @@ import { setInventory, setKills, setLocalHp, setStatus, setWaveHud, setZombieCou
 import { setHotbarKills, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
+import { playBuild, playDamage, startAudio } from "./audio";
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
@@ -34,6 +35,7 @@ async function boot(): Promise<void> {
   });
 
   setStatus("Connecting…");
+  startAudio();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
@@ -67,6 +69,7 @@ async function boot(): Promise<void> {
     view.root.position.set(player.x, player.y);
     view.body.rotation = player.aim ?? 0;
     setPlayerHealthBar(view.hpFill, player.hp ?? 0);
+    let lastHp = player.hp ?? 0;
     if (sessionId === room.sessionId) {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
       setKills(player.zombiesKilled ?? 0);
@@ -80,11 +83,16 @@ async function boot(): Promise<void> {
       view.root.position.set(player.x, player.y);
       view.body.rotation = player.aim ?? 0;
       setPlayerHealthBar(view.hpFill, player.hp ?? 0);
+      const hp = player.hp ?? 0;
+      if (sessionId === room.sessionId && hp < lastHp) {
+        playDamage();
+      }
+      lastHp = hp;
       if (sessionId === room.sessionId) {
         setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
         setKills(player.zombiesKilled ?? 0);
         setHotbarKills(player.zombiesKilled ?? 0);
-        setLocalHp(player.hp ?? 0);
+        setLocalHp(hp);
       }
     });
   };
@@ -147,6 +155,7 @@ async function boot(): Promise<void> {
     resourceViews.delete(id);
   });
 
+  let buildingsReady = false;
   const addBuilding = (
     building: { type: string; x: number; y: number; hp?: number; level?: number },
     id: string,
@@ -159,6 +168,9 @@ async function boot(): Promise<void> {
     view.root.position.set(building.x, building.y);
     buildingLayer.addChild(view.root);
     buildingViews.set(id, view);
+    if (buildingsReady) {
+      playBuild();
+    }
 
     callbacks(building).onChange(() => {
       const nextLevel = building.level ?? 1;
@@ -189,6 +201,7 @@ async function boot(): Promise<void> {
   forEachMap(room.state.resources, addResource);
   forEachMap(room.state.buildings, addBuilding);
   refreshZombieCounts();
+  buildingsReady = true;
 
   const syncWaveUi = (): void => {
     const waveIndex = room.state.waveIndex ?? 1;

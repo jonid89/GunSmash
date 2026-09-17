@@ -137,3 +137,11 @@
 - [ ] Players cannot walk through zombies.
 - [ ] Walking into obstacles results in a smooth sliding motion along the edge rather than getting completely stuck.
 
+## 19. Audio System (Base)
+- [ ] Procedural Web Audio unlocks on first user interaction.
+- [ ] Shooting plays a high-pitched drop sound.
+- [ ] Sword swinging plays a low-frequency sweep.
+- [ ] Harvesting plays a percussive pop.
+- [ ] Taking damage plays a noise burst.
+- [ ] Build sound triggers successfully (Currently Bugged - fixing in Phase 24).
+

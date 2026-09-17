@@ -10,6 +10,7 @@ import {
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Container } from "pixi.js";
+import { playHarvest, playShoot, playSwing } from "../audio";
 
 const FLASH_MS = 80;
 const SWING_MS = 140;
@@ -25,6 +26,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
       return;
     }
     spawnShotFlash(fx, payload);
+    playShoot();
   });
 
   const unbindTower = room.onMessage(
@@ -53,6 +55,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnSwordSwing(fx, payload);
+      playSwing();
     },
   );
 
@@ -63,6 +66,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnCollectBurst(fx, payload);
+      playHarvest();
     },
   );
 
