@@ -70,7 +70,7 @@ export const GAME_CONFIG = {
     tower: {
       maxPerPlayer: Number.POSITIVE_INFINITY,
       levels: {
-        1: { wood: 20, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
+        1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
         2: { wood: 40, stone: 20, maxHp: 200, damage: 15, cooldown: 400, range: 150, visualId: "tower01" },
         3: { wood: 40, stone: 80, maxHp: 250, damage: 20, cooldown: 300, range: 200, visualId: "tower02" },
       },

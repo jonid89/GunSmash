@@ -168,3 +168,8 @@
 - [ ] Upgrades check the config for the next level's existence and stats.
 - [ ] Client maps `visualId` to the visual registry for rendering without errors.
 
+## 24. In-Game Library Menu
+- [ ] Right-side UI button toggles the Library menu open and closed.
+- [ ] Library contains tabs for Buildings, Weapons, and Enemies.
+- [ ] Tabs dynamically populate from `GAME_CONFIG`.
+- [ ] Entries display their name, stats, and a visual preview (`visualId`).

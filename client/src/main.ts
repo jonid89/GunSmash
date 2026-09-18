@@ -18,6 +18,7 @@ import { setHotbarKills, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
 import { startAudioControls } from "./ui/audioControls";
+import { startLibrary } from "./ui/library";
 import {
   playBuild,
   playBuildingDestroyed,
@@ -46,6 +47,7 @@ async function boot(): Promise<void> {
   setStatus("Connecting…");
   startAudio();
   startAudioControls();
+  startLibrary();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
