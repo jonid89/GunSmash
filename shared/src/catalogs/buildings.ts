@@ -15,27 +15,53 @@ export type BuildingLevelStats = {
   damage: number;
   cooldown: number;
   range: number;
+  visualId: string;
+};
+
+const FALLBACK_LEVEL: BuildingLevelStats = {
+  wood: 0,
+  stone: 0,
+  maxHp: 100,
+  damage: 0,
+  cooldown: 0,
+  range: 0,
+  visualId: "wall_wood",
 };
 
 export function isBuildingType(value: string): value is BuildingType {
-  return (
-    value === BuildingType.STASH ||
-    value === BuildingType.WALL ||
-    value === BuildingType.TOWER
-  );
+  return value !== "SELL_REFUND" && Object.hasOwn(GAME_CONFIG.BUILDINGS, value);
 }
 
 export function buildingDef(type: BuildingType) {
   return GAME_CONFIG.BUILDINGS[type];
 }
 
-export function buildingLevelStats(type: string, level = 1): BuildingLevelStats {
-  const fallback = { wood: 0, stone: 0, maxHp: 100, damage: 0, cooldown: 0, range: 0 };
+export function buildingLevelAt(type: string, level: number): BuildingLevelStats | undefined {
   if (!isBuildingType(type)) {
-    return fallback;
+    return undefined;
   }
   const levels = GAME_CONFIG.BUILDINGS[type].levels as Record<number, BuildingLevelStats>;
-  return levels[level] ?? levels[1] ?? fallback;
+  return levels[level];
+}
+
+export function buildingLevelStats(type: string, level = 1): BuildingLevelStats {
+  return buildingLevelAt(type, level) ?? buildingLevelAt(type, 1) ?? FALLBACK_LEVEL;
+}
+
+export function nextBuildingLevel(
+  type: string,
+  currentLevel: number,
+): { level: number; stats: BuildingLevelStats } | undefined {
+  const level = currentLevel + 1;
+  const stats = buildingLevelAt(type, level);
+  if (!stats) {
+    return undefined;
+  }
+  return { level, stats };
+}
+
+export function buildingVisualId(type: string, level = 1): string {
+  return buildingLevelStats(type, level).visualId;
 }
 
 export type TowerCombatStats = {

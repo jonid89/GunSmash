@@ -1,6 +1,6 @@
 import {
   GAME_CONFIG,
-  ZombieType,
+  defaultZombieType,
   pickZombieType,
   zombieStats,
 } from "@zombs/shared";
@@ -61,7 +61,7 @@ export function spawnZombieAt(
   ctx: SpawnContext,
   x: number,
   y: number,
-  type: number = ZombieType.NORMAL,
+  type: number = defaultZombieType(),
 ): void {
   const stats = zombieStats(type);
   const id = `z_${ctx.nextZombieId}`;

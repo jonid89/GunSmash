@@ -1,7 +1,9 @@
 import {
   BuildingType,
   GAME_CONFIG,
-  ZombieType,
+  defaultZombieType,
+  parseZombieTypeToken,
+  zombieTypeById,
   type CheatPayload,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
@@ -55,29 +57,23 @@ export function applyCheat(
       spawn,
       GAME_CONFIG.WORLD.MAP.width / 2,
       GAME_CONFIG.WORLD.MAP.height / 2,
-      ZombieType.NORMAL,
+      parseZombieTypeToken(parseCheatArg(payload)) ?? defaultZombieType(),
     );
     return undefined;
   }
-  if (command === "/spawnfast") {
-    spawnZombieAt(
-      state,
-      spawn,
-      GAME_CONFIG.WORLD.MAP.width / 2,
-      GAME_CONFIG.WORLD.MAP.height / 2,
-      ZombieType.FAST,
-    );
-    return undefined;
-  }
-  if (command === "/spawntank") {
-    spawnZombieAt(
-      state,
-      spawn,
-      GAME_CONFIG.WORLD.MAP.width / 2,
-      GAME_CONFIG.WORLD.MAP.height / 2,
-      ZombieType.TANK,
-    );
-    return undefined;
+  const spawnId = command.startsWith("/spawn") ? command.slice("/spawn".length) : "";
+  if (spawnId) {
+    const type = zombieTypeById(spawnId);
+    if (type !== undefined) {
+      spawnZombieAt(
+        state,
+        spawn,
+        GAME_CONFIG.WORLD.MAP.width / 2,
+        GAME_CONFIG.WORLD.MAP.height / 2,
+        type,
+      );
+      return undefined;
+    }
   }
   if (command === "/gold") {
     player.gold = CHEAT_RESOURCES;
@@ -145,6 +141,24 @@ function parseCheatCommand(payload: unknown): string | undefined {
     return undefined;
   }
   return normalizeCommand(raw.command);
+}
+
+function parseCheatArg(payload: unknown): string | undefined {
+  if (typeof payload === "string") {
+    const parts = payload.trim().split(/\s+/);
+    return parts[1];
+  }
+  if (typeof payload !== "object" || payload === null) {
+    return undefined;
+  }
+  const raw = payload as CheatPayload;
+  if (typeof raw.value === "string" && raw.value.trim()) {
+    return raw.value.trim();
+  }
+  if (Array.isArray(raw.args) && raw.args.length > 0) {
+    return raw.args[0];
+  }
+  return undefined;
 }
 
 function parseCheatInt(payload: unknown): number | undefined {

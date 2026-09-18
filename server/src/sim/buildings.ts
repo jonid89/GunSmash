@@ -5,10 +5,12 @@ import {
   aabbFromCenter,
   aabbsOverlap,
   buildingDef,
+  buildingLevelAt,
   buildingLevelStats,
   circleOverlapsAabb,
   clampToMap,
   isBuildingType,
+  nextBuildingLevel,
   snapToGrid,
   type BuildingRemovedEvent,
 } from "@zombs/shared";
@@ -38,7 +40,7 @@ export function applyBuildingPlacement(
       continue;
     }
     const def = buildingDef(intent.type);
-    const stats = def.levels[1];
+    const stats = buildingLevelAt(intent.type, 1);
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
     const map = GAME_CONFIG.WORLD.MAP;
@@ -56,7 +58,7 @@ export function applyBuildingPlacement(
     if (countOwned(state, sessionId, intent.type) >= def.maxPerPlayer) {
       continue;
     }
-    if (player.wood < stats.wood || player.stone < stats.stone) {
+    if (!stats || player.wood < stats.wood || player.stone < stats.stone) {
       continue;
     }
 
@@ -138,23 +140,17 @@ export function applyBuildingUpgrade(
     if (match.building.ownerId !== sessionId) {
       continue;
     }
-    if (
-      match.building.type !== BuildingType.WALL &&
-      match.building.type !== BuildingType.TOWER
-    ) {
+    const next = nextBuildingLevel(match.building.type, match.building.level);
+    if (!next) {
       continue;
     }
-    if (match.building.level !== 1) {
+    if (player.wood < next.stats.wood || player.stone < next.stats.stone) {
       continue;
     }
-    const next = buildingLevelStats(match.building.type, 2);
-    if (player.wood < next.wood || player.stone < next.stone) {
-      continue;
-    }
-    player.wood -= next.wood;
-    player.stone -= next.stone;
-    match.building.level = 2;
-    match.building.hp = next.maxHp;
+    player.wood -= next.stats.wood;
+    player.stone -= next.stats.stone;
+    match.building.level = next.level;
+    match.building.hp = next.stats.maxHp;
   }
 }
 

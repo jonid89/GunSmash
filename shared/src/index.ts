@@ -2,16 +2,25 @@ export { GAME_CONFIG, type GameConfig } from "./GameConfig.js";
 export {
   BuildingType,
   buildingDef,
+  buildingLevelAt,
   buildingLevelStats,
+  buildingVisualId,
   isBuildingType,
+  nextBuildingLevel,
   towerCombatStats,
 } from "./catalogs/buildings.js";
 export { WeaponType } from "./catalogs/weapons.js";
 export {
   ZombieType,
+  defaultZombieType,
   isZombieType,
+  listZombieTypes,
+  parseZombieTypeToken,
   pickZombieType,
+  zombieDef,
   zombieStats,
+  zombieTypeById,
+  zombieVisualId,
 } from "./catalogs/zombies.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
 export {

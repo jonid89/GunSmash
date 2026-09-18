@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, ZombieType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, listZombieTypes, zombieDef } from "@zombs/shared";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -43,34 +43,35 @@ export function setLocalHp(hp: number): void {
   }
 }
 
-export function setZombieCounts(counts: {
-  normal: number;
-  fast: number;
-  tank: number;
-}): void {
+export function setZombieCounts(counts: Record<string, number>): void {
   const el = document.getElementById("zombie-counts");
   if (!el) {
     return;
   }
-  el.textContent = `Normal: ${counts.normal} | Fast: ${counts.fast} | Tank: ${counts.tank}`;
+  el.textContent = listZombieTypes()
+    .map((entry) => `${labelZombie(entry.id)}: ${counts[entry.id] ?? 0}`)
+    .join(" | ");
 }
 
 export function countZombies(
   zombies: Iterable<{ type?: number }>,
-): { normal: number; fast: number; tank: number } {
-  let normal = 0;
-  let fast = 0;
-  let tank = 0;
-  for (const zombie of zombies) {
-    if (zombie.type === ZombieType.FAST) {
-      fast += 1;
-    } else if (zombie.type === ZombieType.TANK) {
-      tank += 1;
-    } else {
-      normal += 1;
-    }
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const entry of listZombieTypes()) {
+    counts[entry.id] = 0;
   }
-  return { normal, fast, tank };
+  for (const zombie of zombies) {
+    const id = zombieDef(zombie.type ?? 0).id;
+    counts[id] = (counts[id] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function labelZombie(id: string): string {
+  if (!id) {
+    return "Unknown";
+  }
+  return id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 export function setBuildSelection(name: string): void {

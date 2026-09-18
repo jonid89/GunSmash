@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, towerCombatStats, type TowerShotEvent } from "@zombs/shared";
+import { buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -16,7 +16,8 @@ export function resolveTowers(
   }
 
   for (const [id, building] of state.buildings) {
-    if (building.type !== BuildingType.TOWER) {
+    const combat = buildingLevelStats(building.type, building.level);
+    if (combat.damage <= 0 || combat.range <= 0) {
       continue;
     }
     if (!cooldowns.has(id)) {
@@ -26,7 +27,6 @@ export function resolveTowers(
       continue;
     }
 
-    const combat = towerCombatStats(building.level);
     const target = closestZombieInRange(state, building.x, building.y, combat.range);
     if (!target) {
       continue;
@@ -57,7 +57,7 @@ function closestZombieInRange(
 ): { id: string; zombie: { x: number; y: number; hp: number } } | undefined {
   let closestId: string | undefined;
   let closestZombie: { x: number; y: number; hp: number } | undefined;
-  let closestDist = range;
+  let closestDist: number = range;
 
   for (const [id, zombie] of state.zombies) {
     const dist = Math.hypot(zombie.x - x, zombie.y - y);
@@ -80,7 +80,12 @@ function closestZombieInRange(
 function pruneMissingTowers(state: GameState, cooldowns: Map<string, number>): void {
   for (const id of cooldowns.keys()) {
     const building = state.buildings.get(id);
-    if (!building || building.type !== BuildingType.TOWER) {
+    if (!building) {
+      cooldowns.delete(id);
+      continue;
+    }
+    const combat = buildingLevelStats(building.type, building.level);
+    if (combat.damage <= 0 || combat.range <= 0) {
       cooldowns.delete(id);
     }
   }

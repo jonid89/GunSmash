@@ -1,47 +1,104 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 
-export const ZombieType = {
-  NORMAL: 0,
-  FAST: 1,
-  TANK: 2,
-} as const;
-
-export type ZombieType = (typeof ZombieType)[keyof typeof ZombieType];
-
-export type ZombieStats = {
+export type ZombieTypeDef = {
+  id: string;
   speed: number;
   maxHp: number;
   damage: number;
+  spawnWeight: number;
+  minWave: number;
+  visualId: string;
 };
 
-export function isZombieType(value: number): value is ZombieType {
-  return (
-    value === ZombieType.NORMAL ||
-    value === ZombieType.FAST ||
-    value === ZombieType.TANK
+export type ZombieTypeEntry = ZombieTypeDef & { type: number };
+
+const TYPES = GAME_CONFIG.ZOMBIES.types as Record<number, ZombieTypeDef>;
+
+function firstZombieType(): number {
+  const keys = Object.keys(TYPES);
+  return Number(keys[0] ?? 0);
+}
+
+/** Numeric ids keyed by config `id` (e.g. NORMAL, FAST, TANK). */
+export const ZombieType = Object.fromEntries(
+  Object.entries(TYPES).map(([key, def]) => [def.id.toUpperCase(), Number(key)]),
+) as Record<string, number>;
+
+export function listZombieTypes(): ZombieTypeEntry[] {
+  return Object.entries(TYPES).map(([key, def]) => ({
+    type: Number(key),
+    ...def,
+  }));
+}
+
+export function isZombieType(value: number): boolean {
+  return Number.isInteger(value) && value in TYPES;
+}
+
+export function zombieDef(type: number): ZombieTypeDef {
+  return TYPES[type] ?? TYPES[firstZombieType()] ?? {
+    id: "normal",
+    speed: 100,
+    maxHp: 30,
+    damage: 10,
+    spawnWeight: 1,
+    minWave: 0,
+    visualId: "zombie_normal",
+  };
+}
+
+export function zombieStats(type: number): Pick<ZombieTypeDef, "speed" | "maxHp" | "damage"> {
+  const def = zombieDef(type);
+  return { speed: def.speed, maxHp: def.maxHp, damage: def.damage };
+}
+
+export function zombieTypeById(id: string): number | undefined {
+  const needle = id.trim().toLowerCase();
+  if (!needle) {
+    return undefined;
+  }
+  for (const [key, def] of Object.entries(TYPES)) {
+    if (def.id.toLowerCase() === needle) {
+      return Number(key);
+    }
+  }
+  return undefined;
+}
+
+export function parseZombieTypeToken(value: string | undefined): number | undefined {
+  if (!value) {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (/^\d+$/.test(trimmed)) {
+    const parsed = Number.parseInt(trimmed, 10);
+    return isZombieType(parsed) ? parsed : undefined;
+  }
+  return zombieTypeById(trimmed);
+}
+
+export function zombieVisualId(type: number): string {
+  return zombieDef(type).visualId;
+}
+
+export function pickZombieType(waveIndex: number): number {
+  const candidates = listZombieTypes().filter(
+    (entry) => waveIndex >= entry.minWave && entry.spawnWeight > 0,
   );
+  if (candidates.length === 0) {
+    return firstZombieType();
+  }
+  const total = candidates.reduce((sum, entry) => sum + entry.spawnWeight, 0);
+  let roll = Math.random() * total;
+  for (const entry of candidates) {
+    roll -= entry.spawnWeight;
+    if (roll <= 0) {
+      return entry.type;
+    }
+  }
+  return candidates[candidates.length - 1]?.type ?? firstZombieType();
 }
 
-export function zombieStats(type: number): ZombieStats {
-  if (isZombieType(type)) {
-    return GAME_CONFIG.ZOMBIES.types[type];
-  }
-  return GAME_CONFIG.ZOMBIES.types[ZombieType.NORMAL];
-}
-
-export function pickZombieType(waveIndex: number): ZombieType {
-  const roll = Math.random();
-  for (const row of GAME_CONFIG.ZOMBIES.mix) {
-    if (waveIndex < row.minWave) {
-      continue;
-    }
-    if (roll < row.tank) {
-      return ZombieType.TANK;
-    }
-    if (roll < row.tank + row.fast) {
-      return ZombieType.FAST;
-    }
-    return ZombieType.NORMAL;
-  }
-  return ZombieType.NORMAL;
+export function defaultZombieType(): number {
+  return firstZombieType();
 }

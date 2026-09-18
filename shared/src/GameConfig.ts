@@ -1,6 +1,10 @@
 /**
  * Game balance — edit this file to tune the game.
  * Engine wiring (Colyseus messages, schema) lives elsewhere; numbers live here.
+ *
+ * Adding a building level: append the next numeric key under that building's `levels`.
+ * Adding a zombie type: append a numeric key under `ZOMBIES.types` (id, stats, spawnWeight, visualId).
+ * Client art is selected by `visualId` (see client visual registry).
  */
 export const GAME_CONFIG = {
   WORLD: {
@@ -53,21 +57,61 @@ export const GAME_CONFIG = {
       maxPerPlayer: 1,
       goldPerSecond: 10,
       levels: {
-        1: { wood: 0, stone: 0, maxHp: 500, damage: 0, cooldown: 0, range: 0 },
+        1: {
+          wood: 0,
+          stone: 0,
+          maxHp: 500,
+          damage: 0,
+          cooldown: 0,
+          range: 0,
+          visualId: "stash",
+        },
       },
     },
     wall: {
       maxPerPlayer: Number.POSITIVE_INFINITY,
       levels: {
-        1: { wood: 10, stone: 0, maxHp: 100, damage: 0, cooldown: 0, range: 0 },
-        2: { wood: 0, stone: 20, maxHp: 300, damage: 0, cooldown: 0, range: 0 },
+        1: {
+          wood: 10,
+          stone: 0,
+          maxHp: 100,
+          damage: 0,
+          cooldown: 0,
+          range: 0,
+          visualId: "wall_wood",
+        },
+        2: {
+          wood: 0,
+          stone: 20,
+          maxHp: 300,
+          damage: 0,
+          cooldown: 0,
+          range: 0,
+          visualId: "wall_stone",
+        },
       },
     },
     tower: {
       maxPerPlayer: Number.POSITIVE_INFINITY,
       levels: {
-        1: { wood: 20, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150 },
-        2: { wood: 10, stone: 25, maxHp: 200, damage: 20, cooldown: 300, range: 200 },
+        1: {
+          wood: 20,
+          stone: 10,
+          maxHp: 150,
+          damage: 10,
+          cooldown: 500,
+          range: 150,
+          visualId: "tower",
+        },
+        2: {
+          wood: 10,
+          stone: 25,
+          maxHp: 200,
+          damage: 20,
+          cooldown: 300,
+          range: 200,
+          visualId: "tower_upgraded",
+        },
       },
     },
   },
@@ -77,15 +121,34 @@ export const GAME_CONFIG = {
     ATTACK_RANGE: 40,
     ATTACK_COOLDOWN_MS: 1000,
     types: {
-      0: { speed: 100, maxHp: 30, damage: 10 },
-      1: { speed: 160, maxHp: 15, damage: 5 },
-      2: { speed: 50, maxHp: 100, damage: 25 },
+      0: {
+        id: "normal",
+        speed: 100,
+        maxHp: 30,
+        damage: 10,
+        spawnWeight: 1,
+        minWave: 0,
+        visualId: "zombie_normal",
+      },
+      1: {
+        id: "fast",
+        speed: 160,
+        maxHp: 15,
+        damage: 5,
+        spawnWeight: 0.3,
+        minWave: 3,
+        visualId: "zombie_fast",
+      },
+      2: {
+        id: "tank",
+        speed: 50,
+        maxHp: 100,
+        damage: 25,
+        spawnWeight: 0.15,
+        minWave: 5,
+        visualId: "zombie_tank",
+      },
     },
-    /** First matching row with minWave <= current wave (list highest wave first). */
-    mix: [
-      { minWave: 5, tank: 0.15, fast: 0.3 },
-      { minWave: 3, tank: 0, fast: 0.3 },
-    ],
   },
 
   WAVES: {
