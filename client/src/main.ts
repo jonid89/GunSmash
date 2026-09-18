@@ -47,7 +47,6 @@ async function boot(): Promise<void> {
   setStatus("Connecting…");
   startAudio();
   startAudioControls();
-  startLibrary();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
@@ -221,6 +220,7 @@ async function boot(): Promise<void> {
   forEachMap(room.state.buildings, addBuilding);
   refreshZombieCounts();
   buildingsReady = true;
+  startLibrary(room);
 
   const syncWaveUi = (): void => {
     const waveIndex = room.state.waveIndex ?? 1;

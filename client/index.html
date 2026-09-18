@@ -288,6 +288,55 @@
         line-height: 1.45;
         opacity: 0.92;
       }
+      .library-empty {
+        padding: 12px 4px;
+        font-size: 12px;
+        opacity: 0.75;
+        line-height: 1.45;
+      }
+      .library-group {
+        margin-bottom: 8px;
+        border: 1px solid #3f3f46;
+        border-radius: 8px;
+        background: rgba(39, 39, 42, 0.7);
+        overflow: hidden;
+      }
+      .library-group-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        margin: 0;
+        padding: 8px;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+      .library-group-header:hover {
+        background: rgba(63, 63, 70, 0.45);
+      }
+      .library-chevron {
+        width: 12px;
+        flex-shrink: 0;
+        opacity: 0.8;
+      }
+      .library-group-levels {
+        display: none;
+        padding: 0 8px 8px;
+        border-top: 1px solid #3f3f46;
+      }
+      .library-group.expanded .library-group-levels {
+        display: block;
+      }
+      .library-group.expanded .library-chevron {
+        transform: rotate(90deg);
+      }
+      .library-group-levels .library-card {
+        margin: 8px 0 0;
+      }
     </style>
   </head>
   <body>

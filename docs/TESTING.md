@@ -173,3 +173,10 @@
 - [ ] Library contains tabs for Buildings, Weapons, and Enemies.
 - [ ] Tabs dynamically populate from `GAME_CONFIG`.
 - [ ] Entries display their name, stats, and a visual preview (`visualId`).
+
+## 25. Library Filtering & Accordions
+- [ ] Buildings tab groups levels by type and collapses/expands on click.
+- [ ] Buildings tab only shows structures placed during the current session.
+- [ ] Weapons tab only shows unlocked weapons.
+- [ ] Enemies tab only shows zombies with a `minWave` less than or equal to the current wave.
+- [ ] Library refreshes its filtered content when a tab is opened.

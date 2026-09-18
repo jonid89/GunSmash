@@ -1,17 +1,34 @@
+import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Graphics } from "pixi.js";
+import { getStateCallbacks } from "../net/colyseus";
 import { lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
 
+type BuildingLevelRow = {
+  wood: number;
+  stone: number;
+  maxHp: number;
+  damage: number;
+  cooldown: number;
+  range: number;
+  visualId: string;
+};
+
 const PREVIEW = 52;
+const WEAPON_ORDER = ["HARVEST", "GUN", "SWORD"] as const;
+const discoveredLevels = new Map<string, number>();
+const expandedTypes = new Set<string>();
 
 let open = false;
 let tab: LibraryTab = "buildings";
 let previewApp: Application | undefined;
 let previewInit: Promise<Application> | undefined;
+let getWaveIndex = (): number => 1;
+let getKills = (): number => 0;
 
-export function startLibrary(): () => void {
+export function startLibrary(room: Room): () => void {
   const toggle = document.getElementById("library-toggle");
   const panel = document.getElementById("library");
   const close = document.getElementById("library-close");
@@ -25,6 +42,38 @@ export function startLibrary(): () => void {
   ) {
     return () => {};
   }
+
+  discoveredLevels.clear();
+  getWaveIndex = () => room.state.waveIndex ?? 1;
+  getKills = () => {
+    const player = room.state.players?.get(room.sessionId) as
+      | { zombiesKilled?: number }
+      | undefined;
+    return player?.zombiesKilled ?? 0;
+  };
+
+  const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
+    if (building.ownerId !== room.sessionId || !building.type || !isBuildingType(building.type)) {
+      return;
+    }
+    const level = building.level ?? 1;
+    const prev = discoveredLevels.get(building.type) ?? 0;
+    if (level > prev) {
+      discoveredLevels.set(building.type, level);
+    }
+  };
+
+  const watchBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
+    noteBuilding(building);
+    callbacks(building).onChange(() => {
+      noteBuilding(building);
+    });
+  };
+
+  const callbacks = getStateCallbacks(room);
+  const buildings = callbacks(room.state).buildings;
+  buildings?.onAdd(watchBuilding);
+  room.state.buildings?.forEach(watchBuilding);
 
   const setOpen = (next: boolean): void => {
     open = next;
@@ -103,36 +152,106 @@ function renderBuildings(content: HTMLElement): void {
     if ("maxPerPlayer" in def && Number.isFinite(def.maxPerPlayer)) {
       extra.push(`Max ${def.maxPerPlayer}`);
     }
-    const levels = def.levels as Record<string, {
-      wood: number;
-      stone: number;
-      maxHp: number;
-      damage: number;
-      cooldown: number;
-      range: number;
-      visualId: string;
-    }>;
-    for (const [level, stats] of Object.entries(levels)) {
-      const lines = [
-        `Cost ${stats.wood} wood / ${stats.stone} stone`,
-        `HP ${stats.maxHp}`,
-      ];
-      if (stats.damage > 0) {
-        lines.push(`Damage ${stats.damage}`);
-        lines.push(`Cooldown ${stats.cooldown} ms`);
-        lines.push(`Range ${stats.range}`);
-      }
-      lines.push(...extra);
-      addCard(content, `${titleCase(type)} Level ${level}`, lines, {
-        kind: "building",
-        visualId: stats.visualId,
-      });
+    const levels = def.levels as Record<string, BuildingLevelRow>;
+    const discovered = discoveredLevels.get(type) ?? 1;
+    const entries = Object.entries(levels).filter(([level]) => Number(level) <= discovered);
+    if (entries.length === 0) {
+      continue;
     }
+    addBuildingGroup(content, type, extra, entries);
+  }
+}
+
+function addBuildingGroup(
+  content: HTMLElement,
+  type: string,
+  extra: string[],
+  entries: [string, BuildingLevelRow][],
+): void {
+  const group = document.createElement("div");
+  group.className = "library-group";
+  if (expandedTypes.has(type)) {
+    group.classList.add("expanded");
+  }
+
+  const header = document.createElement("button");
+  header.type = "button";
+  header.className = "library-group-header";
+
+  const chevron = document.createElement("span");
+  chevron.className = "library-chevron";
+  chevron.textContent = "▸";
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "library-look";
+  canvas.width = PREVIEW;
+  canvas.height = PREVIEW;
+
+  const meta = document.createElement("div");
+  meta.className = "library-meta";
+  const title = document.createElement("div");
+  title.className = "library-name";
+  title.textContent = titleCase(type);
+  const hint = document.createElement("div");
+  hint.className = "library-stats";
+  hint.textContent = `${entries.length} level${entries.length === 1 ? "" : "s"}`;
+  meta.append(title, hint);
+
+  header.append(chevron, canvas, meta);
+  header.addEventListener("click", () => {
+    const next = !group.classList.contains("expanded");
+    group.classList.toggle("expanded", next);
+    if (next) {
+      expandedTypes.add(type);
+    } else {
+      expandedTypes.delete(type);
+    }
+  });
+
+  const levels = document.createElement("div");
+  levels.className = "library-group-levels";
+  for (const [level, stats] of entries) {
+    const lines = [
+      `Cost ${stats.wood} wood / ${stats.stone} stone`,
+      `HP ${stats.maxHp}`,
+    ];
+    if (stats.damage > 0) {
+      lines.push(`Damage ${stats.damage}`);
+      lines.push(`Cooldown ${stats.cooldown} ms`);
+      lines.push(`Range ${stats.range}`);
+    }
+    lines.push(...extra);
+    addCard(levels, `${titleCase(type)} Level ${level}`, lines, {
+      kind: "building",
+      visualId: stats.visualId,
+    });
+  }
+
+  group.append(header, levels);
+  content.appendChild(group);
+  const baseVisual = entries[0]?.[1].visualId;
+  if (baseVisual) {
+    void paintLook(canvas, { kind: "building", visualId: baseVisual });
   }
 }
 
 function renderWeapons(content: HTMLElement): void {
-  for (const [id, stats] of Object.entries(GAME_CONFIG.WEAPONS)) {
+  const kills = getKills();
+  const weapons = GAME_CONFIG.WEAPONS;
+  const ids = [
+    ...WEAPON_ORDER.filter((id) => id in weapons),
+    ...Object.keys(weapons).filter((id) => !WEAPON_ORDER.includes(id as (typeof WEAPON_ORDER)[number])),
+  ];
+  let shown = 0;
+  for (const id of ids) {
+    const stats = weapons[id as keyof typeof weapons];
+    if (!stats) {
+      continue;
+    }
+    if ("UNLOCK_KILLS" in stats && kills < stats.UNLOCK_KILLS) {
+      continue;
+    }
+    shown += 1;
     const lines: string[] = [];
     if ("DAMAGE" in stats) {
       lines.push(`Damage ${stats.DAMAGE}`);
@@ -154,10 +273,19 @@ function renderWeapons(content: HTMLElement): void {
     }
     addCard(content, titleCase(id), lines);
   }
+  if (shown === 0) {
+    addEmpty(content, "Unlock a weapon to see it here.");
+  }
 }
 
 function renderEnemies(content: HTMLElement): void {
+  const waveIndex = getWaveIndex();
+  let shown = 0;
   for (const entry of listZombieTypes()) {
+    if (waveIndex < entry.minWave) {
+      continue;
+    }
+    shown += 1;
     addCard(
       content,
       titleCase(entry.id),
@@ -173,6 +301,16 @@ function renderEnemies(content: HTMLElement): void {
       { kind: "zombie", visualId: entry.visualId },
     );
   }
+  if (shown === 0) {
+    addEmpty(content, "No enemies are available at this wave yet.");
+  }
+}
+
+function addEmpty(content: HTMLElement, text: string): void {
+  const el = document.createElement("div");
+  el.className = "library-empty";
+  el.textContent = text;
+  content.appendChild(el);
 }
 
 function addCard(
@@ -197,7 +335,11 @@ function addCard(
   title.textContent = name;
   const stats = document.createElement("div");
   stats.className = "library-stats";
-  stats.textContent = lines.join(" · ");
+  for (const line of lines) {
+    const row = document.createElement("div");
+    row.textContent = line;
+    stats.appendChild(row);
+  }
   meta.append(title, stats);
   card.appendChild(meta);
   content.appendChild(card);
