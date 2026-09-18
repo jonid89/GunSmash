@@ -185,6 +185,84 @@
         opacity: 0.55;
         border-style: dashed;
       }
+      #logs-toggle {
+        position: fixed;
+        left: 12px;
+        bottom: 16px;
+        z-index: 5;
+        margin: 0;
+        padding: 10px 12px;
+        border: 1px solid #3f3f46;
+        border-radius: 8px;
+        background: rgba(15, 15, 18, 0.88);
+        color: #e8e8ed;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        pointer-events: auto;
+      }
+      #logs-toggle:hover {
+        background: #3f3f46;
+      }
+      #logs {
+        position: fixed;
+        left: 12px;
+        bottom: 60px;
+        z-index: 5;
+        display: none;
+        flex-direction: column;
+        width: 380px;
+        max-height: 42vh;
+        box-sizing: border-box;
+        border: 1px solid #3f3f46;
+        border-radius: 8px;
+        background: rgba(15, 15, 18, 0.94);
+        pointer-events: auto;
+        user-select: text;
+      }
+      #logs.open {
+        display: flex;
+      }
+      #logs-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 12px 8px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      #logs-close {
+        margin: 0;
+        padding: 6px 8px;
+        border: 1px solid #3f3f46;
+        border-radius: 4px;
+        background: #27272a;
+        color: #e8e8ed;
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      #logs-panel {
+        overflow-y: auto;
+        padding: 0 12px 12px;
+        min-height: 120px;
+      }
+      #logs-list {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.45;
+        white-space: pre-wrap;
+        user-select: text;
+      }
+      .logs-entry {
+        margin-bottom: 0;
+        padding: 6px 0;
+        border-bottom: 1px solid #3f3f46;
+        user-select: text;
+      }
+      .logs-entry:last-child {
+        border-bottom: none;
+      }
       #library-toggle {
         position: fixed;
         top: 50%;
@@ -462,6 +540,16 @@
         <button type="button" data-library-tab="enemies">Enemies</button>
       </div>
       <div id="library-content"></div>
+    </aside>
+    <button type="button" id="logs-toggle">Debug</button>
+    <aside id="logs" aria-label="Debug log">
+      <div id="logs-header">
+        <span>Debug log</span>
+        <button type="button" id="logs-close">Close</button>
+      </div>
+      <div id="logs-panel">
+        <div id="logs-list"></div>
+      </div>
     </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>

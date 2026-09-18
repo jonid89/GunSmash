@@ -188,3 +188,8 @@
 - [ ] Purchasing deducts gold and correctly applies the item to the local player only.
 - [ ] Armor permanently increases Max HP by 50 and heals for that amount.
 
+## 27. Event Logs UI
+- [ ] Logs button in bottom-left toggles a DOM-based scrollable panel.
+- [ ] Panel allows native text selection and copying.
+- [ ] Closed panel does not block clicks to the canvas.
+- [ ] Logs track joins, deaths (with stats), purchases, and Stash placement/destruction.

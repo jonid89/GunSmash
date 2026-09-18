@@ -1,5 +1,5 @@
 import type { Graphics } from "pixi.js";
-import { GAME_CONFIG, MESSAGE } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, MESSAGE } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks, waitForInitialState } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
@@ -20,6 +20,7 @@ import { startCheatPanel } from "./ui/cheatPanel";
 import { startAudioControls } from "./ui/audioControls";
 import { startLibrary } from "./ui/library";
 import { startShop } from "./ui/shop";
+import { addLog, startEventLog } from "./ui/eventLog";
 import {
   playBuild,
   playBuildingDestroyed,
@@ -48,6 +49,7 @@ async function boot(): Promise<void> {
   setStatus("Connecting…");
   startAudio();
   startAudioControls();
+  startEventLog();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
@@ -82,6 +84,8 @@ async function boot(): Promise<void> {
     view.body.rotation = player.aim ?? 0;
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;
+    let lastSword = Boolean(player.swordUnlocked);
+    let lastArmor = Boolean(player.armorUnlocked);
     if (sessionId === room.sessionId) {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
       setKills(player.zombiesKilled ?? 0);
@@ -90,6 +94,7 @@ async function boot(): Promise<void> {
     }
     actors.addChild(view.root);
     playerViews.set(sessionId, view);
+    addLog(`join, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}`);
 
     callbacks(player).onChange(() => {
       view.root.position.set(player.x, player.y);
@@ -105,6 +110,14 @@ async function boot(): Promise<void> {
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+        if (!lastSword && player.swordUnlocked) {
+          addLog(`shop_buy, Item: sword, PlayerId: ${sessionId}`);
+        }
+        if (!lastArmor && player.armorUnlocked) {
+          addLog(`shop_buy, Item: armor, PlayerId: ${sessionId}`);
+        }
+        lastSword = Boolean(player.swordUnlocked);
+        lastArmor = Boolean(player.armorUnlocked);
       }
     });
   };
@@ -169,7 +182,7 @@ async function boot(): Promise<void> {
 
   let buildingsReady = false;
   const addBuilding = (
-    building: { type: string; x: number; y: number; hp?: number; level?: number },
+    building: { type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string },
     id: string,
   ): void => {
     if (buildingViews.has(id)) {
@@ -184,6 +197,11 @@ async function boot(): Promise<void> {
     view.lastLevel = level;
     if (buildingsReady) {
       playBuild();
+      if (building.type === BuildingType.STASH) {
+        addLog(
+          `stash_place, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
+        );
+      }
     }
 
     callbacks(building).onChange(() => {
@@ -206,7 +224,12 @@ async function boot(): Promise<void> {
   };
 
   buildings.onAdd(addBuilding);
-  buildings.onRemove((_building, id) => {
+  buildings.onRemove((building: { type?: string; ownerId?: string }, id) => {
+    if (buildingsReady && building.type === BuildingType.STASH) {
+      addLog(
+        `stash_destroy, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
+      );
+    }
     const view = buildingViews.get(id);
     if (!view) {
       return;
@@ -255,9 +278,17 @@ async function boot(): Promise<void> {
     }
   });
   room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string }) => {
-    if (payload?.sessionId === room.sessionId) {
+    const sessionId = payload?.sessionId;
+    if (!sessionId) {
+      return;
+    }
+    if (sessionId === room.sessionId) {
       playPlayerDead();
     }
+    const player = room.state.players.get(sessionId) as PlayerLike | undefined;
+    addLog(
+      `death, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, ${formatDeathStats(player)}`,
+    );
   });
   listenForBaseDestroyed(room, ui, () => ({
     width: app.renderer.width,
@@ -297,7 +328,19 @@ type PlayerLike = PosLike & {
   gold?: number;
   zombiesKilled?: number;
   swordUnlocked?: boolean;
+  armorUnlocked?: boolean;
 };
+
+function formatDeathStats(player: PlayerLike | undefined): string {
+  const wood = player?.wood ?? 0;
+  const stone = player?.stone ?? 0;
+  const gold = player?.gold ?? 0;
+  const kills = player?.zombiesKilled ?? 0;
+  const maxHp = player?.maxHp ?? 0;
+  const sword = Boolean(player?.swordUnlocked);
+  const armor = Boolean(player?.armorUnlocked);
+  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Sword: ${sword}, Armor: ${armor}`;
+}
 
 function forEachMap<T>(
   map: { forEach: (fn: (value: T, key: string) => void) => void } | undefined,
