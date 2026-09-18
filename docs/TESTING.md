@@ -180,3 +180,11 @@
 - [ ] Weapons tab only shows unlocked weapons.
 - [ ] Enemies tab only shows zombies with a `minWave` less than or equal to the current wave.
 - [ ] Library refreshes its filtered content when a tab is opened.
+
+## 26. Shop & Player Upgrades
+- [ ] Shop button on the right opens the shop panel.
+- [ ] Sword and Armor display correct info, stats, and gold cost.
+- [ ] Buy button is disabled if the player lacks sufficient gold.
+- [ ] Purchasing deducts gold and correctly applies the item to the local player only.
+- [ ] Armor permanently increases Max HP by 50 and heals for that amount.
+

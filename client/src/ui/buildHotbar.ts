@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG } from "@zombs/shared";
+import { BuildingType } from "@zombs/shared";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
@@ -11,7 +11,7 @@ const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.WALL;
 let hotbarMode: HotbarMode = "BUILDINGS";
 let activeTool: ActiveTool = "SHOOT";
-let zombieKills = 0;
+let swordOwned = false;
 
 export function getSelectedBuilding(): SelectedBuilding {
   return selectedType;
@@ -44,7 +44,7 @@ export function getActiveTool(): ActiveTool {
 }
 
 export function swordUnlocked(): boolean {
-  return zombieKills >= GAME_CONFIG.WEAPONS.SWORD.UNLOCK_KILLS;
+  return swordOwned;
 }
 
 export function setActiveTool(tool: ActiveTool): void {
@@ -55,9 +55,9 @@ export function setActiveTool(tool: ActiveTool): void {
   syncHotbarChrome();
 }
 
-export function setHotbarKills(kills: number): void {
-  zombieKills = Math.max(0, kills);
-  if (activeTool === "SWORD" && !swordUnlocked()) {
+export function setSwordUnlocked(unlocked: boolean): void {
+  swordOwned = unlocked;
+  if (activeTool === "SWORD" && !swordOwned) {
     activeTool = "SHOOT";
   }
   syncHotbarChrome();

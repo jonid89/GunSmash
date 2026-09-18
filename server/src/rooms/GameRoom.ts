@@ -6,6 +6,7 @@ import {
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
+import { applyShopPurchase } from "../sim/shop.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { stepSimulation } from "../sim/tick.js";
 import { GameState } from "../state/GameState.js";
@@ -89,6 +90,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.moveIntents.set(client.sessionId, input);
     });
 
+    this.onMessage(MESSAGE.BUY_ITEM, (client, message: unknown) => {
+      applyShopPurchase(this.state, client.sessionId, message);
+    });
+
     this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
       const wipedOwner = applyCheat(
         this.state,
@@ -118,10 +123,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.aim = 0;
     player.hp = GAME_CONFIG.PLAYER.MAX_HP;
+    player.maxHp = GAME_CONFIG.PLAYER.MAX_HP;
     player.wood = 0;
     player.stone = 0;
     player.gold = 0;
     player.zombiesKilled = 0;
+    player.swordUnlocked = false;
+    player.armorUnlocked = false;
     player.lastProcessedSeq = 0;
     player.isAdmin = true;
     this.state.players.set(client.sessionId, player);

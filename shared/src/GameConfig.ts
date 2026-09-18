@@ -42,7 +42,6 @@ export const GAME_CONFIG = {
       RANGE: 80,
       COOLDOWN_MS: 400,
       CONE_HALF: Math.PI / 4,
-      UNLOCK_KILLS: 10,
     },
     HARVEST: {
       AMOUNT: 5,
@@ -104,6 +103,11 @@ export const GAME_CONFIG = {
     ROCK_COUNT: 20,
     TREE_RADIUS: 16,
     ROCK_SIZE: 22,
+  },
+
+  SHOP: {
+    sword: { gold: 100 },
+    armor: { gold: 150, maxHp: 50 },
   },
 } as const;
 

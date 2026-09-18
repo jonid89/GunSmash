@@ -12,6 +12,7 @@ export const MESSAGE = {
   PLAYER_DEAD: "player_dead",
   BUILDING_REMOVED: "building_removed",
   CHEAT: "cheat",
+  BUY_ITEM: "buy_item",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -95,4 +96,8 @@ export type CheatPayload = {
   command: string;
   value?: string;
   args?: string[];
+};
+
+export type BuyItemPayload = {
+  item: string;
 };

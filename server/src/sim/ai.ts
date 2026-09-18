@@ -108,7 +108,7 @@ export function respawnDeadPlayers(state: GameState, godMode: Set<string>): void
     if (godMode.has(sessionId) || player.hp > 0) {
       continue;
     }
-    player.hp = GAME_CONFIG.PLAYER.MAX_HP;
+    player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     player.x = GAME_CONFIG.WORLD.MAP.width / 2;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
   }

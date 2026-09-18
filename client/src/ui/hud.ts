@@ -29,10 +29,10 @@ export function setKills(kills: number): void {
   }
 }
 
-export function setLocalHp(hp: number): void {
+export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP): void {
   const label = document.getElementById("hp-label");
   const fill = document.getElementById("hp-fill");
-  const max = Math.max(GAME_CONFIG.PLAYER.MAX_HP, hp);
+  const max = Math.max(1, maxHp, hp);
   if (label) {
     label.textContent = `${Math.max(0, Math.round(hp))}/${max}`;
   }

@@ -10,6 +10,7 @@ export {
   towerCombatStats,
 } from "./catalogs/buildings.js";
 export { WeaponType } from "./catalogs/weapons.js";
+export { isShopItemId, type ShopItemId } from "./catalogs/shop.js";
 export {
   ZombieType,
   defaultZombieType,
@@ -42,6 +43,7 @@ export {
   ResourceType,
   type BuildIntent,
   type BuildingRemovedEvent,
+  type BuyItemPayload,
   type CheatPayload,
   type CollectVfxEvent,
   type MessageType,

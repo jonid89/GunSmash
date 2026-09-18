@@ -30,12 +30,12 @@ export function applyHealthRegen(state: GameState, regen: RegenContext): void {
   regen.accumulator -= 1;
 
   for (const [sessionId, player] of state.players) {
-    if (player.hp <= 0 || player.hp >= GAME_CONFIG.PLAYER.MAX_HP) {
+    if (player.hp <= 0 || player.hp >= player.maxHp) {
       continue;
     }
     if ((regen.lastHitRemaining.get(sessionId) ?? 0) > 0) {
       continue;
     }
-    player.hp = Math.min(GAME_CONFIG.PLAYER.MAX_HP, player.hp + GAME_CONFIG.PLAYER.REGEN_PER_SECOND);
+    player.hp = Math.min(player.maxHp, player.hp + GAME_CONFIG.PLAYER.REGEN_PER_SECOND);
   }
 }

@@ -3,6 +3,7 @@ import { GAME_CONFIG, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Graphics } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
+import { syncDockButtons } from "./dock";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
 
@@ -21,12 +22,11 @@ const WEAPON_ORDER = ["HARVEST", "GUN", "SWORD"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
-let open = false;
 let tab: LibraryTab = "buildings";
 let previewApp: Application | undefined;
 let previewInit: Promise<Application> | undefined;
 let getWaveIndex = (): number => 1;
-let getKills = (): number => 0;
+let getSwordUnlocked = (): boolean => false;
 
 export function startLibrary(room: Room): () => void {
   const toggle = document.getElementById("library-toggle");
@@ -45,11 +45,11 @@ export function startLibrary(room: Room): () => void {
 
   discoveredLevels.clear();
   getWaveIndex = () => room.state.waveIndex ?? 1;
-  getKills = () => {
+  getSwordUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as
-      | { zombiesKilled?: number }
+      | { swordUnlocked?: boolean }
       | undefined;
-    return player?.zombiesKilled ?? 0;
+    return Boolean(player?.swordUnlocked);
   };
 
   const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
@@ -76,23 +76,25 @@ export function startLibrary(room: Room): () => void {
   room.state.buildings?.forEach(watchBuilding);
 
   const setOpen = (next: boolean): void => {
-    open = next;
-    panel.classList.toggle("open", open);
-    toggle.classList.toggle("open", open);
-    toggle.setAttribute("aria-expanded", String(open));
-    if (open) {
+    if (next) {
+      document.getElementById("shop")?.classList.remove("open");
+    }
+    panel.classList.toggle("open", next);
+    toggle.setAttribute("aria-expanded", String(next));
+    syncDockButtons();
+    if (next) {
       renderTab(content, tab);
     }
   };
 
   const onToggle = (): void => {
-    setOpen(!open);
+    setOpen(!panel.classList.contains("open"));
   };
   const onClose = (): void => {
     setOpen(false);
   };
   const onKey = (event: KeyboardEvent): void => {
-    if (event.code === "Escape" && open) {
+    if (event.code === "Escape" && panel.classList.contains("open")) {
       setOpen(false);
     }
   };
@@ -236,7 +238,6 @@ function addBuildingGroup(
 }
 
 function renderWeapons(content: HTMLElement): void {
-  const kills = getKills();
   const weapons = GAME_CONFIG.WEAPONS;
   const ids = [
     ...WEAPON_ORDER.filter((id) => id in weapons),
@@ -248,7 +249,7 @@ function renderWeapons(content: HTMLElement): void {
     if (!stats) {
       continue;
     }
-    if ("UNLOCK_KILLS" in stats && kills < stats.UNLOCK_KILLS) {
+    if (id === "SWORD" && !getSwordUnlocked()) {
       continue;
     }
     shown += 1;
@@ -267,9 +268,6 @@ function renderWeapons(content: HTMLElement): void {
     }
     if ("CONE_HALF" in stats) {
       lines.push(`Cone ${(stats.CONE_HALF * (180 / Math.PI)).toFixed(0)}°`);
-    }
-    if ("UNLOCK_KILLS" in stats) {
-      lines.push(`Unlock ${stats.UNLOCK_KILLS} kills`);
     }
     addCard(content, titleCase(id), lines);
   }

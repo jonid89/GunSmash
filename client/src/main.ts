@@ -14,11 +14,12 @@ import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type B
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
 import { setInventory, setKills, setLocalHp, setStatus, setWaveHud, setZombieCounts, countZombies } from "./ui/hud";
-import { setHotbarKills, startBuildHotbar } from "./ui/buildHotbar";
+import { setSwordUnlocked, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
 import { startAudioControls } from "./ui/audioControls";
 import { startLibrary } from "./ui/library";
+import { startShop } from "./ui/shop";
 import {
   playBuild,
   playBuildingDestroyed,
@@ -79,13 +80,13 @@ async function boot(): Promise<void> {
     const view = createPlayerView(sessionId);
     view.root.position.set(player.x, player.y);
     view.body.rotation = player.aim ?? 0;
-    setPlayerHealthBar(view.hpFill, player.hp ?? 0);
+    setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;
     if (sessionId === room.sessionId) {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
       setKills(player.zombiesKilled ?? 0);
-      setHotbarKills(player.zombiesKilled ?? 0);
-      setLocalHp(player.hp ?? 0);
+      setSwordUnlocked(Boolean(player.swordUnlocked));
+      setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     }
     actors.addChild(view.root);
     playerViews.set(sessionId, view);
@@ -93,7 +94,7 @@ async function boot(): Promise<void> {
     callbacks(player).onChange(() => {
       view.root.position.set(player.x, player.y);
       view.body.rotation = player.aim ?? 0;
-      setPlayerHealthBar(view.hpFill, player.hp ?? 0);
+      setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
       const hp = player.hp ?? 0;
       if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
         playDamage();
@@ -102,8 +103,8 @@ async function boot(): Promise<void> {
       if (sessionId === room.sessionId) {
         setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
         setKills(player.zombiesKilled ?? 0);
-        setHotbarKills(player.zombiesKilled ?? 0);
-        setLocalHp(hp);
+        setSwordUnlocked(Boolean(player.swordUnlocked));
+        setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
       }
     });
   };
@@ -221,6 +222,7 @@ async function boot(): Promise<void> {
   refreshZombieCounts();
   buildingsReady = true;
   startLibrary(room);
+  startShop(room);
 
   const syncWaveUi = (): void => {
     const waveIndex = room.state.waveIndex ?? 1;
@@ -289,10 +291,12 @@ type PosLike = { x: number; y: number; onChange?: unknown };
 type PlayerLike = PosLike & {
   aim?: number;
   hp?: number;
+  maxHp?: number;
   wood?: number;
   stone?: number;
   gold?: number;
   zombiesKilled?: number;
+  swordUnlocked?: boolean;
 };
 
 function forEachMap<T>(

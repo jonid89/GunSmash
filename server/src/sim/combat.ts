@@ -50,7 +50,7 @@ export function resolveMelee(
     if (!input?.isMelee || input.isShooting || input.isHarvesting) {
       continue;
     }
-    if ((player.zombiesKilled ?? 0) < SWORD.UNLOCK_KILLS) {
+    if (!player.swordUnlocked) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {

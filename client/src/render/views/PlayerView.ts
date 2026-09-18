@@ -28,13 +28,14 @@ export function createPlayerView(sessionId: string): PlayerView {
 
   const hpFill = new Graphics();
   root.addChild(hpFill);
-  setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP);
+  setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP);
 
   return { root, body, hpFill };
 }
 
-export function setPlayerHealthBar(hpFill: Graphics, hp: number): void {
-  const ratio = Math.min(1, Math.max(0, hp / GAME_CONFIG.PLAYER.MAX_HP));
+export function setPlayerHealthBar(hpFill: Graphics, hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP): void {
+  const max = Math.max(1, maxHp);
+  const ratio = Math.min(1, Math.max(0, hp / max));
   hpFill.clear();
   hpFill
     .rect(-BAR_WIDTH / 2, BAR_Y, BAR_WIDTH * ratio, BAR_HEIGHT)
