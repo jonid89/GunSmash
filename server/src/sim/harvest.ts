@@ -1,16 +1,10 @@
-import {
-  HARVEST_AMOUNT,
-  HARVEST_COOLDOWN,
-  HARVEST_RANGE,
-  ResourceType,
-  TICK_RATE,
-  type CollectVfxEvent,
-} from "@zombs/shared";
+import { GAME_CONFIG, ResourceType, type CollectVfxEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 
-const DT = 1 / TICK_RATE;
-const COOLDOWN_SEC = HARVEST_COOLDOWN / 1000;
+const HARVEST = GAME_CONFIG.WEAPONS.HARVEST;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const COOLDOWN_SEC = HARVEST.COOLDOWN_MS / 1000;
 
 export function applyHarvest(
   state: GameState,
@@ -38,9 +32,9 @@ export function applyHarvest(
     }
 
     if (node.type === ResourceType.WOOD) {
-      player.wood += HARVEST_AMOUNT;
+      player.wood += HARVEST.AMOUNT;
     } else if (node.type === ResourceType.STONE) {
-      player.stone += HARVEST_AMOUNT;
+      player.stone += HARVEST.AMOUNT;
     } else {
       continue;
     }
@@ -53,7 +47,7 @@ export function applyHarvest(
 
 function closestNodeInRange(state: GameState, x: number, y: number) {
   let closest: { type: string; x: number; y: number } | undefined;
-  let closestDist = HARVEST_RANGE;
+  let closestDist: number = HARVEST.RANGE;
   for (const node of state.resources.values()) {
     const dist = Math.hypot(node.x - x, node.y - y);
     if (dist <= closestDist) {

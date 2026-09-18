@@ -1,8 +1,7 @@
 import {
   BuildingType,
-  GRID_SIZE,
+  GAME_CONFIG,
   MESSAGE,
-  TICK_MS,
   clampToMap,
   snapToGrid,
   type BuildIntent,
@@ -23,6 +22,7 @@ import {
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
+const GRID_SIZE = GAME_CONFIG.WORLD.GRID_SIZE;
 
 export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
@@ -206,7 +206,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       pendingUpgrade = undefined;
     }
     room.send(MESSAGE.INPUT, input);
-  }, TICK_MS);
+  }, GAME_CONFIG.WORLD.TICK_MS);
 
   return () => {
     window.clearInterval(timer);

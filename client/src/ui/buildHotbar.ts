@@ -1,4 +1,4 @@
-import { BuildingType, SWORD_UNLOCK_KILLS } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
@@ -44,7 +44,7 @@ export function getActiveTool(): ActiveTool {
 }
 
 export function swordUnlocked(): boolean {
-  return zombieKills >= SWORD_UNLOCK_KILLS;
+  return zombieKills >= GAME_CONFIG.WEAPONS.SWORD.UNLOCK_KILLS;
 }
 
 export function setActiveTool(tool: ActiveTool): void {

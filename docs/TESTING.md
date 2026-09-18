@@ -136,6 +136,7 @@
 - [ ] Players cannot walk through trees, rocks, or buildings.
 - [ ] Players cannot walk through zombies.
 - [ ] Walking into obstacles results in a smooth sliding motion along the edge rather than getting completely stuck.
+- [ ] Cannot build on same grid cell where enemies/players are.
 
 ## 19. Audio System (Base)
 - [ ] Procedural Web Audio unlocks on first user interaction.
@@ -155,4 +156,9 @@
 - [ ] Sell sound plays a two-tone "cha-ching".
 - [ ] Building destroyed sound mimics crumbling rocks.
 - [ ] Build sound is lower in pitch and volume.
+
+## 22. Centralized Game Balance Config
+- [ ] `GameConfig.ts` exists and contains all balance variables grouped by category.
+- [ ] Changes on the file update successfully on the game without errors.
+
 

@@ -1,5 +1,5 @@
 import type { Graphics } from "pixi.js";
-import { MESSAGE, PHASE_NIGHT } from "@zombs/shared";
+import { GAME_CONFIG, MESSAGE } from "@zombs/shared";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks, waitForInitialState } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
@@ -225,7 +225,7 @@ async function boot(): Promise<void> {
     const wavePhase = room.state.wavePhase ?? 0;
     const remaining = room.state.phaseTimeRemaining ?? 0;
     setWaveHud(waveIndex, wavePhase, remaining);
-    nightOverlay.alpha = wavePhase === PHASE_NIGHT ? 0.4 : 0;
+    nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
   };
   callbacks(room.state).onChange(syncWaveUi);
   room.onStateChange(syncWaveUi);

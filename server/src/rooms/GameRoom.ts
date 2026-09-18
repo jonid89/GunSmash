@@ -1,13 +1,8 @@
 import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import {
-  DAY_DURATION,
-  MAP_BOUNDS,
-  MAX_PLAYERS,
+  GAME_CONFIG,
   MESSAGE,
-  PHASE_DAY,
-  PLAYER_MAX_HP,
-  TICK_MS,
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
@@ -18,7 +13,7 @@ import { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export class GameRoom extends Room<{ state: GameState }> {
-  maxClients = MAX_PLAYERS;
+  maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
 
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0, spawnCooldown: 0 };
@@ -36,8 +31,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   onCreate(): void {
     this.setState(new GameState());
     this.state.waveIndex = 1;
-    this.state.wavePhase = PHASE_DAY;
-    this.state.phaseTimeRemaining = DAY_DURATION;
+    this.state.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
+    this.state.phaseTimeRemaining = GAME_CONFIG.WAVES.DAY_DURATION_MS;
     scatterResourceNodes(this.state);
     this.setSimulationInterval(() => {
       const events = stepSimulation(
@@ -81,7 +76,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const removal of events.buildingRemovals) {
         this.broadcast(MESSAGE.BUILDING_REMOVED, removal);
       }
-    }, TICK_MS);
+    }, GAME_CONFIG.WORLD.TICK_MS);
 
     this.onMessage(MESSAGE.INPUT, (client, message: unknown) => {
       if (!this.state.players.has(client.sessionId)) {
@@ -119,10 +114,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     const index = this.state.players.size;
     const player = new Player();
     player.id = client.sessionId;
-    player.x = MAP_BOUNDS.width / 2 + (index % 8) * 48;
-    player.y = MAP_BOUNDS.height / 2;
+    player.x = GAME_CONFIG.WORLD.MAP.width / 2 + (index % 8) * 48;
+    player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.aim = 0;
-    player.hp = PLAYER_MAX_HP;
+    player.hp = GAME_CONFIG.PLAYER.MAX_HP;
     player.wood = 0;
     player.stone = 0;
     player.gold = 0;

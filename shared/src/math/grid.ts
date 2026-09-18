@@ -1,4 +1,6 @@
-import { GRID_SIZE, MAP_BOUNDS } from "../constants.js";
+import { GAME_CONFIG } from "../GameConfig.js";
+
+const { GRID_SIZE, MAP } = GAME_CONFIG.WORLD;
 
 export function snapToGrid(x: number, y: number): { x: number; y: number } {
   return {
@@ -9,7 +11,7 @@ export function snapToGrid(x: number, y: number): { x: number; y: number } {
 
 export function clampToMap(x: number, y: number): { x: number; y: number } {
   return {
-    x: Math.min(MAP_BOUNDS.maxX, Math.max(MAP_BOUNDS.minX, x)),
-    y: Math.min(MAP_BOUNDS.maxY, Math.max(MAP_BOUNDS.minY, y)),
+    x: Math.min(MAP.maxX, Math.max(MAP.minX, x)),
+    y: Math.min(MAP.maxY, Math.max(MAP.minY, y)),
   };
 }

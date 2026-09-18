@@ -1,7 +1,7 @@
-import { BuildingType, TICK_RATE, towerCombatStats, type TowerShotEvent } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, towerCombatStats, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
-const DT = 1 / TICK_RATE;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
 export function resolveTowers(
   state: GameState,

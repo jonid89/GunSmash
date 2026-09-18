@@ -1,10 +1,6 @@
 import {
   BuildingType,
-  DAY_DURATION,
-  MAP_BOUNDS,
-  NIGHT_DURATION,
-  PHASE_DAY,
-  PHASE_NIGHT,
+  GAME_CONFIG,
   ZombieType,
   type CheatPayload,
 } from "@zombs/shared";
@@ -44,21 +40,21 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/day") {
-    state.wavePhase = PHASE_DAY;
-    state.phaseTimeRemaining = DAY_DURATION;
+    state.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
+    state.phaseTimeRemaining = GAME_CONFIG.WAVES.DAY_DURATION_MS;
     return undefined;
   }
   if (command === "/night") {
-    state.wavePhase = PHASE_NIGHT;
-    state.phaseTimeRemaining = NIGHT_DURATION;
+    state.wavePhase = GAME_CONFIG.WAVES.PHASE_NIGHT;
+    state.phaseTimeRemaining = GAME_CONFIG.WAVES.NIGHT_DURATION_MS;
     return undefined;
   }
   if (command === "/spawnzombie") {
     spawnZombieAt(
       state,
       spawn,
-      MAP_BOUNDS.width / 2,
-      MAP_BOUNDS.height / 2,
+      GAME_CONFIG.WORLD.MAP.width / 2,
+      GAME_CONFIG.WORLD.MAP.height / 2,
       ZombieType.NORMAL,
     );
     return undefined;
@@ -67,8 +63,8 @@ export function applyCheat(
     spawnZombieAt(
       state,
       spawn,
-      MAP_BOUNDS.width / 2,
-      MAP_BOUNDS.height / 2,
+      GAME_CONFIG.WORLD.MAP.width / 2,
+      GAME_CONFIG.WORLD.MAP.height / 2,
       ZombieType.FAST,
     );
     return undefined;
@@ -77,8 +73,8 @@ export function applyCheat(
     spawnZombieAt(
       state,
       spawn,
-      MAP_BOUNDS.width / 2,
-      MAP_BOUNDS.height / 2,
+      GAME_CONFIG.WORLD.MAP.width / 2,
+      GAME_CONFIG.WORLD.MAP.height / 2,
       ZombieType.TANK,
     );
     return undefined;
@@ -101,8 +97,8 @@ export function applyCheat(
       return undefined;
     }
     state.waveIndex = wave;
-    state.wavePhase = PHASE_NIGHT;
-    state.phaseTimeRemaining = NIGHT_DURATION;
+    state.wavePhase = GAME_CONFIG.WAVES.PHASE_NIGHT;
+    state.phaseTimeRemaining = GAME_CONFIG.WAVES.NIGHT_DURATION_MS;
     return undefined;
   }
   if (command === "/clearzombies") {

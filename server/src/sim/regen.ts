@@ -1,13 +1,8 @@
-import {
-  PLAYER_MAX_HP,
-  PLAYER_REGEN_DELAY,
-  PLAYER_REGEN_PER_SECOND,
-  TICK_RATE,
-} from "@zombs/shared";
+import { GAME_CONFIG } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
-const DT = 1 / TICK_RATE;
-const REGEN_DELAY_SEC = PLAYER_REGEN_DELAY / 1000;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const REGEN_DELAY_SEC = GAME_CONFIG.PLAYER.REGEN_DELAY_MS / 1000;
 
 export type RegenContext = {
   accumulator: number;
@@ -35,12 +30,12 @@ export function applyHealthRegen(state: GameState, regen: RegenContext): void {
   regen.accumulator -= 1;
 
   for (const [sessionId, player] of state.players) {
-    if (player.hp <= 0 || player.hp >= PLAYER_MAX_HP) {
+    if (player.hp <= 0 || player.hp >= GAME_CONFIG.PLAYER.MAX_HP) {
       continue;
     }
     if ((regen.lastHitRemaining.get(sessionId) ?? 0) > 0) {
       continue;
     }
-    player.hp = Math.min(PLAYER_MAX_HP, player.hp + PLAYER_REGEN_PER_SECOND);
+    player.hp = Math.min(GAME_CONFIG.PLAYER.MAX_HP, player.hp + GAME_CONFIG.PLAYER.REGEN_PER_SECOND);
   }
 }

@@ -1,4 +1,4 @@
-import { BuildingType, MAP_BOUNDS } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import { Graphics, type Container } from "pixi.js";
 
 const SIZE = 200;
@@ -62,7 +62,7 @@ function drawDot(
   color: number,
   radius: number,
 ): void {
-  const x = ((worldX - MAP_BOUNDS.minX) / MAP_BOUNDS.width) * SIZE;
-  const y = ((worldY - MAP_BOUNDS.minY) / MAP_BOUNDS.height) * SIZE;
+  const x = ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * SIZE;
+  const y = ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * SIZE;
   map.circle(x, y, radius).fill({ color });
 }

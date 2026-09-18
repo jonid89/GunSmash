@@ -1,8 +1,6 @@
 import {
+  GAME_CONFIG,
   MESSAGE,
-  SWORD_CONE_HALF,
-  SWORD_RANGE,
-  WEAPON_RANGE,
   type CollectVfxEvent,
   type ShotEvent,
   type SwordSwingEvent,
@@ -81,7 +79,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
 
 function spawnShotFlash(fx: Container, shot: ShotEvent): void {
   const line = new Graphics();
-  const length = WEAPON_RANGE * 0.55;
+  const length = GAME_CONFIG.WEAPONS.GUN.RANGE * 0.55;
   line
     .moveTo(shot.x, shot.y)
     .lineTo(
@@ -109,11 +107,11 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
 
 function spawnSwordSwing(fx: Container, swing: SwordSwingEvent): void {
   const arc = new Graphics();
-  const start = swing.aim - SWORD_CONE_HALF;
-  const end = swing.aim + SWORD_CONE_HALF;
+  const start = swing.aim - GAME_CONFIG.WEAPONS.SWORD.CONE_HALF;
+  const end = swing.aim + GAME_CONFIG.WEAPONS.SWORD.CONE_HALF;
   arc
     .moveTo(swing.x, swing.y)
-    .arc(swing.x, swing.y, SWORD_RANGE, start, end)
+    .arc(swing.x, swing.y, GAME_CONFIG.WEAPONS.SWORD.RANGE, start, end)
     .lineTo(swing.x, swing.y)
     .fill({ color: 0xf8fafc, alpha: 0.28 })
     .stroke({ width: 3, color: 0xe2e8f0, alpha: 0.9 });

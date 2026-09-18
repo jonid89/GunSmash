@@ -1,3 +1,5 @@
+import { GAME_CONFIG } from "../GameConfig.js";
+
 export const ZombieType = {
   NORMAL: 0,
   FAST: 1,
@@ -12,12 +14,6 @@ export type ZombieStats = {
   damage: number;
 };
 
-export const ZOMBIE_CATALOG: Record<ZombieType, ZombieStats> = {
-  [ZombieType.NORMAL]: { speed: 100, maxHp: 30, damage: 10 },
-  [ZombieType.FAST]: { speed: 160, maxHp: 15, damage: 5 },
-  [ZombieType.TANK]: { speed: 50, maxHp: 100, damage: 25 },
-};
-
 export function isZombieType(value: number): value is ZombieType {
   return (
     value === ZombieType.NORMAL ||
@@ -28,24 +24,21 @@ export function isZombieType(value: number): value is ZombieType {
 
 export function zombieStats(type: number): ZombieStats {
   if (isZombieType(type)) {
-    return ZOMBIE_CATALOG[type];
+    return GAME_CONFIG.ZOMBIES.types[type];
   }
-  return ZOMBIE_CATALOG[ZombieType.NORMAL];
+  return GAME_CONFIG.ZOMBIES.types[ZombieType.NORMAL];
 }
 
 export function pickZombieType(waveIndex: number): ZombieType {
   const roll = Math.random();
-  if (waveIndex >= 5) {
-    if (roll < 0.15) {
+  for (const row of GAME_CONFIG.ZOMBIES.mix) {
+    if (waveIndex < row.minWave) {
+      continue;
+    }
+    if (roll < row.tank) {
       return ZombieType.TANK;
     }
-    if (roll < 0.45) {
-      return ZombieType.FAST;
-    }
-    return ZombieType.NORMAL;
-  }
-  if (waveIndex >= 3) {
-    if (roll < 0.3) {
+    if (roll < row.tank + row.fast) {
       return ZombieType.FAST;
     }
     return ZombieType.NORMAL;

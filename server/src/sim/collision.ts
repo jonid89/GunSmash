@@ -1,9 +1,6 @@
 import {
-  GRID_SIZE,
-  RESOURCE_ROCK_SIZE,
-  RESOURCE_TREE_RADIUS,
+  GAME_CONFIG,
   ResourceType,
-  ZOMBIE_RADIUS,
   aabbFromCenter,
   resolveCircleAabb,
   resolveCircleCircle,
@@ -17,7 +14,7 @@ const SEPARATION_PASSES = 3;
 export function buildingAabbs(state: GameState): Aabb[] {
   const boxes: Aabb[] = [];
   for (const building of state.buildings.values()) {
-    boxes.push(aabbFromCenter(building.x, building.y, GRID_SIZE));
+    boxes.push(aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE));
   }
   return boxes;
 }
@@ -41,13 +38,13 @@ export function separatePlayer(
   const circles: Circle[] = [];
   for (const node of state.resources.values()) {
     if (node.type === ResourceType.WOOD) {
-      circles.push({ x: node.x, y: node.y, radius: RESOURCE_TREE_RADIUS });
+      circles.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS });
       continue;
     }
-    boxes.push(aabbFromCenter(node.x, node.y, RESOURCE_ROCK_SIZE));
+    boxes.push(aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
   }
   for (const zombie of state.zombies.values()) {
-    circles.push({ x: zombie.x, y: zombie.y, radius: ZOMBIE_RADIUS });
+    circles.push({ x: zombie.x, y: zombie.y, radius: GAME_CONFIG.ZOMBIES.RADIUS });
   }
   return separateAgainst(x, y, radius, boxes, circles);
 }

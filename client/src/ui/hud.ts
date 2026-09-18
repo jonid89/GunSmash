@@ -1,4 +1,4 @@
-import { BuildingType, PHASE_NIGHT, PLAYER_MAX_HP, ZombieType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, ZombieType } from "@zombs/shared";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -32,7 +32,7 @@ export function setKills(kills: number): void {
 export function setLocalHp(hp: number): void {
   const label = document.getElementById("hp-label");
   const fill = document.getElementById("hp-fill");
-  const max = Math.max(PLAYER_MAX_HP, hp);
+  const max = Math.max(GAME_CONFIG.PLAYER.MAX_HP, hp);
   if (label) {
     label.textContent = `${Math.max(0, Math.round(hp))}/${max}`;
   }
@@ -108,7 +108,7 @@ export function setWaveHud(
   if (!el) {
     return;
   }
-  const phaseName = wavePhase === PHASE_NIGHT ? "Night" : "Day";
+  const phaseName = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? "Night" : "Day";
   const seconds = Math.max(0, Math.ceil(phaseTimeRemaining / 1000));
   el.textContent = `Wave ${waveIndex} - ${phaseName} - ${seconds}`;
 }

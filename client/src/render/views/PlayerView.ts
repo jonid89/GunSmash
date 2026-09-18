@@ -1,7 +1,7 @@
-import { PLAYER_MAX_HP } from "@zombs/shared";
+import { GAME_CONFIG } from "@zombs/shared";
 import { Container, Graphics } from "pixi.js";
 
-export const PLAYER_RADIUS = 18;
+export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
@@ -28,13 +28,13 @@ export function createPlayerView(sessionId: string): PlayerView {
 
   const hpFill = new Graphics();
   root.addChild(hpFill);
-  setPlayerHealthBar(hpFill, PLAYER_MAX_HP);
+  setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP);
 
   return { root, body, hpFill };
 }
 
 export function setPlayerHealthBar(hpFill: Graphics, hp: number): void {
-  const ratio = Math.min(1, Math.max(0, hp / PLAYER_MAX_HP));
+  const ratio = Math.min(1, Math.max(0, hp / GAME_CONFIG.PLAYER.MAX_HP));
   hpFill.clear();
   hpFill
     .rect(-BAR_WIDTH / 2, BAR_Y, BAR_WIDTH * ratio, BAR_HEIGHT)

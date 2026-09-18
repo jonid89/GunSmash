@@ -1,16 +1,10 @@
 import {
-  BUILDING_CATALOG,
   BuildingType,
-  GRID_SIZE,
-  MAP_BOUNDS,
-  PLAYER_RADIUS,
-  RESOURCE_ROCK_SIZE,
-  RESOURCE_TREE_RADIUS,
+  GAME_CONFIG,
   ResourceType,
-  SELL_REFUND,
-  ZOMBIE_RADIUS,
   aabbFromCenter,
   aabbsOverlap,
+  buildingDef,
   buildingLevelStats,
   circleOverlapsAabb,
   clampToMap,
@@ -43,21 +37,23 @@ export function applyBuildingPlacement(
     if (!isBuildingType(intent.type)) {
       continue;
     }
-    const stats = BUILDING_CATALOG[intent.type];
+    const def = buildingDef(intent.type);
+    const stats = def.levels[1];
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
+    const map = GAME_CONFIG.WORLD.MAP;
     if (
-      snapped.x < MAP_BOUNDS.minX ||
-      snapped.y < MAP_BOUNDS.minY ||
-      snapped.x > MAP_BOUNDS.maxX ||
-      snapped.y > MAP_BOUNDS.maxY
+      snapped.x < map.minX ||
+      snapped.y < map.minY ||
+      snapped.x > map.maxX ||
+      snapped.y > map.maxY
     ) {
       continue;
     }
     if (cellOccupied(state, snapped.x, snapped.y)) {
       continue;
     }
-    if (countOwned(state, sessionId, intent.type) >= stats.maxPerPlayer) {
+    if (countOwned(state, sessionId, intent.type) >= def.maxPerPlayer) {
       continue;
     }
     if (player.wood < stats.wood || player.stone < stats.stone) {
@@ -114,8 +110,8 @@ export function applyBuildingSell(
     }
 
     const stats = buildingLevelStats(match.building.type, match.building.level);
-    player.wood += Math.floor(stats.wood * SELL_REFUND);
-    player.stone += Math.floor(stats.stone * SELL_REFUND);
+    player.wood += Math.floor(stats.wood * GAME_CONFIG.BUILDINGS.SELL_REFUND);
+    player.stone += Math.floor(stats.stone * GAME_CONFIG.BUILDINGS.SELL_REFUND);
     state.buildings.delete(match.id);
     ctx.removals.push({ reason: "sold" });
   }
@@ -215,17 +211,19 @@ function cellOccupied(state: GameState, x: number, y: number): boolean {
 }
 
 function actorBlocksCell(state: GameState, x: number, y: number): boolean {
-  const cell = aabbFromCenter(x, y, GRID_SIZE);
+  const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
+  const playerR = GAME_CONFIG.PLAYER.RADIUS;
+  const zombieR = GAME_CONFIG.ZOMBIES.RADIUS;
   for (const player of state.players.values()) {
     if (player.hp <= 0) {
       continue;
     }
-    if (circleOverlapsAabb({ x: player.x, y: player.y, radius: PLAYER_RADIUS }, cell)) {
+    if (circleOverlapsAabb({ x: player.x, y: player.y, radius: playerR }, cell)) {
       return true;
     }
   }
   for (const zombie of state.zombies.values()) {
-    if (circleOverlapsAabb({ x: zombie.x, y: zombie.y, radius: ZOMBIE_RADIUS }, cell)) {
+    if (circleOverlapsAabb({ x: zombie.x, y: zombie.y, radius: zombieR }, cell)) {
       return true;
     }
   }
@@ -233,12 +231,12 @@ function actorBlocksCell(state: GameState, x: number, y: number): boolean {
 }
 
 function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
-  const cell = aabbFromCenter(x, y, GRID_SIZE);
+  const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
   for (const node of state.resources.values()) {
     if (node.type === ResourceType.WOOD) {
       if (
         circleOverlapsAabb(
-          { x: node.x, y: node.y, radius: RESOURCE_TREE_RADIUS },
+          { x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS },
           cell,
         )
       ) {
@@ -246,7 +244,7 @@ function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
       }
       continue;
     }
-    const rock = aabbFromCenter(node.x, node.y, RESOURCE_ROCK_SIZE);
+    const rock = aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE);
     if (aabbsOverlap(cell, rock)) {
       return true;
     }

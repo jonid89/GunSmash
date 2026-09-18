@@ -1,4 +1,4 @@
-import { BuildingType, GRID_SIZE, buildingLevelStats } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingLevelStats } from "@zombs/shared";
 import { Container, Graphics } from "pixi.js";
 
 const BAR_WIDTH = 36;
@@ -23,7 +23,7 @@ export function createBuildingView(
   level = 1,
 ): BuildingView {
   const root = new Container();
-  const size = type === BuildingType.STASH ? GRID_SIZE * 1.4 : GRID_SIZE;
+  const size = type === BuildingType.STASH ? GAME_CONFIG.WORLD.GRID_SIZE * 1.4 : GAME_CONFIG.WORLD.GRID_SIZE;
 
   const body = new Graphics();
   drawBuildingBody(body, type, level, size);
@@ -46,7 +46,7 @@ export function setBuildingAppearance(
   type: string,
   level: number,
 ): void {
-  const size = type === BuildingType.STASH ? GRID_SIZE * 1.4 : GRID_SIZE;
+  const size = type === BuildingType.STASH ? GAME_CONFIG.WORLD.GRID_SIZE * 1.4 : GAME_CONFIG.WORLD.GRID_SIZE;
   drawBuildingBody(body, type, level, size);
 }
 
@@ -54,7 +54,7 @@ export function setBuildingHealthBar(
   hpFill: Graphics,
   type: string,
   hp: number,
-  barY = -GRID_SIZE / 2 - 10,
+  barY = -GAME_CONFIG.WORLD.GRID_SIZE / 2 - 10,
   level = 1,
 ): void {
   const maxHp = buildingLevelStats(type, level).maxHp;

@@ -1,24 +1,12 @@
-import {
-  SWORD_CONE_HALF,
-  SWORD_COOLDOWN,
-  SWORD_DAMAGE,
-  SWORD_RANGE,
-  SWORD_UNLOCK_KILLS,
-  TICK_RATE,
-  WEAPON_CONE_HALF,
-  WEAPON_COOLDOWN,
-  WEAPON_DAMAGE,
-  WEAPON_RANGE,
-  type ShotEvent,
-  type SwordSwingEvent,
-} from "@zombs/shared";
+import { GAME_CONFIG, type ShotEvent, type SwordSwingEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 
-const DT = 1 / TICK_RATE;
-const GUN_COOLDOWN_SEC = WEAPON_COOLDOWN / 1000;
-const SWORD_COOLDOWN_SEC = SWORD_COOLDOWN / 1000;
+const { GUN, SWORD } = GAME_CONFIG.WEAPONS;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const GUN_COOLDOWN_SEC = GUN.COOLDOWN_MS / 1000;
+const SWORD_COOLDOWN_SEC = SWORD.COOLDOWN_MS / 1000;
 
 export function resolveHitscan(
   state: GameState,
@@ -39,7 +27,7 @@ export function resolveHitscan(
 
     const hitId = firstZombieInAim(state, player.x, player.y, player.aim);
     if (hitId) {
-      damageZombie(state, player, hitId, WEAPON_DAMAGE);
+      damageZombie(state, player, hitId, GUN.DAMAGE);
     }
 
     cooldowns.set(sessionId, GUN_COOLDOWN_SEC);
@@ -62,7 +50,7 @@ export function resolveMelee(
     if (!input?.isMelee || input.isShooting || input.isHarvesting) {
       continue;
     }
-    if ((player.zombiesKilled ?? 0) < SWORD_UNLOCK_KILLS) {
+    if ((player.zombiesKilled ?? 0) < SWORD.UNLOCK_KILLS) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
@@ -74,17 +62,17 @@ export function resolveMelee(
       const dx = zombie.x - player.x;
       const dy = zombie.y - player.y;
       const dist = Math.hypot(dx, dy);
-      if (dist <= 0 || dist > SWORD_RANGE) {
+      if (dist <= 0 || dist > SWORD.RANGE) {
         continue;
       }
       const angleTo = Math.atan2(dy, dx);
-      if (Math.abs(wrapAngle(angleTo - player.aim)) > SWORD_CONE_HALF) {
+      if (Math.abs(wrapAngle(angleTo - player.aim)) > SWORD.CONE_HALF) {
         continue;
       }
       hits.push(id);
     }
     for (const id of hits) {
-      damageZombie(state, player, id, SWORD_DAMAGE);
+      damageZombie(state, player, id, SWORD.DAMAGE);
     }
 
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
@@ -119,17 +107,17 @@ function firstZombieInAim(
   aim: number,
 ): string | undefined {
   let closestId: string | undefined;
-  let closestDist = WEAPON_RANGE;
+  let closestDist: number = GUN.RANGE;
 
   for (const [id, zombie] of state.zombies) {
     const dx = zombie.x - originX;
     const dy = zombie.y - originY;
     const dist = Math.hypot(dx, dy);
-    if (dist <= 0 || dist > WEAPON_RANGE) {
+    if (dist <= 0 || dist > GUN.RANGE) {
       continue;
     }
     const angleTo = Math.atan2(dy, dx);
-    if (Math.abs(wrapAngle(angleTo - aim)) > WEAPON_CONE_HALF) {
+    if (Math.abs(wrapAngle(angleTo - aim)) > GUN.CONE_HALF) {
       continue;
     }
     if (dist < closestDist) {

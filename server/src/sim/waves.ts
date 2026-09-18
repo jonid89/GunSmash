@@ -1,10 +1,5 @@
 import {
-  DAY_DURATION,
-  MAP_BOUNDS,
-  NIGHT_DURATION,
-  PHASE_DAY,
-  PHASE_NIGHT,
-  TICK_RATE,
+  GAME_CONFIG,
   ZombieType,
   pickZombieType,
   zombieStats,
@@ -12,7 +7,8 @@ import {
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
 
-const DT = 1 / TICK_RATE;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const WAVES = GAME_CONFIG.WAVES;
 
 export type SpawnContext = {
   nextZombieId: number;
@@ -25,24 +21,24 @@ export function advanceWavePhase(state: GameState): void {
     return;
   }
 
-  if (state.wavePhase === PHASE_DAY) {
-    state.wavePhase = PHASE_NIGHT;
-    state.phaseTimeRemaining = NIGHT_DURATION;
+  if (state.wavePhase === WAVES.PHASE_DAY) {
+    state.wavePhase = WAVES.PHASE_NIGHT;
+    state.phaseTimeRemaining = WAVES.NIGHT_DURATION_MS;
     return;
   }
 
-  state.wavePhase = PHASE_DAY;
+  state.wavePhase = WAVES.PHASE_DAY;
   state.waveIndex += 1;
-  state.phaseTimeRemaining = DAY_DURATION;
+  state.phaseTimeRemaining = WAVES.DAY_DURATION_MS;
 }
 
 export function spawnZombies(state: GameState, ctx: SpawnContext): void {
   ctx.spawnCooldown = Math.max(0, ctx.spawnCooldown - DT);
-  if (state.wavePhase !== PHASE_NIGHT) {
+  if (state.wavePhase !== WAVES.PHASE_NIGHT) {
     return;
   }
 
-  const cap = 3 + state.waveIndex * 2;
+  const cap = WAVES.SPAWN_CAP_BASE + state.waveIndex * WAVES.SPAWN_CAP_PER_WAVE;
   if (state.zombies.size >= cap) {
     return;
   }
@@ -53,11 +49,11 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
   spawnZombieAt(
     state,
     ctx,
-    randomInRange(MAP_BOUNDS.minX, MAP_BOUNDS.maxX),
-    randomInRange(MAP_BOUNDS.minY, MAP_BOUNDS.maxY),
+    randomInRange(GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX),
+    randomInRange(GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY),
     pickZombieType(state.waveIndex),
   );
-  ctx.spawnCooldown = 1 + Math.random();
+  ctx.spawnCooldown = WAVES.SPAWN_COOLDOWN_MIN + Math.random() * WAVES.SPAWN_COOLDOWN_RANDOM;
 }
 
 export function spawnZombieAt(

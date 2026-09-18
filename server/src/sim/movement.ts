@@ -1,9 +1,9 @@
-import { MAP_BOUNDS, PLAYER_RADIUS, PLAYER_SPEED, TICK_RATE } from "@zombs/shared";
+import { GAME_CONFIG } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
 
-const DT = 1 / TICK_RATE;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
 export function applyMovement(
   state: GameState,
@@ -15,7 +15,7 @@ export function applyMovement(
     if (input) {
       player.lastProcessedSeq = input.seq;
       player.aim = input.aim;
-      const speed = fastMove.has(sessionId) ? 800 : PLAYER_SPEED;
+      const speed = fastMove.has(sessionId) ? 800 : GAME_CONFIG.PLAYER.SPEED;
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
     }
@@ -23,10 +23,10 @@ export function applyMovement(
       state,
       player.x,
       player.y,
-      PLAYER_RADIUS,
+      GAME_CONFIG.PLAYER.RADIUS,
     );
-    player.x = clamp(separated.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
-    player.y = clamp(separated.y, MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
+    player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
+    player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
   }
 }
 

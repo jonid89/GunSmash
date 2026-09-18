@@ -1,4 +1,4 @@
-import { TOWER_COOLDOWN, TOWER_DAMAGE, TOWER_RANGE } from "../constants.js";
+import { GAME_CONFIG } from "../GameConfig.js";
 
 export const BuildingType = {
   STASH: "stash",
@@ -12,43 +12,9 @@ export type BuildingLevelStats = {
   wood: number;
   stone: number;
   maxHp: number;
-};
-
-export type BuildingStats = BuildingLevelStats & {
-  maxPerPlayer: number;
-  levels: Record<number, BuildingLevelStats>;
-};
-
-export const BUILDING_CATALOG: Record<BuildingType, BuildingStats> = {
-  [BuildingType.STASH]: {
-    wood: 0,
-    stone: 0,
-    maxHp: 500,
-    maxPerPlayer: 1,
-    levels: {
-      1: { wood: 0, stone: 0, maxHp: 500 },
-    },
-  },
-  [BuildingType.WALL]: {
-    wood: 10,
-    stone: 0,
-    maxHp: 100,
-    maxPerPlayer: Number.POSITIVE_INFINITY,
-    levels: {
-      1: { wood: 10, stone: 0, maxHp: 100 },
-      2: { wood: 0, stone: 20, maxHp: 300 },
-    },
-  },
-  [BuildingType.TOWER]: {
-    wood: 20,
-    stone: 10,
-    maxHp: 150,
-    maxPerPlayer: Number.POSITIVE_INFINITY,
-    levels: {
-      1: { wood: 20, stone: 10, maxHp: 150 },
-      2: { wood: 10, stone: 25, maxHp: 200 },
-    },
-  },
+  damage: number;
+  cooldown: number;
+  range: number;
 };
 
 export function isBuildingType(value: string): value is BuildingType {
@@ -59,15 +25,17 @@ export function isBuildingType(value: string): value is BuildingType {
   );
 }
 
-export function buildingLevelStats(
-  type: string,
-  level = 1,
-): BuildingLevelStats {
+export function buildingDef(type: BuildingType) {
+  return GAME_CONFIG.BUILDINGS[type];
+}
+
+export function buildingLevelStats(type: string, level = 1): BuildingLevelStats {
+  const fallback = { wood: 0, stone: 0, maxHp: 100, damage: 0, cooldown: 0, range: 0 };
   if (!isBuildingType(type)) {
-    return { wood: 0, stone: 0, maxHp: 100 };
+    return fallback;
   }
-  const catalog = BUILDING_CATALOG[type];
-  return catalog.levels[level] ?? catalog.levels[1] ?? catalog;
+  const levels = GAME_CONFIG.BUILDINGS[type].levels as Record<number, BuildingLevelStats>;
+  return levels[level] ?? levels[1] ?? fallback;
 }
 
 export type TowerCombatStats = {
@@ -77,8 +45,6 @@ export type TowerCombatStats = {
 };
 
 export function towerCombatStats(level = 1): TowerCombatStats {
-  if (level >= 2) {
-    return { damage: 20, cooldown: 300, range: 200 };
-  }
-  return { damage: TOWER_DAMAGE, cooldown: TOWER_COOLDOWN, range: TOWER_RANGE };
+  const stats = buildingLevelStats(BuildingType.TOWER, level);
+  return { damage: stats.damage, cooldown: stats.cooldown, range: stats.range };
 }

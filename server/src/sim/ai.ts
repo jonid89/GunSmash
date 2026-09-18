@@ -1,12 +1,6 @@
 import {
   BuildingType,
-  GRID_SIZE,
-  MAP_BOUNDS,
-  PLAYER_MAX_HP,
-  TICK_RATE,
-  ZOMBIE_ATTACK_COOLDOWN,
-  ZOMBIE_ATTACK_RANGE,
-  ZOMBIE_RADIUS,
+  GAME_CONFIG,
   zombieStats,
   aabbFromCenter,
   closestPointOnAabb,
@@ -18,8 +12,8 @@ import { separateFromBuildings } from "./collision.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import { markPlayerDamaged, type RegenContext } from "./regen.js";
 
-const DT = 1 / TICK_RATE;
-const ATTACK_COOLDOWN_SEC = ZOMBIE_ATTACK_COOLDOWN / 1000;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const ATTACK_COOLDOWN_SEC = GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS / 1000;
 const BLOCKED_MOVE_RATIO = 0.2;
 
 type SiegeTarget =
@@ -45,7 +39,7 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    if (target.kind === "player" && target.dist <= ZOMBIE_ATTACK_RANGE) {
+    if (target.kind === "player" && target.dist <= GAME_CONFIG.ZOMBIES.ATTACK_RANGE) {
       tryAttackPlayer(target.player, attackCooldowns, id, godMode, zombie.type, regen);
       continue;
     }
@@ -78,9 +72,9 @@ export function chaseNearestPlayer(
     const step = zombieStats(zombie.type).speed * DT;
     zombie.x += (dx / length) * step;
     zombie.y += (dy / length) * step;
-    const separated = separateFromBuildings(state, zombie.x, zombie.y, ZOMBIE_RADIUS);
-    zombie.x = clamp(separated.x, MAP_BOUNDS.minX, MAP_BOUNDS.maxX);
-    zombie.y = clamp(separated.y, MAP_BOUNDS.minY, MAP_BOUNDS.maxY);
+    const separated = separateFromBuildings(state, zombie.x, zombie.y, GAME_CONFIG.ZOMBIES.RADIUS);
+    zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
+    zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
 
     const moved = Math.hypot(zombie.x - beforeX, zombie.y - beforeY);
     if (moved >= step * BLOCKED_MOVE_RATIO) {
@@ -114,9 +108,9 @@ export function respawnDeadPlayers(state: GameState, godMode: Set<string>): void
     if (godMode.has(sessionId) || player.hp > 0) {
       continue;
     }
-    player.hp = PLAYER_MAX_HP;
-    player.x = MAP_BOUNDS.width / 2;
-    player.y = MAP_BOUNDS.height / 2;
+    player.hp = GAME_CONFIG.PLAYER.MAX_HP;
+    player.x = GAME_CONFIG.WORLD.MAP.width / 2;
+    player.y = GAME_CONFIG.WORLD.MAP.height / 2;
   }
 }
 
@@ -199,9 +193,9 @@ function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget
 }
 
 function inMeleeOfBuilding(x: number, y: number, building: Building): boolean {
-  const box = aabbFromCenter(building.x, building.y, GRID_SIZE);
+  const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
   const closest = closestPointOnAabb(x, y, box);
-  return Math.hypot(closest.x - x, closest.y - y) <= ZOMBIE_ATTACK_RANGE;
+  return Math.hypot(closest.x - x, closest.y - y) <= GAME_CONFIG.ZOMBIES.ATTACK_RANGE;
 }
 
 function blockingBuilding(
@@ -212,7 +206,7 @@ function blockingBuilding(
   dirY: number,
 ): { id: string; building: Building } | undefined {
   let best: { id: string; building: Building } | undefined;
-  let bestDist = ZOMBIE_ATTACK_RANGE;
+  let bestDist: number = GAME_CONFIG.ZOMBIES.ATTACK_RANGE;
   const dirLen = Math.hypot(dirX, dirY);
   const nx = dirLen === 0 ? 0 : dirX / dirLen;
   const ny = dirLen === 0 ? 0 : dirY / dirLen;
@@ -226,7 +220,7 @@ function blockingBuilding(
     if (toX * nx + toY * ny < 0) {
       continue;
     }
-    const box = aabbFromCenter(building.x, building.y, GRID_SIZE);
+    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
     const closest = closestPointOnAabb(x, y, box);
     const dist = Math.hypot(closest.x - x, closest.y - y);
     if (dist <= bestDist) {

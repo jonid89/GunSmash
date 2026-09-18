@@ -1,7 +1,7 @@
-import { BuildingType, STASH_GOLD_PER_SECOND, TICK_RATE } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
-const DT = 1 / TICK_RATE;
+const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
 export type GoldContext = {
   accumulator: number;
@@ -22,6 +22,6 @@ export function applyGoldIncome(state: GameState, gold: GoldContext): void {
     if (!owner) {
       continue;
     }
-    owner.gold += STASH_GOLD_PER_SECOND;
+    owner.gold += GAME_CONFIG.BUILDINGS.stash.goldPerSecond;
   }
 }
