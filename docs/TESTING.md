@@ -161,4 +161,10 @@
 - [ ] `GameConfig.ts` exists and contains all balance variables grouped by category.
 - [ ] Changes on the file update successfully on the game without errors.
 
+## 23. Data-Driven Game Entities
+- [ ] New tower levels or zombie types added to `GameConfig.ts` are automatically functional.
+- [ ] Zombie spawns roll against configured weights.
+- [ ] Spawn cheats correctly interpret dynamic IDs or names from the config.
+- [ ] Upgrades check the config for the next level's existence and stats.
+- [ ] Client maps `visualId` to the visual registry for rendering without errors.
 

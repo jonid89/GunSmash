@@ -43,7 +43,7 @@ export function zombieDef(type: number): ZombieTypeDef {
     damage: 10,
     spawnWeight: 1,
     minWave: 0,
-    visualId: "zombie_normal",
+    visualId: "zombie00",
   };
 }
 

@@ -25,7 +25,7 @@ const FALLBACK_LEVEL: BuildingLevelStats = {
   damage: 0,
   cooldown: 0,
   range: 0,
-  visualId: "wall_wood",
+  visualId: "wall00",
 };
 
 export function isBuildingType(value: string): value is BuildingType {

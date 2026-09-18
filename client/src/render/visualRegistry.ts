@@ -17,28 +17,28 @@ const WALL_STONE = 0x6b7280;
 const WALL_STONE_STROKE = 0x374151;
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash: {
+  stash00: {
     sizeScale: 1.4,
     draw: (body, size) => {
       body.rect(-size / 2, -size / 2, size, size).fill(0xeab308);
       body.stroke({ width: 2, color: 0xa16207 });
     },
   },
-  wall_wood: {
+  wall00: {
     sizeScale: 1,
     draw: (body, size) => {
       body.rect(-size / 2, -size / 2, size, size).fill(WALL_WOOD);
       body.stroke({ width: 2, color: WALL_WOOD_STROKE });
     },
   },
-  wall_stone: {
+  wall01: {
     sizeScale: 1,
     draw: (body, size) => {
       body.rect(-size / 2, -size / 2, size, size).fill(WALL_STONE);
       body.stroke({ width: 2, color: WALL_STONE_STROKE });
     },
   },
-  tower: {
+  tower00: {
     sizeScale: 1,
     draw: (body, size) => {
       body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
@@ -46,21 +46,30 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
       body.circle(0, 0, size * 0.22).fill(0x3b82f6);
     },
   },
-  tower_upgraded: {
+  tower01: {
     sizeScale: 1,
     draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(0x1e3a5f);
+      body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
       body.stroke({ width: 2, color: 0x0f172a });
-      body.circle(0, 0, size * 0.28).fill(0xf59e0b);
+      body.circle(0, 0, size * 0.28).fill(0x1e3a5f);
       body.circle(0, 0, size * 0.12).fill(0xfef3c7);
+    },
+  },
+  tower02: {
+    sizeScale: 1,
+    draw: (body, size) => {
+      body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
+      body.stroke({ width: 2, color: 0x0f172a });
+      body.circle(0, 0, size * 0.28).fill(0x1e3a5f);
+      body.circle(0, 0, size * 0.12).fill(0xf59e0b);
     },
   },
 };
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
-  zombie_normal: { size: 22, fill: 0xdc2626, stroke: 0x7f1d1d },
-  zombie_fast: { size: 16, fill: 0xf97316, stroke: 0x9a3412 },
-  zombie_tank: { size: 32, fill: 0x7c3aed, stroke: 0x4c1d95 },
+  zombie00: { size: 22, fill: 0xdc2626, stroke: 0x7f1d1d },
+  zombie01: { size: 16, fill: 0xf97316, stroke: 0x9a3412 },
+  zombie02: { size: 32, fill: 0x7c3aed, stroke: 0x4c1d95 },
 };
 
 const FALLBACK_BUILDING: BuildingVisual = {
