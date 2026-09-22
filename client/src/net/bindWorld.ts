@@ -1,0 +1,188 @@
+import type { Container, Sprite } from "pixi.js";
+import type { Room } from "@colyseus/sdk";
+import { BuildingType, GAME_CONFIG } from "@zombs/shared";
+import { getStateCallbacks } from "./colyseus";
+import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
+import { createWorldEvents } from "./worldEvents";
+import { createPlayerView, setPlayerHealthBar, type PlayerView } from "../render/views/PlayerView";
+import { createZombieView, setZombieAppearance, setZombieRotation } from "../render/views/ZombieView";
+import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "../render/views/BuildingView";
+import { createResourceView } from "../render/views/ResourceView";
+
+export function bindWorld(
+  room: Room,
+  layers: { actors: Container; resources: Container; buildings: Container },
+): void {
+  const events = createWorldEvents(room);
+  const playerViews = new Map<string, PlayerView>();
+  const zombieViews = new Map<string, Sprite>();
+  const resourceViews = new Map<string, Sprite>();
+  const buildingViews = new Map<string, BuildingView>();
+  const callbacks = getStateCallbacks(room);
+  const players = callbacks(room.state).players;
+  const zombies = callbacks(room.state).zombies;
+  const resources = callbacks(room.state).resources;
+  const buildings = callbacks(room.state).buildings;
+  if (!players || !zombies || !resources || !buildings) {
+    throw new Error("GameState maps are missing");
+  }
+
+  const addPlayer = (player: PlayerLike, sessionId: string): void => {
+    if (playerViews.has(sessionId)) {
+      return;
+    }
+    const view = createPlayerView(sessionId);
+    view.root.position.set(player.x, player.y);
+    view.body.rotation = player.aim ?? 0;
+    setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+    let lastHp = player.hp ?? 0;
+    let lastSword = Boolean(player.swordUnlocked);
+    let lastArmor = Boolean(player.armorUnlocked);
+    events.onPlayerJoin(player, sessionId);
+    layers.actors.addChild(view.root);
+    playerViews.set(sessionId, view);
+
+    callbacks(player).onChange(() => {
+      view.root.position.set(player.x, player.y);
+      view.body.rotation = player.aim ?? 0;
+      setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+      const hp = player.hp ?? 0;
+      if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
+        events.onLocalPlayerDamaged();
+      }
+      lastHp = hp;
+      if (sessionId === room.sessionId) {
+        events.onLocalPlayerHud(player, hp);
+        if (!lastSword && player.swordUnlocked) {
+          events.onShopBuy("sword", sessionId);
+        }
+        if (!lastArmor && player.armorUnlocked) {
+          events.onShopBuy("armor", sessionId);
+        }
+        lastSword = Boolean(player.swordUnlocked);
+        lastArmor = Boolean(player.armorUnlocked);
+      }
+    });
+  };
+
+  players.onAdd(addPlayer);
+  players.onRemove((_player, sessionId) => {
+    const view = playerViews.get(sessionId);
+    if (!view) {
+      return;
+    }
+    view.root.destroy();
+    playerViews.delete(sessionId);
+  });
+
+  const addZombie = (zombie: PosLike & { type?: number }, id: string): void => {
+    if (zombieViews.has(id)) {
+      return;
+    }
+    const view = createZombieView(zombie.type ?? 0);
+    view.position.set(zombie.x, zombie.y);
+    let lastX = zombie.x;
+    let lastY = zombie.y;
+    layers.actors.addChild(view);
+    zombieViews.set(id, view);
+    events.refreshZombieCounts();
+
+    callbacks(zombie).onChange(() => {
+      setZombieAppearance(view, zombie.type ?? 0);
+      setZombieRotation(view, lastX, lastY, zombie.x, zombie.y);
+      lastX = zombie.x;
+      lastY = zombie.y;
+      view.position.set(zombie.x, zombie.y);
+      events.refreshZombieCounts();
+    });
+  };
+
+  zombies.onAdd(addZombie);
+  zombies.onRemove((_zombie, id) => {
+    const view = zombieViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.destroy();
+    zombieViews.delete(id);
+    events.refreshZombieCounts();
+  });
+
+  const addResource = (node: { type: string; x: number; y: number }, id: string): void => {
+    if (resourceViews.has(id)) {
+      return;
+    }
+    const view = createResourceView(node.type);
+    view.position.set(node.x, node.y);
+    layers.resources.addChild(view);
+    resourceViews.set(id, view);
+  };
+
+  resources.onAdd(addResource);
+  resources.onRemove((_node, id) => {
+    const view = resourceViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.destroy();
+    resourceViews.delete(id);
+  });
+
+  let buildingsReady = false;
+  const addBuilding = (
+    building: { type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string },
+    id: string,
+  ): void => {
+    if (buildingViews.has(id)) {
+      return;
+    }
+    const level = building.level ?? 1;
+    const view = createBuildingView(building.type, building.hp ?? 0, level);
+    view.root.position.set(building.x, building.y);
+    layers.buildings.addChild(view.root);
+    buildingViews.set(id, view);
+    view.lastHp = building.hp ?? 0;
+    view.lastLevel = level;
+    if (buildingsReady) {
+      events.onBuildingPlaced(building);
+    }
+
+    callbacks(building).onChange(() => {
+      const nextLevel = building.level ?? 1;
+      view.root.position.set(building.x, building.y);
+      setBuildingAppearance(view.body, building.type, nextLevel);
+      setBuildingHealthBar(
+        view.hpFill,
+        building.type,
+        building.hp ?? 0,
+        view.barY,
+        nextLevel,
+      );
+      if (buildingsReady && nextLevel > view.lastLevel) {
+        events.onBuildingUpgraded();
+      }
+      view.lastHp = building.hp ?? 0;
+      view.lastLevel = nextLevel;
+    });
+  };
+
+  buildings.onAdd(addBuilding);
+  buildings.onRemove((building: { type?: string; ownerId?: string }, id) => {
+    if (buildingsReady && building.type === BuildingType.STASH) {
+      events.onStashRemoved(building);
+    }
+    const view = buildingViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.root.destroy();
+    buildingViews.delete(id);
+  });
+
+  forEachMap(room.state.players, addPlayer);
+  forEachMap(room.state.zombies, addZombie);
+  forEachMap(room.state.resources, addResource);
+  forEachMap(room.state.buildings, addBuilding);
+  events.refreshZombieCounts();
+  buildingsReady = true;
+}

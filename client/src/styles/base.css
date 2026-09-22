@@ -1,0 +1,12 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #141418;
+  color: #e8e8ed;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+canvas {
+  display: block;
+}

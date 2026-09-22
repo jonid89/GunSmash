@@ -209,3 +209,11 @@
 - [ ] Minimap player dot position accurately reflects movement.
 - [ ] Minimap boundaries correctly map to the server map boundaries.
 
+## 31. Client Codebase Modularity
+- [ ] Game boots and loads the sprite atlas correctly.
+- [ ] World rendering (players, zombies, buildings) functions as before.
+- [ ] UI (HUD, Shop, Library, Cheats, Logs) functions as before.
+- [ ] Input handling (movement, aim, hotbar, building placement) functions as before.
+- [ ] The minimap still redraws correctly.
+- [ ] HTML styling remains correct (CSS successfully extracted and imported).
+

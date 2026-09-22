@@ -1,0 +1,51 @@
+import { MESSAGE } from "@zombs/shared";
+import type { Room } from "@colyseus/sdk";
+import type { Container } from "pixi.js";
+import { playBuildingDestroyed, playPlayerDead, playSell } from "../audio";
+import { listenForBaseDestroyed } from "../render/baseDestroyed";
+import { listenForShots } from "../render/shotVfx";
+import { addLog } from "../ui/eventLog";
+import type { PlayerLike } from "./schemaMaps";
+
+export function bindRoomMessages(
+  room: Room,
+  fx: Container,
+  ui: Container,
+  getViewSize: () => { width: number; height: number },
+): void {
+  listenForShots(room, fx);
+  room.onMessage(MESSAGE.BUILDING_REMOVED, (payload: { reason?: string }) => {
+    if (payload?.reason === "sold") {
+      playSell();
+      return;
+    }
+    if (payload?.reason === "destroyed") {
+      playBuildingDestroyed();
+    }
+  });
+  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string }) => {
+    const sessionId = payload?.sessionId;
+    if (!sessionId) {
+      return;
+    }
+    if (sessionId === room.sessionId) {
+      playPlayerDead();
+    }
+    const player = room.state.players.get(sessionId) as PlayerLike | undefined;
+    addLog(
+      `death, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, ${formatDeathStats(player)}`,
+    );
+  });
+  listenForBaseDestroyed(room, ui, getViewSize);
+}
+
+function formatDeathStats(player: PlayerLike | undefined): string {
+  const wood = player?.wood ?? 0;
+  const stone = player?.stone ?? 0;
+  const gold = player?.gold ?? 0;
+  const kills = player?.zombiesKilled ?? 0;
+  const maxHp = player?.maxHp ?? 0;
+  const sword = Boolean(player?.swordUnlocked);
+  const armor = Boolean(player?.armorUnlocked);
+  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Sword: ${sword}, Armor: ${armor}`;
+}

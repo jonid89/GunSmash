@@ -1,0 +1,32 @@
+export type PosLike = { x: number; y: number; onChange?: unknown };
+
+export type PlayerLike = PosLike & {
+  aim?: number;
+  hp?: number;
+  maxHp?: number;
+  wood?: number;
+  stone?: number;
+  gold?: number;
+  zombiesKilled?: number;
+  swordUnlocked?: boolean;
+  armorUnlocked?: boolean;
+};
+
+export function forEachMap<T>(
+  map: { forEach: (fn: (value: T, key: string) => void) => void } | undefined,
+  fn: (value: T, key: string) => void,
+): void {
+  map?.forEach((value, key) => {
+    fn(value, key);
+  });
+}
+
+export function iterateMap<T>(
+  map: { forEach: (fn: (value: T, key: string) => void) => void } | undefined,
+): [string, T][] {
+  const entries: [string, T][] = [];
+  map?.forEach((value, key) => {
+    entries.push([key, value]);
+  });
+  return entries;
+}

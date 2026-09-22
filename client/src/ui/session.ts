@@ -1,0 +1,26 @@
+import type { Room } from "@colyseus/sdk";
+import type { Application, Container } from "pixi.js";
+import { startInputDispatch } from "../input/sample";
+import { startBuildHotbar } from "./buildHotbar";
+import { startCheatPanel } from "./cheatPanel";
+import { startDebugOverlay } from "./debug";
+import { startLibrary } from "./library";
+import { startShop } from "./shop";
+
+export function startSessionUi(
+  room: Room,
+  app: Application,
+  world: Container,
+): void {
+  startLibrary(room);
+  startShop(room);
+  startInputDispatch(room, world);
+  startBuildHotbar();
+  startCheatPanel(room);
+  startDebugOverlay(room, app.ticker, () => {
+    const local = room.state.players.get(room.sessionId) as
+      | { x: number; y: number }
+      | undefined;
+    return local ? { x: local.x, y: local.y } : undefined;
+  });
+}

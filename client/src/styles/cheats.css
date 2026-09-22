@@ -1,0 +1,88 @@
+#cheats {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  margin-top: 168px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  width: 148px;
+  border-radius: 8px;
+  background: rgba(15, 15, 18, 0.72);
+  pointer-events: auto;
+}
+#cheats button,
+#hotbar button {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid #3f3f46;
+  border-radius: 4px;
+  background: #27272a;
+  color: #e8e8ed;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+#cheats button:hover,
+#hotbar button:hover {
+  background: #3f3f46;
+}
+#hotbar button.selected {
+  border-color: #facc15;
+  background: #3f3f22;
+}
+#hotbar-mode {
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  opacity: 0.9;
+  text-align: center;
+}
+.hotbar-row {
+  display: flex;
+  gap: 8px;
+}
+.hotbar-row.inactive {
+  opacity: 0.35;
+}
+#wave-row,
+#kills-row {
+  display: flex;
+  gap: 4px;
+}
+#wave-input,
+#kills-input {
+  width: 52px;
+  padding: 4px 6px;
+  border: 1px solid #3f3f46;
+  border-radius: 4px;
+  background: #18181b;
+  color: #e8e8ed;
+  font: inherit;
+  font-size: 12px;
+}
+#hotbar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: rgba(15, 15, 18, 0.78);
+  pointer-events: auto;
+}
+#hotbar button {
+  min-width: 88px;
+  text-align: center;
+}
+#hotbar button.locked {
+  opacity: 0.55;
+  border-style: dashed;
+}
