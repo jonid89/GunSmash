@@ -77,7 +77,7 @@ export const GAME_CONFIG = {
   },
 
   ZOMBIES: {
-    RADIUS: 12,
+    RADIUS: 18,
     ATTACK_RANGE: 40,
     ATTACK_COOLDOWN_MS: 1000,
     types: {

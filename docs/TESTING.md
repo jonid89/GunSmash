@@ -193,3 +193,13 @@
 - [ ] Panel allows native text selection and copying.
 - [ ] Closed panel does not block clicks to the canvas.
 - [ ] Logs track joins, deaths (with stats), purchases, and Stash placement/destruction.
+
+## 28. Spritesheet Integration
+- [ ] `atlas.json` and `atlas.png` are preloaded successfully on boot.
+- [ ] Game entities (Players, Zombies, Buildings, Resources, Library previews) render using their designated atlas frame as `PIXI.Sprite` objects.
+- [ ] Client runs efficiently with no visual glitches or missing textures.
+
+## 29. Player Highlight & Sprite Orientation
+- [ ] Player sprite is no longer tinted.
+- [ ] Player is wrapped in a container with a colored highlight circle below the sprite.
+- [ ] Player and zombie sprites naturally face their movement or aim direction (using center anchors).

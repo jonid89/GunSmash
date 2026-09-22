@@ -7,6 +7,7 @@ export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
 const BAR_Y = -PLAYER_RADIUS - 12;
+const HIGHLIGHT_RADIUS = PLAYER_RADIUS + 6;
 
 export type PlayerView = {
   root: Container;
@@ -18,11 +19,14 @@ export function createPlayerView(sessionId: string): PlayerView {
   const root = new Container();
   const visual = lookupPlayerVisual();
 
+  const highlight = new Graphics();
+  highlight.circle(0, 0, HIGHLIGHT_RADIUS).fill({ color: colorFromId(sessionId), alpha: 0.4 });
+  root.addChild(highlight);
+
   const body = new Sprite(atlasTexture(visual.frame));
-  body.anchor.set(0.5);
+  body.anchor.set(0.5, 0.5);
   body.width = visual.size;
   body.height = visual.size;
-  body.tint = colorFromId(sessionId);
   root.addChild(body);
 
   const hpBg = new Graphics();

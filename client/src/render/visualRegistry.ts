@@ -29,27 +29,27 @@ export type ResourceVisual = {
 };
 
 const PLAYER_VISUAL: PlayerVisual = {
-  size: GAME_CONFIG.PLAYER.RADIUS * 2,
+  size: GAME_CONFIG.PLAYER.RADIUS * 3,
   frame: "hero.png",
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: { sizeScale: 1.4, frame: "stash.png" },
-  wall00: { sizeScale: 1, frame: "wall00.png" },
-  wall01: { sizeScale: 1, frame: "wall01.png" },
-  tower00: { sizeScale: 1, frame: "tower00.png" },
-  tower01: { sizeScale: 1, frame: "tower01.png" },
-  tower02: { sizeScale: 1, frame: "tower01.png" },
+  stash00: { sizeScale: 1.5, frame: "stash.png" },
+  wall00: { sizeScale: 1.2, frame: "wall00.png" },
+  wall01: { sizeScale: 1.2, frame: "wall01.png" },
+  tower00: { sizeScale: 1.3, frame: "tower00.png" },
+  tower01: { sizeScale: 1.3, frame: "tower01.png" },
+  tower02: { sizeScale: 1.3, frame: "tower01.png" },
 };
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
-  zombie00: { size: 22, frame: "zombie00.png" },
-  zombie01: { size: 16, frame: "zombie01.png" },
-  zombie02: { size: 32, frame: "zombie02.png" },
+  zombie00: { size: 52, frame: "zombie00.png" },
+  zombie01: { size: 40, frame: "zombie01.png" },
+  zombie02: { size: 60, frame: "zombie02.png" },
 };
 
-const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall00.png" };
-const FALLBACK_ZOMBIE: ZombieVisual = { size: 22, frame: "zombie00.png" };
+const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
+const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombie00.png" };
 
 export async function loadAtlas(): Promise<void> {
   const texture = await Assets.load<Texture>(ATLAS_IMAGE_URL);
