@@ -2,18 +2,22 @@ import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { GameRoom } from "./rooms/GameRoom.js";
 
-const PORT = 2567;
+const port = Number(process.env.PORT) || 2567;
 
 const gameServer = new Server({
   transport: new WebSocketTransport(),
   express: (app) => {
-    app.use((_req, res, next) => {
+    app.use((req, res, next) => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader(
         "Access-Control-Allow-Headers",
         "Content-Type, Authorization",
       );
+      if (req.method === "OPTIONS") {
+        res.status(204).end();
+        return;
+      }
       next();
     });
   },
@@ -21,5 +25,5 @@ const gameServer = new Server({
 
 gameServer.define("game", GameRoom);
 
-await gameServer.listen(PORT);
-console.log(`Colyseus listening on ws://localhost:${PORT}`);
+await gameServer.listen(port);
+console.log(`Colyseus listening on ws://0.0.0.0:${port}`);
