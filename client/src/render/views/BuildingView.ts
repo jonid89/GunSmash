@@ -1,13 +1,13 @@
 import { GAME_CONFIG, buildingLevelStats, buildingVisualId } from "@zombs/shared";
-import { Container, Graphics } from "pixi.js";
-import { lookupBuildingVisual } from "../visualRegistry";
+import { Container, Graphics, Sprite } from "pixi.js";
+import { atlasTexture, lookupBuildingVisual } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
 
 export type BuildingView = {
   root: Container;
-  body: Graphics;
+  body: Sprite;
   hpFill: Graphics;
   barY: number;
   lastHp: number;
@@ -23,8 +23,8 @@ export function createBuildingView(
   const visual = lookupBuildingVisual(buildingVisualId(type, level));
   const size = GAME_CONFIG.WORLD.GRID_SIZE * visual.sizeScale;
 
-  const body = new Graphics();
-  drawBuildingBody(body, type, level);
+  const body = new Sprite();
+  applyBuildingSprite(body, type, level);
   root.addChild(body);
 
   const barY = -size / 2 - 10;
@@ -40,11 +40,11 @@ export function createBuildingView(
 }
 
 export function setBuildingAppearance(
-  body: Graphics,
+  body: Sprite,
   type: string,
   level: number,
 ): void {
-  drawBuildingBody(body, type, level);
+  applyBuildingSprite(body, type, level);
 }
 
 export function setBuildingHealthBar(
@@ -62,9 +62,11 @@ export function setBuildingHealthBar(
     .fill(ratio > 0.35 ? 0x22c55e : 0xef4444);
 }
 
-function drawBuildingBody(body: Graphics, type: string, level: number): void {
+function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   const visual = lookupBuildingVisual(buildingVisualId(type, level));
   const size = GAME_CONFIG.WORLD.GRID_SIZE * visual.sizeScale;
-  body.clear();
-  visual.draw(body, size);
+  body.texture = atlasTexture(visual.frame);
+  body.anchor.set(0.5);
+  body.width = size;
+  body.height = size;
 }

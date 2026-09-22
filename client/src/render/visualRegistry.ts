@@ -1,86 +1,76 @@
-import { Graphics } from "pixi.js";
+import { Assets, Spritesheet, Texture } from "pixi.js";
+import { GAME_CONFIG, ResourceType } from "@zombs/shared";
+
+export const ATLAS_URL = "atlas.json";
+export const ATLAS_IMAGE_URL = "atlas.png";
+
+let atlasSheet: Spritesheet | undefined;
 
 export type BuildingVisual = {
   sizeScale: number;
-  draw: (body: Graphics, size: number) => void;
+  frame: string;
 };
 
 export type ZombieVisual = {
   size: number;
-  fill: number;
-  stroke: number;
+  frame: string;
 };
 
-const WALL_WOOD = 0x92400e;
-const WALL_WOOD_STROKE = 0x451a03;
-const WALL_STONE = 0x6b7280;
-const WALL_STONE_STROKE = 0x374151;
+export type PlayerVisual = {
+  size: number;
+  frame: string;
+};
+
+export type ResourceVisual = {
+  width: number;
+  height: number;
+  tint: number;
+  frame?: string;
+};
+
+const PLAYER_VISUAL: PlayerVisual = {
+  size: GAME_CONFIG.PLAYER.RADIUS * 2,
+  frame: "hero.png",
+};
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: {
-    sizeScale: 1.4,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(0xeab308);
-      body.stroke({ width: 2, color: 0xa16207 });
-    },
-  },
-  wall00: {
-    sizeScale: 1,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(WALL_WOOD);
-      body.stroke({ width: 2, color: WALL_WOOD_STROKE });
-    },
-  },
-  wall01: {
-    sizeScale: 1,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(WALL_STONE);
-      body.stroke({ width: 2, color: WALL_STONE_STROKE });
-    },
-  },
-  tower00: {
-    sizeScale: 1,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
-      body.stroke({ width: 2, color: 0x374151 });
-      body.circle(0, 0, size * 0.22).fill(0x3b82f6);
-    },
-  },
-  tower01: {
-    sizeScale: 1,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
-      body.stroke({ width: 2, color: 0x0f172a });
-      body.circle(0, 0, size * 0.28).fill(0x1e3a5f);
-      body.circle(0, 0, size * 0.12).fill(0xfef3c7);
-    },
-  },
-  tower02: {
-    sizeScale: 1,
-    draw: (body, size) => {
-      body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
-      body.stroke({ width: 2, color: 0x0f172a });
-      body.circle(0, 0, size * 0.28).fill(0x1e3a5f);
-      body.circle(0, 0, size * 0.12).fill(0xf59e0b);
-    },
-  },
+  stash00: { sizeScale: 1.4, frame: "stash.png" },
+  wall00: { sizeScale: 1, frame: "wall00.png" },
+  wall01: { sizeScale: 1, frame: "wall01.png" },
+  tower00: { sizeScale: 1, frame: "tower00.png" },
+  tower01: { sizeScale: 1, frame: "tower01.png" },
+  tower02: { sizeScale: 1, frame: "tower01.png" },
 };
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
-  zombie00: { size: 22, fill: 0xdc2626, stroke: 0x7f1d1d },
-  zombie01: { size: 16, fill: 0xf97316, stroke: 0x9a3412 },
-  zombie02: { size: 32, fill: 0x7c3aed, stroke: 0x4c1d95 },
+  zombie00: { size: 22, frame: "zombie00.png" },
+  zombie01: { size: 16, frame: "zombie01.png" },
+  zombie02: { size: 32, frame: "zombie02.png" },
 };
 
-const FALLBACK_BUILDING: BuildingVisual = {
-  sizeScale: 1,
-  draw: (body, size) => {
-    body.rect(-size / 2, -size / 2, size, size).fill(0x6b7280);
-    body.stroke({ width: 2, color: 0x374151 });
-  },
-};
+const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall00.png" };
+const FALLBACK_ZOMBIE: ZombieVisual = { size: 22, frame: "zombie00.png" };
 
-const FALLBACK_ZOMBIE: ZombieVisual = { size: 22, fill: 0xdc2626, stroke: 0x7f1d1d };
+export async function loadAtlas(): Promise<void> {
+  const texture = await Assets.load<Texture>(ATLAS_IMAGE_URL);
+  const response = await fetch(ATLAS_URL);
+  if (!response.ok) {
+    throw new Error(`Failed to load ${ATLAS_URL} (${response.status})`);
+  }
+  const data = (await response.json()) as ConstructorParameters<typeof Spritesheet>[1];
+  const sheet = new Spritesheet(texture, data);
+  await sheet.parse();
+  atlasSheet = sheet;
+  Assets.cache.set(ATLAS_URL, sheet);
+}
+
+export function atlasTexture(frame: string): Texture {
+  return atlasSheet?.textures[frame] ?? Texture.EMPTY;
+}
+
+export function lookupPlayerVisual(): PlayerVisual {
+  return PLAYER_VISUAL;
+}
 
 export function lookupBuildingVisual(visualId: string): BuildingVisual {
   return BUILDING_VISUALS[visualId] ?? FALLBACK_BUILDING;
@@ -88,4 +78,19 @@ export function lookupBuildingVisual(visualId: string): BuildingVisual {
 
 export function lookupZombieVisual(visualId: string): ZombieVisual {
   return ZOMBIE_VISUALS[visualId] ?? FALLBACK_ZOMBIE;
+}
+
+export function lookupResourceVisual(type: string): ResourceVisual {
+  if (type === ResourceType.WOOD) {
+    return {
+      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
+      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
+      tint: 0x22c55e,
+    };
+  }
+  return {
+    width: GAME_CONFIG.RESOURCES.ROCK_SIZE,
+    height: GAME_CONFIG.RESOURCES.ROCK_SIZE,
+    tint: 0x9ca3af,
+  };
 }

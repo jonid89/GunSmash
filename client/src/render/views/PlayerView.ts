@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from "@zombs/shared";
-import { Container, Graphics } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
+import { atlasTexture, lookupPlayerVisual } from "../visualRegistry";
 
 export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
 
@@ -9,17 +10,19 @@ const BAR_Y = -PLAYER_RADIUS - 12;
 
 export type PlayerView = {
   root: Container;
-  body: Graphics;
+  body: Sprite;
   hpFill: Graphics;
 };
 
 export function createPlayerView(sessionId: string): PlayerView {
   const root = new Container();
+  const visual = lookupPlayerVisual();
 
-  const body = new Graphics();
-  body.circle(0, 0, PLAYER_RADIUS).fill(colorFromId(sessionId));
-  body.stroke({ width: 3, color: 0xffffff, alpha: 0.85 });
-  body.rect(PLAYER_RADIUS - 2, -3, 14, 6).fill(0xf8fafc);
+  const body = new Sprite(atlasTexture(visual.frame));
+  body.anchor.set(0.5);
+  body.width = visual.size;
+  body.height = visual.size;
+  body.tint = colorFromId(sessionId);
   root.addChild(body);
 
   const hpBg = new Graphics();

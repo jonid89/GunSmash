@@ -1,8 +1,8 @@
 import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, isBuildingType, listZombieTypes } from "@zombs/shared";
-import { Application, Graphics } from "pixi.js";
+import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
-import { lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
+import { atlasTexture, lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
 import { syncDockButtons } from "./dock";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
@@ -353,27 +353,32 @@ async function paintLook(
 ): Promise<void> {
   const app = await getPreviewApp();
   clearStage(app);
-  const graphic = new Graphics();
+  const sprite = new Sprite();
+  sprite.anchor.set(0.5);
   if (look.kind === "building") {
     const visual = lookupBuildingVisual(look.visualId);
-    visual.draw(graphic, 28 * visual.sizeScale);
+    const size = 28 * visual.sizeScale;
+    sprite.texture = atlasTexture(visual.frame);
+    sprite.width = size;
+    sprite.height = size;
   } else {
     const visual = lookupZombieVisual(look.visualId);
     const size = Math.min(36, visual.size);
-    graphic.rect(-size / 2, -size / 2, size, size).fill(visual.fill);
-    graphic.stroke({ width: 2, color: visual.stroke });
+    sprite.texture = atlasTexture(visual.frame);
+    sprite.width = size;
+    sprite.height = size;
   }
-  graphic.position.set(PREVIEW / 2, PREVIEW / 2);
-  app.stage.addChild(graphic);
+  sprite.position.set(PREVIEW / 2, PREVIEW / 2);
+  app.stage.addChild(sprite);
   app.render();
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    graphic.destroy();
+    sprite.destroy();
     return;
   }
   ctx.clearRect(0, 0, PREVIEW, PREVIEW);
   ctx.drawImage(app.canvas, 0, 0, PREVIEW, PREVIEW);
-  graphic.destroy();
+  sprite.destroy();
   app.stage.removeChildren();
 }
 

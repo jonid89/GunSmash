@@ -1,5 +1,6 @@
-import type { Graphics } from "pixi.js";
+import { type Sprite } from "pixi.js";
 import { BuildingType, GAME_CONFIG, MESSAGE } from "@zombs/shared";
+import { loadAtlas } from "./render/visualRegistry";
 import { startInputDispatch } from "./input/sample";
 import { connectGameRoom, getStateCallbacks, waitForInitialState } from "./net/colyseus";
 import { createPixiApp } from "./render/app";
@@ -33,6 +34,7 @@ import {
 
 async function boot(): Promise<void> {
   const app = await createPixiApp();
+  await loadAtlas();
   const { world, ui, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
     createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
@@ -55,8 +57,8 @@ async function boot(): Promise<void> {
   setStatus(`Connected · session ${room.sessionId}`);
 
   const playerViews = new Map<string, PlayerView>();
-  const zombieViews = new Map<string, Graphics>();
-  const resourceViews = new Map<string, Graphics>();
+  const zombieViews = new Map<string, Sprite>();
+  const resourceViews = new Map<string, Sprite>();
   const buildingViews = new Map<string, BuildingView>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
