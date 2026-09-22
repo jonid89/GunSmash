@@ -2,6 +2,7 @@ import { GAME_CONFIG, type ShotEvent, type SwordSwingEvent } from "@zombs/shared
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const { GUN, SWORD } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -12,6 +13,7 @@ export function resolveHitscan(
   state: GameState,
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
+  hash: SpatialHash,
 ): ShotEvent[] {
   tickCooldowns(cooldowns);
   const shots: ShotEvent[] = [];
@@ -27,7 +29,7 @@ export function resolveHitscan(
 
     const hitId = firstZombieInAim(state, player.x, player.y, player.aim);
     if (hitId) {
-      damageZombie(state, player, hitId, GUN.DAMAGE);
+      damageZombie(state, player, hitId, GUN.DAMAGE, hash);
     }
 
     cooldowns.set(sessionId, GUN_COOLDOWN_SEC);
@@ -41,6 +43,7 @@ export function resolveMelee(
   state: GameState,
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
+  hash: SpatialHash,
 ): SwordSwingEvent[] {
   tickCooldowns(cooldowns);
   const swings: SwordSwingEvent[] = [];
@@ -72,7 +75,7 @@ export function resolveMelee(
       hits.push(id);
     }
     for (const id of hits) {
-      damageZombie(state, player, id, SWORD.DAMAGE);
+      damageZombie(state, player, id, SWORD.DAMAGE, hash);
     }
 
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
@@ -87,6 +90,7 @@ function damageZombie(
   player: Player,
   zombieId: string,
   damage: number,
+  hash: SpatialHash,
 ): void {
   const zombie = state.zombies.get(zombieId);
   if (!zombie) {
@@ -98,6 +102,7 @@ function damageZombie(
   }
   player.zombiesKilled = (player.zombiesKilled ?? 0) + 1;
   state.zombies.delete(zombieId);
+  hash.remove(zombieId);
 }
 
 function firstZombieInAim(

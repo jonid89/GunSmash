@@ -6,6 +6,7 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const WAVES = GAME_CONFIG.WAVES;
@@ -32,7 +33,7 @@ export function advanceWavePhase(state: GameState): void {
   state.phaseTimeRemaining = WAVES.DAY_DURATION_MS;
 }
 
-export function spawnZombies(state: GameState, ctx: SpawnContext): void {
+export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialHash): void {
   ctx.spawnCooldown = Math.max(0, ctx.spawnCooldown - DT);
   if (state.wavePhase !== WAVES.PHASE_NIGHT) {
     return;
@@ -52,6 +53,7 @@ export function spawnZombies(state: GameState, ctx: SpawnContext): void {
     randomInRange(GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX),
     randomInRange(GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY),
     pickZombieType(state.waveIndex),
+    hash,
   );
   ctx.spawnCooldown = WAVES.SPAWN_COOLDOWN_MIN + Math.random() * WAVES.SPAWN_COOLDOWN_RANDOM;
 }
@@ -62,6 +64,7 @@ export function spawnZombieAt(
   x: number,
   y: number,
   type: number = defaultZombieType(),
+  hash?: SpatialHash,
 ): void {
   const stats = zombieStats(type);
   const id = `z_${ctx.nextZombieId}`;
@@ -73,6 +76,7 @@ export function spawnZombieAt(
   zombie.type = type;
   zombie.hp = stats.maxHp;
   state.zombies.set(id, zombie);
+  hash?.upsertZombie(id, x, y);
 }
 
 function randomInRange(min: number, max: number): number {

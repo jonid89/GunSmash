@@ -8,6 +8,7 @@ import { applyHealthRegen, type RegenContext } from "./regen.js";
 import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
+import type { SpatialHash } from "./spatialHash.js";
 import { resolveTowers } from "./towers.js";
 import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
 
@@ -35,23 +36,24 @@ export function stepSimulation(
   fastMove: Set<string>,
   gold: GoldContext,
   regen: RegenContext,
+  hash: SpatialHash,
 ): SimEvents {
   buildings.removals.length = 0;
-  applyMovement(state, inputs, fastMove);
+  applyMovement(state, inputs, fastMove, hash);
   const collectVfx = applyHarvest(state, inputs, harvestCooldowns);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs, buildings);
-  applyBuildingUpgrade(state, inputs);
+  applyBuildingUpgrade(state, inputs, buildings);
   applyGoldIncome(state, gold);
   advanceWavePhase(state);
-  spawnZombies(state, spawn);
-  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen, buildings);
-  const playerShots = resolveHitscan(state, inputs, weaponCooldowns);
-  const swordSwings = resolveMelee(state, inputs, meleeCooldowns);
-  const towerShots = resolveTowers(state, towerCooldowns);
+  spawnZombies(state, spawn, hash);
+  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen, buildings, hash);
+  const playerShots = resolveHitscan(state, inputs, weaponCooldowns, hash);
+  const swordSwings = resolveMelee(state, inputs, meleeCooldowns, hash);
+  const towerShots = resolveTowers(state, towerCooldowns, hash);
   applyHealthRegen(state, regen);
   const playerDeaths = collectPlayerDeaths(state, godMode);
-  respawnDeadPlayers(state, godMode);
+  respawnDeadPlayers(state, godMode, hash);
   applyGodMode(state, godMode);
   state.tick += 1;
   return {

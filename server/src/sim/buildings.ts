@@ -17,10 +17,12 @@ import {
 import { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 export type BuildingContext = {
   nextBuildingId: number;
   removals: BuildingRemovedEvent[];
+  hash: SpatialHash;
 };
 
 export function applyBuildingPlacement(
@@ -52,7 +54,7 @@ export function applyBuildingPlacement(
     ) {
       continue;
     }
-    if (cellOccupied(state, snapped.x, snapped.y)) {
+    if (cellOccupied(state, ctx.hash, snapped.x, snapped.y)) {
       continue;
     }
     if (countOwned(state, sessionId, intent.type) >= def.maxPerPlayer) {
@@ -76,6 +78,7 @@ export function applyBuildingPlacement(
     building.level = 1;
     building.ownerId = sessionId;
     state.buildings.set(id, building);
+    ctx.hash.insertBuilding(id, building.x, building.y);
   }
 }
 
@@ -94,7 +97,7 @@ export function applyBuildingSell(
 
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
-    const match = findBuildingAt(state, snapped.x, snapped.y);
+    const match = findBuildingAt(state, ctx.hash, snapped.x, snapped.y);
     if (!match) {
       continue;
     }
@@ -115,6 +118,7 @@ export function applyBuildingSell(
     player.wood += Math.floor(stats.wood * GAME_CONFIG.BUILDINGS.SELL_REFUND);
     player.stone += Math.floor(stats.stone * GAME_CONFIG.BUILDINGS.SELL_REFUND);
     state.buildings.delete(match.id);
+    ctx.hash.remove(match.id);
     ctx.removals.push({ reason: "sold" });
   }
 }
@@ -122,6 +126,7 @@ export function applyBuildingSell(
 export function applyBuildingUpgrade(
   state: GameState,
   inputs: Map<string, StoredInput>,
+  ctx: BuildingContext,
 ): void {
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
@@ -133,7 +138,7 @@ export function applyBuildingUpgrade(
 
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
-    const match = findBuildingAt(state, snapped.x, snapped.y);
+    const match = findBuildingAt(state, ctx.hash, snapped.x, snapped.y);
     if (!match) {
       continue;
     }
@@ -166,6 +171,7 @@ export function destroyDeadBuilding(
 
   if (building.type !== BuildingType.STASH) {
     state.buildings.delete(buildingId);
+    ctx?.hash.remove(buildingId);
     ctx?.removals.push({ reason: "destroyed" });
     return undefined;
   }
@@ -179,6 +185,7 @@ export function destroyDeadBuilding(
   }
   for (const id of toRemove) {
     state.buildings.delete(id);
+    ctx?.hash.remove(id);
     ctx?.removals.push({ reason: "destroyed" });
   }
   return ownerId;
@@ -186,39 +193,45 @@ export function destroyDeadBuilding(
 
 function findBuildingAt(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
 ): { id: string; building: Building } | undefined {
-  for (const [id, building] of state.buildings) {
-    if (building.x === x && building.y === y) {
+  for (const id of hash.nearbyBuildingIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE / 2)) {
+    const building = state.buildings.get(id);
+    if (building && building.x === x && building.y === y) {
       return { id, building };
     }
   }
   return undefined;
 }
 
-function cellOccupied(state: GameState, x: number, y: number): boolean {
-  for (const building of state.buildings.values()) {
-    if (building.x === x && building.y === y) {
-      return true;
-    }
+function cellOccupied(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
+  if (findBuildingAt(state, hash, x, y)) {
+    return true;
   }
-  return resourceBlocksCell(state, x, y) || actorBlocksCell(state, x, y);
+  return resourceBlocksCell(state, x, y) || actorBlocksCell(state, hash, x, y);
 }
 
-function actorBlocksCell(state: GameState, x: number, y: number): boolean {
+function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
   const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
   const playerR = GAME_CONFIG.PLAYER.RADIUS;
   const zombieR = GAME_CONFIG.ZOMBIES.RADIUS;
-  for (const player of state.players.values()) {
-    if (player.hp <= 0) {
+  const reach = GAME_CONFIG.WORLD.GRID_SIZE;
+  for (const id of hash.nearbyPlayerIds(x, y, reach)) {
+    const player = state.players.get(id);
+    if (!player || player.hp <= 0) {
       continue;
     }
     if (circleOverlapsAabb({ x: player.x, y: player.y, radius: playerR }, cell)) {
       return true;
     }
   }
-  for (const zombie of state.zombies.values()) {
+  for (const id of hash.nearbyZombieIds(x, y, reach)) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
     if (circleOverlapsAabb({ x: zombie.x, y: zombie.y, radius: zombieR }, cell)) {
       return true;
     }

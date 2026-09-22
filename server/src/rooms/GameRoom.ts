@@ -8,6 +8,7 @@ import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { scatterResourceNodes } from "../sim/resources.js";
+import { SpatialHash } from "../sim/spatialHash.js";
 import { stepSimulation } from "../sim/tick.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
@@ -22,7 +23,12 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly meleeCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
-  private readonly buildings = { nextBuildingId: 0, removals: [] as { reason: "sold" | "destroyed" }[] };
+  private readonly hash = new SpatialHash();
+  private readonly buildings = {
+    nextBuildingId: 0,
+    removals: [] as { reason: "sold" | "destroyed" }[],
+    hash: this.hash,
+  };
   private readonly towerCooldowns = new Map<string, number>();
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
@@ -50,6 +56,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.fastMove,
         this.gold,
         this.regen,
+        this.hash,
       );
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -102,6 +109,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.spawn,
         this.godMode,
         this.fastMove,
+        this.hash,
+        this.buildings,
       );
       if (!wipedOwner) {
         return;
@@ -133,6 +142,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.lastProcessedSeq = 0;
     player.isAdmin = true;
     this.state.players.set(client.sessionId, player);
+    this.hash.upsertPlayer(client.sessionId, player.x, player.y);
     this.moveIntents.set(client.sessionId, {
       seq: 0,
       moveX: 0,
@@ -149,6 +159,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   onLeave(client: Client): void {
     this.state.players.delete(client.sessionId);
+    this.hash.remove(client.sessionId);
     this.moveIntents.delete(client.sessionId);
     this.weaponCooldowns.delete(client.sessionId);
     this.meleeCooldowns.delete(client.sessionId);

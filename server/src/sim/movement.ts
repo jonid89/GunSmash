@@ -2,6 +2,7 @@ import { GAME_CONFIG } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
@@ -9,6 +10,7 @@ export function applyMovement(
   state: GameState,
   inputs: Map<string, StoredInput>,
   fastMove: Set<string>,
+  hash: SpatialHash,
 ): void {
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
@@ -21,12 +23,14 @@ export function applyMovement(
     }
     const separated = separatePlayer(
       state,
+      hash,
       player.x,
       player.y,
       GAME_CONFIG.PLAYER.RADIUS,
     );
     player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
+    hash.upsertPlayer(sessionId, player.x, player.y);
   }
 }
 

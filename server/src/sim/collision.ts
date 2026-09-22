@@ -8,34 +8,33 @@ import {
   type Circle,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const SEPARATION_PASSES = 3;
-
-export function buildingAabbs(state: GameState): Aabb[] {
-  const boxes: Aabb[] = [];
-  for (const building of state.buildings.values()) {
-    boxes.push(aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE));
-  }
-  return boxes;
-}
+const BUILDING_QUERY_PAD = GAME_CONFIG.WORLD.GRID_SIZE;
 
 export function separateFromBuildings(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
   radius: number,
+  excludeZombieId?: string,
 ): { x: number; y: number } {
-  return separateAgainst(x, y, radius, buildingAabbs(state), []);
+  const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
+  const circles = nearbyZombieCircles(state, hash, x, y, radius, excludeZombieId);
+  return separateAgainst(x, y, radius, boxes, circles);
 }
 
 export function separatePlayer(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
   radius: number,
 ): { x: number; y: number } {
-  const boxes = buildingAabbs(state);
-  const circles: Circle[] = [];
+  const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
+  const circles = nearbyZombieCircles(state, hash, x, y, radius);
   for (const node of state.resources.values()) {
     if (node.type === ResourceType.WOOD) {
       circles.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS });
@@ -43,18 +42,38 @@ export function separatePlayer(
     }
     boxes.push(aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
   }
-  for (const zombie of state.zombies.values()) {
-    circles.push({ x: zombie.x, y: zombie.y, radius: GAME_CONFIG.ZOMBIES.RADIUS });
-  }
   return separateAgainst(x, y, radius, boxes, circles);
+}
+
+function nearbyZombieCircles(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  radius: number,
+  excludeZombieId?: string,
+): Circle[] {
+  const zombieRadius = GAME_CONFIG.ZOMBIES.RADIUS;
+  const circles: Circle[] = [];
+  for (const id of hash.nearbyZombieIds(x, y, radius + zombieRadius)) {
+    if (id === excludeZombieId) {
+      continue;
+    }
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    circles.push({ x: zombie.x, y: zombie.y, radius: zombieRadius });
+  }
+  return circles;
 }
 
 function separateAgainst(
   startX: number,
   startY: number,
   radius: number,
-  boxes: readonly Aabb[],
-  circles: readonly Circle[],
+  boxes: Aabb[],
+  circles: Circle[],
 ): { x: number; y: number } {
   let x = startX;
   let y = startY;

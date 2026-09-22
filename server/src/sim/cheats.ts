@@ -7,7 +7,8 @@ import {
   type CheatPayload,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
-import { destroyDeadBuilding } from "./buildings.js";
+import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
+import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
 import { spawnZombieAt } from "./waves.js";
 
@@ -21,6 +22,8 @@ export function applyCheat(
   spawn: SpawnContext,
   godMode: Set<string>,
   fastMove: Set<string>,
+  hash: SpatialHash,
+  buildings: BuildingContext,
 ): string | undefined {
   const player = state.players.get(sessionId);
   if (!player?.isAdmin) {
@@ -58,6 +61,7 @@ export function applyCheat(
       GAME_CONFIG.WORLD.MAP.width / 2,
       GAME_CONFIG.WORLD.MAP.height / 2,
       parseZombieTypeToken(parseCheatArg(payload)) ?? defaultZombieType(),
+      hash,
     );
     return undefined;
   }
@@ -71,6 +75,7 @@ export function applyCheat(
         GAME_CONFIG.WORLD.MAP.width / 2,
         GAME_CONFIG.WORLD.MAP.height / 2,
         type,
+        hash,
       );
       return undefined;
     }
@@ -101,6 +106,7 @@ export function applyCheat(
     const ids = [...state.zombies.keys()];
     for (const id of ids) {
       state.zombies.delete(id);
+      hash.remove(id);
     }
     return undefined;
   }
@@ -113,18 +119,22 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/wipebase") {
-    return wipePlayerStash(state, sessionId);
+    return wipePlayerStash(state, sessionId, buildings);
   }
   return undefined;
 }
 
-function wipePlayerStash(state: GameState, ownerId: string): string | undefined {
+function wipePlayerStash(
+  state: GameState,
+  ownerId: string,
+  buildings: BuildingContext,
+): string | undefined {
   for (const [id, building] of state.buildings) {
     if (building.ownerId !== ownerId || building.type !== BuildingType.STASH) {
       continue;
     }
     building.hp = 0;
-    return destroyDeadBuilding(state, id);
+    return destroyDeadBuilding(state, id, buildings);
   }
   return undefined;
 }

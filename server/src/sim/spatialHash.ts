@@ -1,1 +1,177 @@
-export {};
+import { GAME_CONFIG, aabbFromCenter, type Aabb } from "@zombs/shared";
+
+export type SpatialKind = "building" | "zombie" | "player";
+
+type HashRecord = {
+  id: string;
+  kind: SpatialKind;
+  x: number;
+  y: number;
+  keys: string[];
+};
+
+export class SpatialHash {
+  readonly cellSize: number;
+  readonly buildingAabbs = new Map<string, Aabb>();
+
+  private readonly cells = new Map<string, Set<string>>();
+  private readonly records = new Map<string, HashRecord>();
+
+  constructor(cellSize = GAME_CONFIG.WORLD.GRID_SIZE) {
+    this.cellSize = cellSize;
+  }
+
+  insertBuilding(id: string, x: number, y: number): void {
+    const aabb = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
+    this.buildingAabbs.set(id, aabb);
+    this.upsert("building", id, x, y, this.keysForAabb(aabb));
+  }
+
+  upsertPlayer(id: string, x: number, y: number): void {
+    this.upsert("player", id, x, y, this.keysForCircle(x, y, GAME_CONFIG.PLAYER.RADIUS));
+  }
+
+  upsertZombie(id: string, x: number, y: number): void {
+    this.upsert("zombie", id, x, y, this.keysForCircle(x, y, GAME_CONFIG.ZOMBIES.RADIUS));
+  }
+
+  remove(id: string): void {
+    const record = this.records.get(id);
+    if (!record) {
+      this.buildingAabbs.delete(id);
+      return;
+    }
+    for (const key of record.keys) {
+      this.removeFromCell(key, id);
+    }
+    this.records.delete(id);
+    this.buildingAabbs.delete(id);
+  }
+
+  nearbyIds(kind: SpatialKind, x: number, y: number, radius: number): string[] {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const key of this.keysForCircle(x, y, radius)) {
+      const cell = this.cells.get(key);
+      if (!cell) {
+        continue;
+      }
+      for (const id of cell) {
+        if (seen.has(id)) {
+          continue;
+        }
+        const record = this.records.get(id);
+        if (!record || record.kind !== kind) {
+          continue;
+        }
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+    return ids;
+  }
+
+  nearbyBuildingAabbs(x: number, y: number, radius: number): Aabb[] {
+    const boxes: Aabb[] = [];
+    for (const id of this.nearbyIds("building", x, y, radius)) {
+      const box = this.buildingAabbs.get(id);
+      if (box) {
+        boxes.push(box);
+      }
+    }
+    return boxes;
+  }
+
+  nearbyBuildingIds(x: number, y: number, radius: number): string[] {
+    return this.nearbyIds("building", x, y, radius);
+  }
+
+  nearbyZombieIds(x: number, y: number, radius: number): string[] {
+    return this.nearbyIds("zombie", x, y, radius);
+  }
+
+  nearbyPlayerIds(x: number, y: number, radius: number): string[] {
+    return this.nearbyIds("player", x, y, radius);
+  }
+
+  private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: string[]): void {
+    const existing = this.records.get(id);
+    if (existing) {
+      if (existing.kind !== kind) {
+        this.remove(id);
+        this.upsert(kind, id, x, y, keys);
+        return;
+      }
+      if (!sameKeys(existing.keys, keys)) {
+        for (const key of existing.keys) {
+          this.removeFromCell(key, id);
+        }
+        for (const key of keys) {
+          this.addToCell(key, id);
+        }
+        existing.keys = keys;
+      }
+      existing.x = x;
+      existing.y = y;
+      return;
+    }
+    this.records.set(id, { id, kind, x, y, keys });
+    for (const key of keys) {
+      this.addToCell(key, id);
+    }
+  }
+
+  private addToCell(key: string, id: string): void {
+    let cell = this.cells.get(key);
+    if (!cell) {
+      cell = new Set();
+      this.cells.set(key, cell);
+    }
+    cell.add(id);
+  }
+
+  private removeFromCell(key: string, id: string): void {
+    const cell = this.cells.get(key);
+    if (!cell) {
+      return;
+    }
+    cell.delete(id);
+    if (cell.size === 0) {
+      this.cells.delete(key);
+    }
+  }
+
+  private keysForCircle(x: number, y: number, radius: number): string[] {
+    return this.keysForBounds(x - radius, y - radius, x + radius, y + radius);
+  }
+
+  private keysForAabb(box: Aabb): string[] {
+    return this.keysForBounds(box.minX, box.minY, box.maxX, box.maxY);
+  }
+
+  private keysForBounds(minX: number, minY: number, maxX: number, maxY: number): string[] {
+    const x0 = Math.floor(minX / this.cellSize);
+    const y0 = Math.floor(minY / this.cellSize);
+    const x1 = Math.floor(maxX / this.cellSize);
+    const y1 = Math.floor(maxY / this.cellSize);
+    const keys: string[] = [];
+    for (let cy = y0; cy <= y1; cy += 1) {
+      for (let cx = x0; cx <= x1; cx += 1) {
+        keys.push(`${cx},${cy}`);
+      }
+    }
+    return keys;
+  }
+}
+
+function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) {
+      return false;
+    }
+  }
+  return true;
+}

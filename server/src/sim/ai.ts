@@ -11,6 +11,7 @@ import type { Player } from "../state/Player.js";
 import { separateFromBuildings } from "./collision.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import { markPlayerDamaged, type RegenContext } from "./regen.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const ATTACK_COOLDOWN_SEC = GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS / 1000;
@@ -26,6 +27,7 @@ export function chaseNearestPlayer(
   godMode: Set<string>,
   regen: RegenContext,
   buildings: BuildingContext,
+  hash: SpatialHash,
 ): string[] {
   pruneMissing(state, attackCooldowns);
   const stashOwners: string[] = [];
@@ -72,19 +74,28 @@ export function chaseNearestPlayer(
     const step = zombieStats(zombie.type).speed * DT;
     zombie.x += (dx / length) * step;
     zombie.y += (dy / length) * step;
-    const separated = separateFromBuildings(state, zombie.x, zombie.y, GAME_CONFIG.ZOMBIES.RADIUS);
+    const separated = separateFromBuildings(
+      state,
+      hash,
+      zombie.x,
+      zombie.y,
+      GAME_CONFIG.ZOMBIES.RADIUS,
+      id,
+    );
     zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
+    hash.upsertZombie(id, zombie.x, zombie.y);
 
     const moved = Math.hypot(zombie.x - beforeX, zombie.y - beforeY);
     if (moved >= step * BLOCKED_MOVE_RATIO) {
       continue;
     }
 
-    const blocking = blockingBuilding(state, beforeX, beforeY, dx, dy);
+    const blocking = blockingBuilding(state, hash, beforeX, beforeY, dx, dy);
     if (blocking) {
       zombie.x = beforeX;
       zombie.y = beforeY;
+      hash.upsertZombie(id, zombie.x, zombie.y);
       const ownerId = tryAttackBuilding(
         state,
         blocking.id,
@@ -103,7 +114,7 @@ export function chaseNearestPlayer(
   return stashOwners;
 }
 
-export function respawnDeadPlayers(state: GameState, godMode: Set<string>): void {
+export function respawnDeadPlayers(state: GameState, godMode: Set<string>, hash: SpatialHash): void {
   for (const [sessionId, player] of state.players) {
     if (godMode.has(sessionId) || player.hp > 0) {
       continue;
@@ -111,6 +122,7 @@ export function respawnDeadPlayers(state: GameState, godMode: Set<string>): void
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     player.x = GAME_CONFIG.WORLD.MAP.width / 2;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
+    hash.upsertPlayer(sessionId, player.x, player.y);
   }
 }
 
@@ -200,6 +212,7 @@ function inMeleeOfBuilding(x: number, y: number, building: Building): boolean {
 
 function blockingBuilding(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
   dirX: number,
@@ -210,9 +223,11 @@ function blockingBuilding(
   const dirLen = Math.hypot(dirX, dirY);
   const nx = dirLen === 0 ? 0 : dirX / dirLen;
   const ny = dirLen === 0 ? 0 : dirY / dirLen;
+  const reach = GAME_CONFIG.ZOMBIES.ATTACK_RANGE + GAME_CONFIG.WORLD.GRID_SIZE;
 
-  for (const [id, building] of state.buildings) {
-    if (!inMeleeOfBuilding(x, y, building)) {
+  for (const id of hash.nearbyBuildingIds(x, y, reach)) {
+    const building = state.buildings.get(id);
+    if (!building || !inMeleeOfBuilding(x, y, building)) {
       continue;
     }
     const toX = building.x - x;
@@ -220,7 +235,7 @@ function blockingBuilding(
     if (toX * nx + toY * ny < 0) {
       continue;
     }
-    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const box = hash.buildingAabbs.get(id) ?? aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
     const closest = closestPointOnAabb(x, y, box);
     const dist = Math.hypot(closest.x - x, closest.y - y);
     if (dist <= bestDist) {

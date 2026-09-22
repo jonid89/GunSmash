@@ -1,11 +1,13 @@
 import { buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
 export function resolveTowers(
   state: GameState,
   cooldowns: Map<string, number>,
+  hash: SpatialHash,
 ): TowerShotEvent[] {
   pruneMissingTowers(state, cooldowns);
   const shots: TowerShotEvent[] = [];
@@ -27,7 +29,7 @@ export function resolveTowers(
       continue;
     }
 
-    const target = closestZombieInRange(state, building.x, building.y, combat.range);
+    const target = closestZombieInRange(state, hash, building.x, building.y, combat.range);
     if (!target) {
       continue;
     }
@@ -43,6 +45,7 @@ export function resolveTowers(
 
     if (target.zombie.hp <= 0) {
       state.zombies.delete(target.id);
+      hash.remove(target.id);
     }
   }
 
@@ -51,6 +54,7 @@ export function resolveTowers(
 
 function closestZombieInRange(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
   range: number,
@@ -59,7 +63,11 @@ function closestZombieInRange(
   let closestZombie: { x: number; y: number; hp: number } | undefined;
   let closestDist: number = range;
 
-  for (const [id, zombie] of state.zombies) {
+  for (const id of hash.nearbyZombieIds(x, y, range)) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
     const dist = Math.hypot(zombie.x - x, zombie.y - y);
     if (dist > range) {
       continue;

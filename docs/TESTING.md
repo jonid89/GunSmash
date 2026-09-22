@@ -203,3 +203,9 @@
 - [ ] Player sprite is no longer tinted.
 - [ ] Player is wrapped in a container with a colored highlight circle below the sprite.
 - [ ] Player and zombie sprites naturally face their movement or aim direction (using center anchors).
+
+## 30. Spatial Hash & Collision Math
+- [ ] Buildings, zombies, and players insert correctly into the 40px spatial hash.
+- [ ] Zombies separate from buildings without clipping or getting stuck.
+- [ ] Towers successfully find and shoot targets using nearby spatial hash cells.
+- [ ] Building placement overlap checks function correctly with the new AABB cache.
