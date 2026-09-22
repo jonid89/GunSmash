@@ -113,3 +113,21 @@ export function setWaveHud(
   const seconds = Math.max(0, Math.ceil(phaseTimeRemaining / 1000));
   el.textContent = `Wave ${waveIndex} - ${phaseName} - ${seconds}`;
 }
+
+export function startWaveHud(
+  room: { state: { waveIndex?: number; wavePhase?: number; phaseEndTime?: number } },
+  onPhase?: (wavePhase: number) => void,
+): () => void {
+  const paint = (): void => {
+    const waveIndex = room.state.waveIndex ?? 1;
+    const wavePhase = room.state.wavePhase ?? 0;
+    const remaining = Math.max(0, (room.state.phaseEndTime ?? Date.now()) - Date.now());
+    setWaveHud(waveIndex, wavePhase, remaining);
+    onPhase?.(wavePhase);
+  };
+  paint();
+  const timer = window.setInterval(paint, 100);
+  return () => {
+    window.clearInterval(timer);
+  };
+}

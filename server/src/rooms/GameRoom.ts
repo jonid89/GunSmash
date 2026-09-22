@@ -10,12 +10,14 @@ import { applyShopPurchase } from "../sim/shop.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { SpatialHash } from "../sim/spatialHash.js";
 import { stepSimulation } from "../sim/tick.js";
+import { beginWavePhase } from "../sim/waves.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export class GameRoom extends Room<{ state: GameState }> {
   maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
+  private simTick = 0;
 
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0, spawnCooldown: 0 };
@@ -38,8 +40,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   onCreate(): void {
     this.setState(new GameState());
     this.state.waveIndex = 1;
-    this.state.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
-    this.state.phaseTimeRemaining = GAME_CONFIG.WAVES.DAY_DURATION_MS;
+    beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     scatterResourceNodes(this.state);
     this.setSimulationInterval(() => {
       const events = stepSimulation(
@@ -58,6 +59,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.regen,
         this.hash,
       );
+      this.simTick += 1;
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
       }
@@ -139,8 +141,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.zombiesKilled = 0;
     player.swordUnlocked = false;
     player.armorUnlocked = false;
-    player.lastProcessedSeq = 0;
-    player.isAdmin = true;
+    player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);
     this.moveIntents.set(client.sessionId, {

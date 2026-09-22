@@ -1,21 +1,12 @@
 const MAX_ENTRIES = 200;
 
 export function addLog(message: string): void {
-  const list = document.getElementById("logs-list");
-  if (!list) {
-    return;
-  }
-  const row = document.createElement("div");
-  row.className = "logs-entry";
-  row.textContent = `[${formatTime()}] ${message}`;
-  list.appendChild(row);
-  while (list.childElementCount > MAX_ENTRIES) {
-    list.firstElementChild?.remove();
-  }
-  const panel = document.getElementById("logs-panel");
-  if (panel) {
-    panel.scrollTop = panel.scrollHeight;
-  }
+  appendLog(message, false);
+}
+
+export function addErrorLog(message: string): void {
+  appendLog(`error, ${message}`, true);
+  openLogs();
 }
 
 export function startEventLog(): () => void {
@@ -50,15 +41,65 @@ export function startEventLog(): () => void {
     }
     setOpen(false);
   };
+  const onWindowError = (event: ErrorEvent): void => {
+    addErrorLog(formatCaught(event.error ?? event.message));
+  };
+  const onRejection = (event: PromiseRejectionEvent): void => {
+    addErrorLog(formatCaught(event.reason));
+  };
 
   toggle.addEventListener("click", onToggle);
   close?.addEventListener("click", onClose);
   window.addEventListener("keydown", onKey);
+  window.addEventListener("error", onWindowError);
+  window.addEventListener("unhandledrejection", onRejection);
   return () => {
     toggle.removeEventListener("click", onToggle);
     close?.removeEventListener("click", onClose);
     window.removeEventListener("keydown", onKey);
+    window.removeEventListener("error", onWindowError);
+    window.removeEventListener("unhandledrejection", onRejection);
   };
+}
+
+function appendLog(message: string, isError: boolean): void {
+  const list = document.getElementById("logs-list");
+  if (!list) {
+    return;
+  }
+  const row = document.createElement("div");
+  row.className = isError ? "logs-entry logs-error" : "logs-entry";
+  row.textContent = `[${formatTime()}] ${message}`;
+  list.appendChild(row);
+  while (list.childElementCount > MAX_ENTRIES) {
+    list.firstElementChild?.remove();
+  }
+  const panel = document.getElementById("logs-panel");
+  if (panel) {
+    panel.scrollTop = panel.scrollHeight;
+  }
+}
+
+function openLogs(): void {
+  const panel = document.getElementById("logs");
+  const toggle = document.getElementById("logs-toggle");
+  panel?.classList.add("open");
+  toggle?.classList.add("open");
+  toggle?.setAttribute("aria-expanded", "true");
+}
+
+function formatCaught(reason: unknown): string {
+  if (reason instanceof Error) {
+    return reason.stack ?? `${reason.name}: ${reason.message}`;
+  }
+  if (typeof reason === "string" && reason.trim()) {
+    return reason;
+  }
+  try {
+    return JSON.stringify(reason);
+  } catch {
+    return String(reason);
+  }
 }
 
 function formatTime(): string {

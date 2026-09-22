@@ -17,20 +17,24 @@ export type SpawnContext = {
 };
 
 export function advanceWavePhase(state: GameState): void {
-  state.phaseTimeRemaining = Math.max(0, state.phaseTimeRemaining - DT * 1000);
-  if (state.phaseTimeRemaining > 0) {
+  if (Date.now() < state.phaseEndTime) {
     return;
   }
 
   if (state.wavePhase === WAVES.PHASE_DAY) {
-    state.wavePhase = WAVES.PHASE_NIGHT;
-    state.phaseTimeRemaining = WAVES.NIGHT_DURATION_MS;
+    beginWavePhase(state, WAVES.PHASE_NIGHT);
     return;
   }
 
-  state.wavePhase = WAVES.PHASE_DAY;
   state.waveIndex += 1;
-  state.phaseTimeRemaining = WAVES.DAY_DURATION_MS;
+  beginWavePhase(state, WAVES.PHASE_DAY);
+}
+
+export function beginWavePhase(state: GameState, phase: number): void {
+  state.wavePhase = phase;
+  const duration =
+    phase === WAVES.PHASE_NIGHT ? WAVES.NIGHT_DURATION_MS : WAVES.DAY_DURATION_MS;
+  state.phaseEndTime = Date.now() + duration;
 }
 
 export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialHash): void {

@@ -55,7 +55,6 @@ export function stepSimulation(
   const playerDeaths = collectPlayerDeaths(state, godMode);
   respawnDeadPlayers(state, godMode, hash);
   applyGodMode(state, godMode);
-  state.tick += 1;
   return {
     playerShots,
     towerShots,

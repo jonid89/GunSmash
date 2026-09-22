@@ -5,6 +5,7 @@ import { separatePlayer } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
+const AIM_EPSILON = 0.05;
 
 export function applyMovement(
   state: GameState,
@@ -15,8 +16,9 @@ export function applyMovement(
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
     if (input) {
-      player.lastProcessedSeq = input.seq;
-      player.aim = input.aim;
+      if (Math.abs(wrapAngle(input.aim - player.aim)) > AIM_EPSILON) {
+        player.aim = input.aim;
+      }
       const speed = fastMove.has(sessionId) ? 800 : GAME_CONFIG.PLAYER.SPEED;
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
@@ -36,4 +38,15 @@ export function applyMovement(
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function wrapAngle(radians: number): number {
+  let value = radians;
+  while (value > Math.PI) {
+    value -= Math.PI * 2;
+  }
+  while (value < -Math.PI) {
+    value += Math.PI * 2;
+  }
+  return value;
 }

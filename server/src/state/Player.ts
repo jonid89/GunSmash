@@ -14,7 +14,6 @@ export const Player = schema(
     maxHp: t.uint16(),
     swordUnlocked: t.boolean(),
     armorUnlocked: t.boolean(),
-    lastProcessedSeq: t.uint32(),
     isAdmin: t.boolean(),
   },
   "Player",

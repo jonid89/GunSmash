@@ -10,7 +10,7 @@ import type { GameState } from "../state/GameState.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
-import { spawnZombieAt } from "./waves.js";
+import { beginWavePhase, spawnZombieAt } from "./waves.js";
 
 const CHEAT_RESOURCES = 10_000;
 const GOD_HP = 9999;
@@ -45,13 +45,11 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/day") {
-    state.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
-    state.phaseTimeRemaining = GAME_CONFIG.WAVES.DAY_DURATION_MS;
+    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
     return undefined;
   }
   if (command === "/night") {
-    state.wavePhase = GAME_CONFIG.WAVES.PHASE_NIGHT;
-    state.phaseTimeRemaining = GAME_CONFIG.WAVES.NIGHT_DURATION_MS;
+    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
   }
   if (command === "/spawnzombie") {
@@ -98,8 +96,7 @@ export function applyCheat(
       return undefined;
     }
     state.waveIndex = wave;
-    state.wavePhase = GAME_CONFIG.WAVES.PHASE_NIGHT;
-    state.phaseTimeRemaining = GAME_CONFIG.WAVES.NIGHT_DURATION_MS;
+    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
   }
   if (command === "/clearzombies") {

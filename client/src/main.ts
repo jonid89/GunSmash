@@ -14,14 +14,14 @@ import { createZombieView, setZombieAppearance, setZombieRotation } from "./rend
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "./render/views/BuildingView";
 import { createResourceView } from "./render/views/ResourceView";
 import { listenForShots } from "./render/shotVfx";
-import { setInventory, setKills, setLocalHp, setStatus, setWaveHud, setZombieCounts, countZombies } from "./ui/hud";
+import { setInventory, setKills, setLocalHp, setStatus, startWaveHud, setZombieCounts, countZombies } from "./ui/hud";
 import { setSwordUnlocked, startBuildHotbar } from "./ui/buildHotbar";
 import { startDebugOverlay } from "./ui/debug";
 import { startCheatPanel } from "./ui/cheatPanel";
 import { startAudioControls } from "./ui/audioControls";
 import { startLibrary } from "./ui/library";
 import { startShop } from "./ui/shop";
-import { addLog, startEventLog } from "./ui/eventLog";
+import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
 import {
   playBuild,
   playBuildingDestroyed,
@@ -33,6 +33,7 @@ import {
 } from "./audio";
 
 async function boot(): Promise<void> {
+  startEventLog();
   const app = await createPixiApp();
   await loadAtlas();
   const { world, ui, resources: resourceLayer, buildings: buildingLayer, actors, fx } =
@@ -51,7 +52,6 @@ async function boot(): Promise<void> {
   setStatus("Connecting…");
   startAudio();
   startAudioControls();
-  startEventLog();
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · session ${room.sessionId}`);
@@ -254,16 +254,9 @@ async function boot(): Promise<void> {
   startLibrary(room);
   startShop(room);
 
-  const syncWaveUi = (): void => {
-    const waveIndex = room.state.waveIndex ?? 1;
-    const wavePhase = room.state.wavePhase ?? 0;
-    const remaining = room.state.phaseTimeRemaining ?? 0;
-    setWaveHud(waveIndex, wavePhase, remaining);
+  startWaveHud(room, (wavePhase) => {
     nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
-  };
-  callbacks(room.state).onChange(syncWaveUi);
-  room.onStateChange(syncWaveUi);
-  syncWaveUi();
+  });
 
   startInputDispatch(room, world);
   startBuildHotbar();
@@ -320,9 +313,9 @@ async function boot(): Promise<void> {
 
 boot().catch((error: unknown) => {
   console.error(error);
-  setStatus(
-    error instanceof Error ? `Failed: ${error.message}` : "Failed to start",
-  );
+  const message = error instanceof Error ? error.message : "Failed to start";
+  addErrorLog(error instanceof Error ? error.stack ?? error.message : String(error));
+  setStatus(`Failed: ${message}`);
 });
 
 type PosLike = { x: number; y: number; onChange?: unknown };
