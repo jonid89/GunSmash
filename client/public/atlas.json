@@ -1,0 +1,196 @@
+{
+    "frames": {
+        "hero.png": {
+            "frame": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 682
+            }
+        },
+        "stash.png": {
+            "frame": {
+                "x": 682,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 682
+            }
+        },
+        "tower00.png": {
+            "frame": {
+                "x": 1364,
+                "y": 0,
+                "w": 682,
+                "h": 684
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 684
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 684
+            }
+        },
+        "tower01.png": {
+            "frame": {
+                "x": 0,
+                "y": 684,
+                "w": 684,
+                "h": 684
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 684,
+                "h": 684
+            },
+            "sourceSize": {
+                "w": 684,
+                "h": 684
+            }
+        },
+        "wall00.png": {
+            "frame": {
+                "x": 684,
+                "y": 684,
+                "w": 684,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 684,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 684,
+                "h": 682
+            }
+        },
+        "wall01.png": {
+            "frame": {
+                "x": 2046,
+                "y": 0,
+                "w": 682,
+                "h": 684
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 684
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 684
+            }
+        },
+        "zombie00.png": {
+            "frame": {
+                "x": 1368,
+                "y": 684,
+                "w": 682,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 682
+            }
+        },
+        "zombie01.png": {
+            "frame": {
+                "x": 684,
+                "y": 1366,
+                "w": 684,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 684,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 684,
+                "h": 682
+            }
+        },
+        "zombie02.png": {
+            "frame": {
+                "x": 1368,
+                "y": 1366,
+                "w": 682,
+                "h": 682
+            },
+            "rotated": false,
+            "trimmed": false,
+            "spriteSourceSize": {
+                "x": 0,
+                "y": 0,
+                "w": 682,
+                "h": 682
+            },
+            "sourceSize": {
+                "w": 682,
+                "h": 682
+            }
+        }
+    },
+    "meta": {
+        "app": "https://www.codeandweb.com/texturepacker",
+        "version": "1.0",
+        "image": "spritesheet.png",
+        "format": "RGBA8888",
+        "size": {
+            "w": 2728,
+            "h": 2048
+        },
+        "scale": "1",
+        "comment": "Created with TexturePacker Online (free version)\nhttps://www.codeandweb.com/texturepacker-online\n\nTexturePacker desktop offers better support for Pixi and Phaser with sprite trimming, better packing algorithms, hardware texture compression, and PNG optimization.\nTry TexturePacker desktop: https://www.codeandweb.com/texturepacker"
+    }
+}
