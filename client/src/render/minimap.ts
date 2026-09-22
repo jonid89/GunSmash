@@ -4,9 +4,29 @@ import { Graphics, type Container } from "pixi.js";
 const SIZE = 200;
 const MARGIN = 12;
 const DOT = 3;
+const MINIMAP_MS = 125;
 
 type Pos = { x: number; y: number };
 type BuildingLike = { type: string; x: number; y: number; ownerId?: string };
+
+export function startMinimapLoop(
+  map: Graphics,
+  getSnapshot: () => {
+    localId: string;
+    players: Iterable<[string, Pos]>;
+    buildings: Iterable<[string, BuildingLike]>;
+  },
+): () => void {
+  const paint = (): void => {
+    const snapshot = getSnapshot();
+    redrawMinimap(map, snapshot.localId, snapshot.players, snapshot.buildings);
+  };
+  paint();
+  const timer = window.setInterval(paint, MINIMAP_MS);
+  return () => {
+    window.clearInterval(timer);
+  };
+}
 
 export function createMinimap(ui: Container): Graphics {
   const map = new Graphics();

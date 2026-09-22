@@ -178,13 +178,13 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   window.addEventListener("blur", onBlur);
 
   let seq = 0;
+  let lastSent: PlayerInput | undefined;
   const timer = window.setInterval(() => {
-    seq += 1;
     const { moveX, moveY } = sampleMove();
     const usingTool = toolHeld || pressed.has("Space");
     const tool = getActiveTool();
     const input: PlayerInput = {
-      seq,
+      seq: seq + 1,
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
@@ -205,6 +205,11 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       input.upgradeIntent = pendingUpgrade;
       pendingUpgrade = undefined;
     }
+    if (lastSent && sameInput(lastSent, input)) {
+      return;
+    }
+    seq = input.seq;
+    lastSent = input;
     room.send(MESSAGE.INPUT, input);
   }, GAME_CONFIG.WORLD.TICK_MS);
 
@@ -296,4 +301,36 @@ function sampleMove(): { moveX: number; moveY: number } {
     return { moveX: moveX / length, moveY: moveY / length };
   }
   return { moveX, moveY };
+}
+
+function sameInput(a: PlayerInput, b: PlayerInput): boolean {
+  return (
+    a.moveX === b.moveX &&
+    a.moveY === b.moveY &&
+    a.aim === b.aim &&
+    a.isShooting === b.isShooting &&
+    a.isHarvesting === b.isHarvesting &&
+    a.isMelee === b.isMelee &&
+    a.bits === b.bits &&
+    sameBuild(a.buildIntent, b.buildIntent) &&
+    samePoint(a.sellIntent, b.sellIntent) &&
+    samePoint(a.upgradeIntent, b.upgradeIntent)
+  );
+}
+
+function sameBuild(a: BuildIntent | undefined, b: BuildIntent | undefined): boolean {
+  if (!a && !b) {
+    return true;
+  }
+  return Boolean(a && b && a.type === b.type && a.x === b.x && a.y === b.y);
+}
+
+function samePoint(
+  a: { x: number; y: number } | undefined,
+  b: { x: number; y: number } | undefined,
+): boolean {
+  if (!a && !b) {
+    return true;
+  }
+  return Boolean(a && b && a.x === b.x && a.y === b.y);
 }

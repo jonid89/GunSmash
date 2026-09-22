@@ -7,7 +7,7 @@ import { createPixiApp } from "./render/app";
 import { followLocalPlayer } from "./render/camera";
 import { listenForBaseDestroyed } from "./render/baseDestroyed";
 import { createWorldLayers } from "./render/layers";
-import { createMinimap, layoutMinimap, redrawMinimap } from "./render/minimap";
+import { createMinimap, layoutMinimap, startMinimapLoop } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "./render/views/PlayerView";
 import { createZombieView, setZombieAppearance, setZombieRotation } from "./render/views/ZombieView";
@@ -302,13 +302,12 @@ async function boot(): Promise<void> {
     if (local) {
       followLocalPlayer(app, world, local.x, local.y);
     }
-    redrawMinimap(
-      minimap,
-      room.sessionId,
-      iterateMap(room.state.players),
-      iterateMap(room.state.buildings),
-    );
   });
+  startMinimapLoop(minimap, () => ({
+    localId: room.sessionId,
+    players: iterateMap(room.state.players),
+    buildings: iterateMap(room.state.buildings),
+  }));
 }
 
 boot().catch((error: unknown) => {
