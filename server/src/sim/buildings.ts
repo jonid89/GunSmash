@@ -57,7 +57,13 @@ export function applyBuildingPlacement(
     if (cellOccupied(state, ctx.hash, snapped.x, snapped.y)) {
       continue;
     }
-    if (countOwned(state, sessionId, intent.type) >= def.maxPerPlayer) {
+    if (countOwned(state, sessionId, intent.type) >= def.limit) {
+      continue;
+    }
+    if (
+      intent.type !== BuildingType.STASH &&
+      countOwned(state, sessionId, BuildingType.STASH) < 1
+    ) {
       continue;
     }
     if (!stats || player.wood < stats.wood || player.stone < stats.stone) {

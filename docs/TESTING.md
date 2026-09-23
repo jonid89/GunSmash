@@ -224,4 +224,9 @@
 - [ ] Logs show admin status false.
 - [ ] Logs show server connection.
 
+## 33. Building Rules & Player Spawning
+- [ ] Stash is required before placing other buildings.
+- [ ] Building type limits are enforced per player based on config.
+- [ ] Players spawn with the default gathering tool equipped.
+- [ ] Heal cheat successfully restores HP to max.
 

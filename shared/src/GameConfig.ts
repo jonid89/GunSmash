@@ -53,21 +53,21 @@ export const GAME_CONFIG = {
   BUILDINGS: {
     SELL_REFUND: 0.5,
     stash: {
-      maxPerPlayer: 1,
+      limit: 1,
       goldPerSecond: 10,
       levels: {
         1: { wood: 0, stone: 0, maxHp: 500, damage: 0, cooldown: 0, range: 0, visualId: "stash00" },
       },
     },
     wall: {
-      maxPerPlayer: Number.POSITIVE_INFINITY,
+      limit: 50,
       levels: {
         1: { wood: 10, stone: 0, maxHp: 100, damage: 0, cooldown: 0, range: 0, visualId: "wall00" },
         2: { wood: 0, stone: 20, maxHp: 300, damage: 0, cooldown: 0, range: 0, visualId: "wall01" },
       },
     },
     tower: {
-      maxPerPlayer: Number.POSITIVE_INFINITY,
+      limit: 4,
       levels: {
         1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
         2: { wood: 40, stone: 20, maxHp: 200, damage: 15, cooldown: 400, range: 150, visualId: "tower01" },

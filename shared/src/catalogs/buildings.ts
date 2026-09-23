@@ -36,6 +36,10 @@ export function buildingDef(type: BuildingType) {
   return GAME_CONFIG.BUILDINGS[type];
 }
 
+export function buildingLimit(type: BuildingType): number {
+  return GAME_CONFIG.BUILDINGS[type].limit;
+}
+
 export function buildingLevelAt(type: string, level: number): BuildingLevelStats | undefined {
   if (!isBuildingType(type)) {
     return undefined;

@@ -115,6 +115,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       client.send(MESSAGE.AUTH_ADMIN_OK);
     });
 
+    this.onMessage(MESSAGE.CHEAT_HEAL, (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player?.isAdmin) {
+        return;
+      }
+      player.hp = player.maxHp;
+    });
+
     this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
       const wipedOwner = applyCheat(
         this.state,

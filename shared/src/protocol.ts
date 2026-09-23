@@ -15,6 +15,7 @@ export const MESSAGE = {
   BUY_ITEM: "buy_item",
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
+  CHEAT_HEAL: "cheat_heal",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];

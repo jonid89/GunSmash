@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, isBuildingType, listZombieTypes } from "@zombs/shared";
+import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { atlasTexture, lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
@@ -27,6 +27,7 @@ let previewApp: Application | undefined;
 let previewInit: Promise<Application> | undefined;
 let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
+let libraryRoom: Room | undefined;
 
 export function startLibrary(room: Room): () => void {
   const toggle = document.getElementById("library-toggle");
@@ -44,6 +45,7 @@ export function startLibrary(room: Room): () => void {
   }
 
   discoveredLevels.clear();
+  libraryRoom = room;
   getWaveIndex = () => room.state.waveIndex ?? 1;
   getSwordUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as
@@ -151,9 +153,7 @@ function renderBuildings(content: HTMLElement): void {
     if ("goldPerSecond" in def && typeof def.goldPerSecond === "number") {
       extra.push(`Gold/s ${def.goldPerSecond}`);
     }
-    if ("maxPerPlayer" in def && Number.isFinite(def.maxPerPlayer)) {
-      extra.push(`Max ${def.maxPerPlayer}`);
-    }
+    extra.push(`${titleCase(type)}: ${ownedCount(type)}/${buildingLimit(type)}`);
     const levels = def.levels as Record<string, BuildingLevelRow>;
     const discovered = discoveredLevels.get(type) ?? 1;
     const entries = Object.entries(levels).filter(([level]) => Number(level) <= discovered);
@@ -411,4 +411,18 @@ function clearStage(app: Application): void {
 function titleCase(value: string): string {
   const lower = value.toLowerCase();
   return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function ownedCount(type: string): number {
+  const room = libraryRoom;
+  if (!room) {
+    return 0;
+  }
+  let count = 0;
+  room.state.buildings?.forEach((building: { type?: string; ownerId?: string }) => {
+    if (building.ownerId === room.sessionId && building.type === type) {
+      count += 1;
+    }
+  });
+  return count;
 }

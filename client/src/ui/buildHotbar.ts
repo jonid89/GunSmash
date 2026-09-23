@@ -8,9 +8,9 @@ export type ActiveTool = "COLLECT" | "SHOOT" | "SWORD";
 type SelectionListener = (type: SelectedBuilding) => void;
 
 const listeners = new Set<SelectionListener>();
-let selectedType: SelectedBuilding = BuildingType.WALL;
+let selectedType: SelectedBuilding = BuildingType.STASH;
 let hotbarMode: HotbarMode = "BUILDINGS";
-let activeTool: ActiveTool = "SHOOT";
+let activeTool: ActiveTool = "COLLECT";
 let swordOwned = false;
 
 export function getSelectedBuilding(): SelectedBuilding {

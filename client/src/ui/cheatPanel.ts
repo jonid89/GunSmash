@@ -36,6 +36,14 @@ export function startCheatPanel(room: Room): () => void {
       room.send(MESSAGE.AUTH_ADMIN, { secret });
       return;
     }
+    if (target.id === "cheat-heal") {
+      if (!localIsAdmin(room)) {
+        addLog("cheat ignored, admin: false (production server)");
+        return;
+      }
+      room.send(MESSAGE.CHEAT_HEAL);
+      return;
+    }
     if (target.id === "set-wave") {
       const input = document.getElementById("wave-input");
       const value = input instanceof HTMLInputElement ? input.value.trim() : "";

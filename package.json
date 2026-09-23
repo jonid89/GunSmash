@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "pnpm -r --parallel --filter @zombs/client --filter @zombs/server dev",
     "dev:client": "pnpm --filter @zombs/client dev",
+    "dev:client:remote": "pnpm --filter @zombs/client dev:remote",
     "dev:server": "pnpm --filter @zombs/server dev",
     "build": "pnpm --filter @zombs/shared build && pnpm --filter @zombs/server build && pnpm --filter @zombs/client build",
     "start": "pnpm --filter @zombs/server start",
