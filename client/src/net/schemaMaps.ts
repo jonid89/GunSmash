@@ -11,7 +11,9 @@ export type PlayerLike = PosLike & {
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
   maceUnlocked?: boolean;
-  bombUnlocked?: boolean;
+  fireballUnlocked?: boolean;
+  spearUnlocked?: boolean;
+  staffUnlocked?: boolean;
   armorUnlocked?: boolean;
   isAdmin?: boolean;
 };

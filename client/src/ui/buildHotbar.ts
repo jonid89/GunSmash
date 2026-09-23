@@ -1,21 +1,26 @@
-import { BuildingType } from "@zombs/shared";
+import type { Room } from "@colyseus/sdk";
+import { BuildingType, buildingLimit, isBuildingType } from "@zombs/shared";
+import { getStateCallbacks } from "../net/colyseus";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
-export type ActiveTool = "AXE" | "BOW" | "SWORD" | "MACE" | "BOMB";
+export type ActiveTool = "AXE" | "BOW" | "SWORD" | "MACE" | "FIREBALL" | "SPEAR" | "STAFF";
 
 type SelectionListener = (type: SelectedBuilding) => void;
 
 const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.STASH;
-let hotbarMode: HotbarMode = "BUILDINGS";
+let hotbarMode: HotbarMode = "WEAPONS";
 let activeTool: ActiveTool = "AXE";
 let swordOwned = false;
 let bowOwned = false;
 let maceOwned = false;
-let bombOwned = false;
+let fireballOwned = false;
+let spearOwned = false;
+let staffOwned = false;
 let stashOwned = false;
+let hotbarRoom: Room | undefined;
 
 export function getSelectedBuilding(): SelectedBuilding {
   return selectedType;
@@ -62,8 +67,16 @@ export function maceUnlocked(): boolean {
   return maceOwned;
 }
 
-export function bombUnlocked(): boolean {
-  return bombOwned;
+export function fireballUnlocked(): boolean {
+  return fireballOwned;
+}
+
+export function spearUnlocked(): boolean {
+  return spearOwned;
+}
+
+export function staffUnlocked(): boolean {
+  return staffOwned;
 }
 
 export function setActiveTool(tool: ActiveTool): void {
@@ -76,7 +89,13 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "MACE" && !maceUnlocked()) {
     return;
   }
-  if (tool === "BOMB" && !bombUnlocked()) {
+  if (tool === "FIREBALL" && !fireballUnlocked()) {
+    return;
+  }
+  if (tool === "SPEAR" && !spearUnlocked()) {
+    return;
+  }
+  if (tool === "STAFF" && !staffUnlocked()) {
     return;
   }
   activeTool = tool;
@@ -116,9 +135,25 @@ export function setMaceUnlocked(unlocked: boolean): void {
   syncHotbarChrome();
 }
 
-export function setBombUnlocked(unlocked: boolean): void {
-  bombOwned = unlocked;
-  if (activeTool === "BOMB" && !bombOwned) {
+export function setFireballUnlocked(unlocked: boolean): void {
+  fireballOwned = unlocked;
+  if (activeTool === "FIREBALL" && !fireballOwned) {
+    activeTool = "AXE";
+  }
+  syncHotbarChrome();
+}
+
+export function setSpearUnlocked(unlocked: boolean): void {
+  spearOwned = unlocked;
+  if (activeTool === "SPEAR" && !spearOwned) {
+    activeTool = "AXE";
+  }
+  syncHotbarChrome();
+}
+
+export function setStaffUnlocked(unlocked: boolean): void {
+  staffOwned = unlocked;
+  if (activeTool === "STAFF" && !staffOwned) {
     activeTool = "AXE";
   }
   syncHotbarChrome();
@@ -131,13 +166,23 @@ export function onBuildingSelected(listener: SelectionListener): () => void {
   };
 }
 
-export function startBuildHotbar(): () => void {
+export function startBuildHotbar(room: Room): () => void {
   const hotbar = document.getElementById("hotbar");
   if (!hotbar) {
     return () => {};
   }
+  hotbarRoom = room;
   setSelectedBuilding(selectedType);
   syncHotbarChrome();
+
+  const callbacks = getStateCallbacks(room);
+  const buildings = callbacks(room.state).buildings;
+  buildings?.onAdd(() => {
+    syncHotbarChrome();
+  });
+  buildings?.onRemove(() => {
+    syncHotbarChrome();
+  });
 
   const onClick = (event: Event): void => {
     const target = event.target;
@@ -161,8 +206,16 @@ export function startBuildHotbar(): () => void {
       setActiveTool("MACE");
       return;
     }
-    if (tool === "bomb") {
-      setActiveTool("BOMB");
+    if (tool === "fireball") {
+      setActiveTool("FIREBALL");
+      return;
+    }
+    if (tool === "spear") {
+      setActiveTool("SPEAR");
+      return;
+    }
+    if (tool === "staff") {
+      setActiveTool("STAFF");
       return;
     }
     const build = target.dataset.build;
@@ -182,7 +235,22 @@ export function startBuildHotbar(): () => void {
   hotbar.addEventListener("click", onClick);
   return () => {
     hotbar.removeEventListener("click", onClick);
+    hotbarRoom = undefined;
   };
+}
+
+function ownedBuildingCount(type: string): number {
+  const room = hotbarRoom;
+  if (!room) {
+    return 0;
+  }
+  let count = 0;
+  room.state.buildings?.forEach((building: { type?: string; ownerId?: string }) => {
+    if (building.ownerId === room.sessionId && building.type === type) {
+      count += 1;
+    }
+  });
+  return count;
 }
 
 function syncHotbarChrome(): void {
@@ -199,7 +267,9 @@ function syncHotbarChrome(): void {
   const sword = swordUnlocked();
   const bow = bowUnlocked();
   const mace = maceUnlocked();
-  const bomb = bombUnlocked();
+  const fireball = fireballUnlocked();
+  const spear = spearUnlocked();
+  const staff = staffUnlocked();
   const toolButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-tool]");
   for (const button of toolButtons) {
     const tool = button.dataset.tool;
@@ -218,17 +288,29 @@ function syncHotbarChrome(): void {
       button.classList.toggle("locked", !mace);
       button.disabled = !mace;
     }
-    if (tool === "bomb") {
-      button.textContent = bomb ? "5: Bomb" : "5: Locked";
-      button.classList.toggle("locked", !bomb);
-      button.disabled = !bomb;
+    if (tool === "fireball") {
+      button.textContent = fireball ? "5: Fireball" : "5: Locked";
+      button.classList.toggle("locked", !fireball);
+      button.disabled = !fireball;
+    }
+    if (tool === "spear") {
+      button.textContent = spear ? "6: Spear" : "6: Locked";
+      button.classList.toggle("locked", !spear);
+      button.disabled = !spear;
+    }
+    if (tool === "staff") {
+      button.textContent = staff ? "7: Staff" : "7: Locked";
+      button.classList.toggle("locked", !staff);
+      button.disabled = !staff;
     }
     const selected =
       (tool === "axe" && activeTool === "AXE") ||
       (tool === "bow" && activeTool === "BOW") ||
       (tool === "sword" && activeTool === "SWORD") ||
       (tool === "mace" && activeTool === "MACE") ||
-      (tool === "bomb" && activeTool === "BOMB");
+      (tool === "fireball" && activeTool === "FIREBALL") ||
+      (tool === "spear" && activeTool === "SPEAR") ||
+      (tool === "staff" && activeTool === "STAFF");
     button.classList.toggle("selected", selected);
   }
 
@@ -238,5 +320,27 @@ function syncHotbarChrome(): void {
     const locked = type !== BuildingType.STASH && !stashOwned;
     button.classList.toggle("locked", locked);
     button.disabled = locked;
+    if (type && isBuildingType(type)) {
+      const label = BUILD_LABELS[type] ?? type;
+      const slot = BUILD_SLOTS[type] ?? "";
+      button.textContent = `${slot} ${label} ${ownedBuildingCount(type)}/${buildingLimit(type)}`;
+    }
+    button.classList.toggle("selected", type === selectedType);
   }
 }
+
+const BUILD_LABELS: Record<string, string> = {
+  stash: "Stash",
+  wall: "Wall",
+  arrowTower: "Arrow Tower",
+  mageTower: "Mage Tower",
+  cannonTower: "Cannon Tower",
+};
+
+const BUILD_SLOTS: Record<string, string> = {
+  stash: "1",
+  wall: "2",
+  arrowTower: "3",
+  mageTower: "4",
+  cannonTower: "5",
+};

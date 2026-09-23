@@ -1,4 +1,11 @@
-import { GAME_CONFIG, ResourceType, WeaponType, type CollectVfxEvent, type SwordSwingEvent } from "@zombs/shared";
+import {
+  GAME_CONFIG,
+  ResourceType,
+  WeaponType,
+  weaponConeRad,
+  type CollectVfxEvent,
+  type SwordSwingEvent,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { hitZombiesInCone } from "./combat.js";
@@ -40,7 +47,7 @@ export function applyHarvest(
       collectVfx.push({ x: node.x, y: node.y });
     }
 
-    hitZombiesInCone(state, player, axe.range, axe.cone, axe.damage, hash);
+    hitZombiesInCone(state, player, axe.range, weaponConeRad(axe.cone), axe.damage, hash);
     cooldowns.set(sessionId, COOLDOWN_SEC);
     swings.push({
       x: player.x,

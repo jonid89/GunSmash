@@ -11,7 +11,7 @@ export {
   nextBuildingLevel,
   towerCombatStats,
 } from "./catalogs/buildings.js";
-export { WeaponType, isWeaponType, weaponDef, weaponVisualId } from "./catalogs/weapons.js";
+export { WeaponType, isWeaponType, weaponConeRad, weaponDef, weaponVisualId } from "./catalogs/weapons.js";
 export { isShopItemId, type ShopItemId } from "./catalogs/shop.js";
 export {
   ZombieType,

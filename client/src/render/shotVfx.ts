@@ -2,6 +2,7 @@ import {
   BuildingType,
   GAME_CONFIG,
   MESSAGE,
+  weaponConeRad,
   type CollectVfxEvent,
   type ShotEvent,
   type SwordSwingEvent,
@@ -18,6 +19,7 @@ const SWING_MS = 180;
 const ARROW_MS = 140;
 const AOE_MS = 220;
 const COLLECT_MS = 220;
+const LIGHTNING_MS = 180;
 
 export function listenForShots(room: Room, fx: Container): () => void {
   const unbindPlayer = room.onMessage(MESSAGE.SHOT, (payload: ShotEvent) => {
@@ -88,21 +90,27 @@ export function listenForShots(room: Room, fx: Container): () => void {
 }
 
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
+  if (shot.weapon === "staff") {
+    spawnLightning(fx, shot);
+    return;
+  }
   spawnArrow(fx, shot, () => {
-    if (shot.weapon === "bomb") {
-      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.bomb.aoeRadius);
+    if (shot.weapon === "fireball") {
+      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
     }
   });
 }
 
 function spawnArrow(fx: Container, shot: ShotEvent, onArrive?: () => void): void {
   const visual = lookupWeaponVisual(
-    shot.weapon === "bomb" ? GAME_CONFIG.WEAPONS.bomb.visualId : GAME_CONFIG.WEAPONS.bow.visualId,
+    shot.weapon === "fireball"
+      ? GAME_CONFIG.WEAPONS.fireball.visualId
+      : GAME_CONFIG.WEAPONS.bow.visualId,
   );
   const sprite = new Sprite(atlasTexture(visual.frame));
   sprite.anchor.set(0.5);
-  sprite.width = shot.weapon === "bomb" ? 22 : 18;
-  sprite.height = shot.weapon === "bomb" ? 22 : 18;
+  sprite.width = shot.weapon === "fireball" ? 22 : 18;
+  sprite.height = shot.weapon === "fireball" ? 22 : 18;
   sprite.rotation = shot.aim;
   sprite.position.set(shot.x, shot.y);
   fx.addChild(sprite);
@@ -207,11 +215,16 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
 }
 
 function spawnMeleeSwing(fx: Container, swing: SwordSwingEvent): void {
+  if (swing.weapon === "spear") {
+    spawnSpearThrust(fx, swing);
+    return;
+  }
   const weapon = GAME_CONFIG.WEAPONS[swing.weapon ?? "sword"];
   const visual = lookupWeaponVisual(weapon.visualId);
   const sprite = new Sprite(atlasTexture(visual.frame));
-  const start = swing.aim - weapon.cone;
-  const end = swing.aim + weapon.cone;
+  const half = weaponConeRad(weapon.cone);
+  const start = swing.aim - half;
+  const end = swing.aim + half;
   sprite.anchor.set(0.15, 0.5);
   sprite.width = visual.size;
   sprite.height = visual.size;
@@ -233,6 +246,128 @@ function spawnMeleeSwing(fx: Container, swing: SwordSwingEvent): void {
     sprite.destroy();
   };
   tick();
+}
+
+function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
+  const weapon = GAME_CONFIG.WEAPONS.spear;
+  const visual = lookupWeaponVisual(weapon.visualId);
+  const sprite = new Sprite(atlasTexture(visual.frame));
+  sprite.anchor.set(0.15, 0.5);
+  sprite.width = visual.size;
+  sprite.height = visual.size * 0.45;
+  sprite.position.set(swing.x, swing.y);
+  sprite.rotation = swing.aim;
+  fx.addChild(sprite);
+
+  const bolt = new Graphics();
+  fx.addChild(bolt);
+  const nx = Math.cos(swing.aim);
+  const ny = Math.sin(swing.aim);
+  const px = -ny;
+  const py = nx;
+  const half = Math.tan(weaponConeRad(weapon.cone)) * weapon.range;
+  const started = performance.now();
+  const tick = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / SWING_MS);
+    const reach = weapon.range * (0.35 + 0.65 * t);
+    sprite.position.set(swing.x + nx * reach * 0.25, swing.y + ny * reach * 0.25);
+    sprite.alpha = 1 - t;
+    bolt.clear();
+    bolt
+      .moveTo(swing.x + px * half * 0.15, swing.y + py * half * 0.15)
+      .lineTo(swing.x + nx * reach, swing.y + ny * reach)
+      .lineTo(swing.x - px * half * 0.15, swing.y - py * half * 0.15)
+      .stroke({ width: 2, color: 0xe2e8f0, alpha: 0.85 * (1 - t) });
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    sprite.destroy();
+    bolt.destroy();
+  };
+  tick();
+}
+
+function spawnLightning(fx: Container, shot: ShotEvent): void {
+  const points = [{ x: shot.x, y: shot.y }, { x: shot.endX, y: shot.endY }];
+  if (Array.isArray(shot.chain)) {
+    for (const hop of shot.chain) {
+      if (typeof hop?.x === "number" && typeof hop?.y === "number") {
+        points.push({ x: hop.x, y: hop.y });
+      }
+    }
+  }
+  const jagged = jaggedPath(points);
+  const bolt = new Graphics();
+  fx.addChild(bolt);
+  const started = performance.now();
+  const tick = (): void => {
+    if (bolt.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / LIGHTNING_MS);
+    bolt.clear();
+    const origin = jagged[0];
+    if (origin) {
+      bolt.moveTo(origin.x, origin.y);
+      for (let i = 1; i < jagged.length; i += 1) {
+        const point = jagged[i];
+        if (!point) {
+          continue;
+        }
+        bolt.lineTo(point.x, point.y);
+      }
+      bolt.stroke({ width: 3, color: 0xbfdbfe, alpha: 0.95 * (1 - t) });
+      bolt.moveTo(origin.x, origin.y);
+      for (let i = 1; i < jagged.length; i += 1) {
+        const point = jagged[i];
+        if (!point) {
+          continue;
+        }
+        bolt.lineTo(point.x, point.y);
+      }
+      bolt.stroke({ width: 1.4, color: 0xffffff, alpha: 0.8 * (1 - t) });
+    }
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    bolt.destroy();
+  };
+  tick();
+}
+
+function jaggedPath(points: { x: number; y: number }[]): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (!a || !b) {
+      continue;
+    }
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const steps = 5;
+    for (let s = 0; s < steps; s += 1) {
+      const t = s / steps;
+      const wander = s === 0 ? 0 : (Math.random() - 0.5) * 18;
+      out.push({
+        x: a.x + dx * t + nx * wander,
+        y: a.y + dy * t + ny * wander,
+      });
+    }
+  }
+  const last = points[points.length - 1];
+  if (last) {
+    out.push(last);
+  }
+  return out;
 }
 
 function spawnCollectBurst(fx: Container, event: CollectVfxEvent): void {

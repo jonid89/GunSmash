@@ -61,7 +61,9 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   axe00: { size: 32, frame: "wall00.png" },
   bow00: { size: 32, frame: "tower00.png" },
   mace00: { size: 32, frame: "stash.png" },
-  bomb00: { size: 32, frame: "tower01.png" },
+  fireball00: { size: 32, frame: "tower01.png" },
+  spear00: { size: 40, frame: "wall01.png" },
+  staff00: { size: 32, frame: "tower00.png" },
 };
 
 export async function loadAtlas(): Promise<void> {

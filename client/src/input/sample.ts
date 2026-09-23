@@ -122,9 +122,19 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit5") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("BOMB");
+        setActiveTool("FIREBALL");
       } else {
         setSelectedBuilding(BuildingType.CANNON_TOWER);
+      }
+    }
+    if (event.code === "Digit6") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("SPEAR");
+      }
+    }
+    if (event.code === "Digit7") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("STAFF");
       }
     }
     if (event.code === "KeyB") {
@@ -209,9 +219,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting: usingTool && (tool === "BOW" || tool === "BOMB"),
+      isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
       isHarvesting: usingTool && tool === "AXE",
-      isMelee: usingTool && (tool === "SWORD" || tool === "MACE"),
+      isMelee: usingTool && (tool === "SWORD" || tool === "MACE" || tool === "SPEAR"),
       weapon: tool.toLowerCase() as PlayerInput["weapon"],
       bits: 0,
     };

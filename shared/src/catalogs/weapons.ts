@@ -5,7 +5,9 @@ export const WeaponType = {
   BOW: "bow",
   SWORD: "sword",
   MACE: "mace",
-  BOMB: "bomb",
+  FIREBALL: "fireball",
+  SPEAR: "spear",
+  STAFF: "staff",
 } as const;
 
 export type WeaponType = (typeof WeaponType)[keyof typeof WeaponType];
@@ -20,4 +22,8 @@ export function weaponDef(type: WeaponType) {
 
 export function weaponVisualId(type: WeaponType): string {
   return GAME_CONFIG.WEAPONS[type].visualId;
+}
+
+export function weaponConeRad(degrees: number): number {
+  return (degrees * Math.PI) / 180;
 }

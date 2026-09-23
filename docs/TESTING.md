@@ -249,3 +249,10 @@
 - [ ] Day/Night progress bar correctly drains above the minimap.
 - [ ] Build mode shows a transparent ghost sprite at the cursor with a range circle.
 
+## 37. Weapon Arsenal & UI Limits
+- [ ] Hotbar defaults to Axe on spawn.
+- [ ] Fireball renamed correctly.
+- [ ] Library and shop display accurate owned/limit counts (e.g., 2/4).
+- [ ] Spear weapon functions with narrow thrust VFX.
+- [ ] Staff weapon hits and bounces to nearby zombies with lightning VFX.
+

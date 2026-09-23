@@ -42,12 +42,30 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
     return;
   }
 
-  if (item === "bomb") {
-    if (player.bombUnlocked) {
+  if (item === "fireball") {
+    if (player.fireballUnlocked) {
       return;
     }
     player.gold -= listing.gold;
-    player.bombUnlocked = true;
+    player.fireballUnlocked = true;
+    return;
+  }
+
+  if (item === "spear") {
+    if (player.spearUnlocked) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.spearUnlocked = true;
+    return;
+  }
+
+  if (item === "staff") {
+    if (player.staffUnlocked) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.staffUnlocked = true;
     return;
   }
 

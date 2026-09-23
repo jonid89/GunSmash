@@ -15,7 +15,7 @@ export function startSessionUi(
   startLibrary(room);
   startShop(room);
   startInputDispatch(room, world);
-  startBuildHotbar();
+  startBuildHotbar(room);
   startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {
     const local = room.state.players.get(room.sessionId) as

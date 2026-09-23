@@ -28,7 +28,9 @@ export function startShop(room: Room): () => void {
           swordUnlocked?: boolean;
           bowUnlocked?: boolean;
           maceUnlocked?: boolean;
-          bombUnlocked?: boolean;
+          fireballUnlocked?: boolean;
+          spearUnlocked?: boolean;
+          staffUnlocked?: boolean;
           armorUnlocked?: boolean;
         }
       | undefined;
@@ -36,9 +38,11 @@ export function startShop(room: Room): () => void {
     const swordUnlocked = Boolean(player?.swordUnlocked);
     const bowUnlocked = Boolean(player?.bowUnlocked);
     const maceUnlocked = Boolean(player?.maceUnlocked);
-    const bombUnlocked = Boolean(player?.bombUnlocked);
+    const fireballUnlocked = Boolean(player?.fireballUnlocked);
+    const spearUnlocked = Boolean(player?.spearUnlocked);
+    const staffUnlocked = Boolean(player?.staffUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
-    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${bombUnlocked}|${armorUnlocked}`;
+    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}`;
     if (key === lastShopKey) {
       return;
     }
@@ -66,7 +70,7 @@ export function startShop(room: Room): () => void {
         `Damage ${sword.damage}`,
         `Range ${sword.range}`,
         `Cooldown ${sword.cooldown} ms`,
-        `Cone ${(sword.cone * (2 * 180 / Math.PI)).toFixed(0)}°`,
+        `Cone ${sword.cone}°`,
         `Cost ${GAME_CONFIG.SHOP.sword.gold} gold`,
       ],
       owned: swordUnlocked,
@@ -88,20 +92,51 @@ export function startShop(room: Room): () => void {
       gold,
       cost: GAME_CONFIG.SHOP.mace.gold,
     });
-    const bomb = GAME_CONFIG.WEAPONS.bomb;
+    const fireball = GAME_CONFIG.WEAPONS.fireball;
     addItem(content, {
-      id: "bomb",
-      name: "Bomb",
+      id: "fireball",
+      name: "Fireball",
       lines: [
-        `Damage ${bomb.damage}`,
-        `Range ${bomb.range}`,
-        `Cooldown ${bomb.cooldown} ms`,
-        `AoE ${bomb.aoeRadius}`,
-        `Cost ${GAME_CONFIG.SHOP.bomb.gold} gold`,
+        `Damage ${fireball.damage}`,
+        `Range ${fireball.range}`,
+        `Cooldown ${fireball.cooldown} ms`,
+        `AoE ${fireball.aoeRadius}`,
+        `Cost ${GAME_CONFIG.SHOP.fireball.gold} gold`,
       ],
-      owned: bombUnlocked,
+      owned: fireballUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.bomb.gold,
+      cost: GAME_CONFIG.SHOP.fireball.gold,
+    });
+    const spear = GAME_CONFIG.WEAPONS.spear;
+    addItem(content, {
+      id: "spear",
+      name: "Spear",
+      lines: [
+        `Damage ${spear.damage}`,
+        `Range ${spear.range}`,
+        `Cooldown ${spear.cooldown} ms`,
+        `Cone ${spear.cone}°`,
+        `Cost ${GAME_CONFIG.SHOP.spear.gold} gold`,
+      ],
+      owned: spearUnlocked,
+      gold,
+      cost: GAME_CONFIG.SHOP.spear.gold,
+    });
+    const staff = GAME_CONFIG.WEAPONS.staff;
+    addItem(content, {
+      id: "staff",
+      name: "Staff",
+      lines: [
+        `Damage ${staff.damage}`,
+        `Range ${staff.range}`,
+        `Cooldown ${staff.cooldown} ms`,
+        `Chain ${staff.chainCount}`,
+        `Chain range ${staff.chainRange}`,
+        `Cost ${GAME_CONFIG.SHOP.staff.gold} gold`,
+      ],
+      owned: staffUnlocked,
+      gold,
+      cost: GAME_CONFIG.SHOP.staff.gold,
     });
     addItem(content, {
       id: "armor",
@@ -180,7 +215,7 @@ export function startShop(room: Room): () => void {
 function addItem(
   content: HTMLElement,
   item: {
-    id: "bow" | "sword" | "mace" | "bomb" | "armor";
+    id: "bow" | "sword" | "mace" | "fireball" | "spear" | "staff" | "armor";
     name: string;
     lines: string[];
     owned: boolean;

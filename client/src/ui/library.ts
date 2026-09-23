@@ -19,7 +19,7 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 52;
-const WEAPON_ORDER = ["axe", "bow", "sword", "mace", "bomb"] as const;
+const WEAPON_ORDER = ["axe", "bow", "sword", "mace", "fireball", "spear", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
@@ -30,14 +30,18 @@ type PlayerUnlocks = {
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
   maceUnlocked?: boolean;
-  bombUnlocked?: boolean;
+  fireballUnlocked?: boolean;
+  spearUnlocked?: boolean;
+  staffUnlocked?: boolean;
 };
 
 let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
 let getBowUnlocked = (): boolean => false;
 let getMaceUnlocked = (): boolean => false;
-let getBombUnlocked = (): boolean => false;
+let getFireballUnlocked = (): boolean => false;
+let getSpearUnlocked = (): boolean => false;
+let getStaffUnlocked = (): boolean => false;
 let libraryRoom: Room | undefined;
 
 export function startLibrary(room: Room): () => void {
@@ -70,9 +74,17 @@ export function startLibrary(room: Room): () => void {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.maceUnlocked);
   };
-  getBombUnlocked = () => {
+  getFireballUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
-    return Boolean(player?.bombUnlocked);
+    return Boolean(player?.fireballUnlocked);
+  };
+  getSpearUnlocked = () => {
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
+    return Boolean(player?.spearUnlocked);
+  };
+  getStaffUnlocked = () => {
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
+    return Boolean(player?.staffUnlocked);
   };
 
   const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
@@ -95,7 +107,18 @@ export function startLibrary(room: Room): () => void {
 
   const callbacks = getStateCallbacks(room);
   const buildings = callbacks(room.state).buildings;
-  buildings?.onAdd(watchBuilding);
+  const refreshBuildings = (): void => {
+    if (panel.classList.contains("open") && tab === "buildings") {
+      renderTab(content, tab);
+    }
+  };
+  buildings?.onAdd((building: { type?: string; ownerId?: string; level?: number }) => {
+    watchBuilding(building);
+    refreshBuildings();
+  });
+  buildings?.onRemove(() => {
+    refreshBuildings();
+  });
   room.state.buildings?.forEach(watchBuilding);
 
   const setOpen = (next: boolean): void => {
@@ -214,7 +237,9 @@ function addBuildingGroup(
   meta.className = "library-meta";
   const title = document.createElement("div");
   title.className = "library-name";
-  title.textContent = titleCase(type);
+  title.textContent = isBuildingType(type)
+    ? `${titleCase(type)} (${ownedCount(type)}/${buildingLimit(type)})`
+    : titleCase(type);
   const hint = document.createElement("div");
   hint.className = "library-stats";
   hint.textContent = `${entries.length} level${entries.length === 1 ? "" : "s"}`;
@@ -282,7 +307,13 @@ function renderWeapons(content: HTMLElement): void {
     if (id === "mace" && !getMaceUnlocked()) {
       continue;
     }
-    if (id === "bomb" && !getBombUnlocked()) {
+    if (id === "fireball" && !getFireballUnlocked()) {
+      continue;
+    }
+    if (id === "spear" && !getSpearUnlocked()) {
+      continue;
+    }
+    if (id === "staff" && !getStaffUnlocked()) {
       continue;
     }
     shown += 1;
@@ -300,13 +331,19 @@ function renderWeapons(content: HTMLElement): void {
       lines.push(`Cooldown ${stats.cooldown} ms`);
     }
     if ("cone" in stats) {
-      lines.push(`Cone ${(stats.cone * (180 / Math.PI)).toFixed(0)}°`);
+      lines.push(`Cone ${stats.cone}°`);
     }
     if ("knockback" in stats) {
       lines.push(`Knockback ${stats.knockback}`);
     }
     if ("aoeRadius" in stats) {
       lines.push(`AoE ${stats.aoeRadius}`);
+    }
+    if ("chainCount" in stats) {
+      lines.push(`Chain ${stats.chainCount}`);
+    }
+    if ("chainRange" in stats) {
+      lines.push(`Chain range ${stats.chainRange}`);
     }
     addCard(content, titleCase(id), lines, {
       kind: "weapon",

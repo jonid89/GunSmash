@@ -48,7 +48,9 @@ function formatDeathStats(player: PlayerLike | undefined): string {
   const sword = Boolean(player?.swordUnlocked);
   const bow = Boolean(player?.bowUnlocked);
   const mace = Boolean(player?.maceUnlocked);
-  const bomb = Boolean(player?.bombUnlocked);
+  const fireball = Boolean(player?.fireballUnlocked);
+  const spear = Boolean(player?.spearUnlocked);
+  const staff = Boolean(player?.staffUnlocked);
   const armor = Boolean(player?.armorUnlocked);
-  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Bow: ${bow}, Sword: ${sword}, Mace: ${mace}, Bomb: ${bomb}, Armor: ${armor}`;
+  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Bow: ${bow}, Sword: ${sword}, Mace: ${mace}, Fireball: ${fireball}, Spear: ${spear}, Staff: ${staff}, Armor: ${armor}`;
 }

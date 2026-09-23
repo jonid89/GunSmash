@@ -162,7 +162,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.swordUnlocked = false;
     player.bowUnlocked = false;
     player.maceUnlocked = false;
-    player.bombUnlocked = false;
+    player.fireballUnlocked = false;
+    player.spearUnlocked = false;
+    player.staffUnlocked = false;
     player.armorUnlocked = false;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);

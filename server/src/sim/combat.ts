@@ -2,6 +2,7 @@ import {
   GAME_CONFIG,
   WeaponType,
   clampToMap,
+  weaponConeRad,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -11,12 +12,14 @@ import type { StoredInput } from "../types/inputBuffer.js";
 import { separateFromBuildings } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
 
-const { bow, bomb, sword, mace } = GAME_CONFIG.WEAPONS;
+const { bow, fireball, sword, mace, spear, staff } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const BOW_COOLDOWN_SEC = bow.cooldown / 1000;
-const BOMB_COOLDOWN_SEC = bomb.cooldown / 1000;
+const FIREBALL_COOLDOWN_SEC = fireball.cooldown / 1000;
+const STAFF_COOLDOWN_SEC = staff.cooldown / 1000;
 const SWORD_COOLDOWN_SEC = sword.cooldown / 1000;
 const MACE_COOLDOWN_SEC = mace.cooldown / 1000;
+const SPEAR_COOLDOWN_SEC = spear.cooldown / 1000;
 
 export function resolveHitscan(
   state: GameState,
@@ -36,33 +39,82 @@ export function resolveHitscan(
       continue;
     }
 
-    if (input.weapon === WeaponType.BOMB) {
-      if (!player.bombUnlocked) {
+    if (input.weapon === WeaponType.FIREBALL) {
+      if (!player.fireballUnlocked) {
         continue;
       }
-      const hit = firstZombieInAim(state, player.x, player.y, player.aim, bomb.range, bomb.cone);
-      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bomb.range;
-      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bomb.range;
+      const hit = firstZombieInAim(
+        state,
+        player.x,
+        player.y,
+        player.aim,
+        fireball.range,
+        weaponConeRad(fireball.cone),
+      );
+      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * fireball.range;
+      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * fireball.range;
       if (hit) {
-        damageZombie(state, player, hit.id, bomb.damage, hash);
+        damageZombie(state, player, hit.id, fireball.damage, hash);
       }
-      applyAoe(state, player, hash, hit?.id, endX, endY, bomb.aoeRadius, bomb.damage);
-      cooldowns.set(sessionId, BOMB_COOLDOWN_SEC);
+      applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius, fireball.damage);
+      cooldowns.set(sessionId, FIREBALL_COOLDOWN_SEC);
       shots.push({
         x: player.x,
         y: player.y,
         aim: player.aim,
         endX,
         endY,
-        weapon: WeaponType.BOMB,
+        weapon: WeaponType.FIREBALL,
       });
+      continue;
+    }
+
+    if (input.weapon === WeaponType.STAFF) {
+      if (!player.staffUnlocked) {
+        continue;
+      }
+      const hit = firstZombieInAim(
+        state,
+        player.x,
+        player.y,
+        player.aim,
+        staff.range,
+        weaponConeRad(staff.cone),
+      );
+      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * staff.range;
+      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * staff.range;
+      const chain: { x: number; y: number }[] = [];
+      if (hit) {
+        damageZombie(state, player, hit.id, staff.damage, hash);
+        chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount, staff.chainRange, staff.damage));
+      }
+      cooldowns.set(sessionId, STAFF_COOLDOWN_SEC);
+      const shot: ShotEvent = {
+        x: player.x,
+        y: player.y,
+        aim: player.aim,
+        endX,
+        endY,
+        weapon: WeaponType.STAFF,
+      };
+      if (chain.length > 0) {
+        shot.chain = chain;
+      }
+      shots.push(shot);
       continue;
     }
 
     if (!player.bowUnlocked) {
       continue;
     }
-    const hit = firstZombieInAim(state, player.x, player.y, player.aim, bow.range, bow.cone);
+    const hit = firstZombieInAim(
+      state,
+      player.x,
+      player.y,
+      player.aim,
+      bow.range,
+      weaponConeRad(bow.cone),
+    );
     if (hit) {
       damageZombie(state, player, hit.id, bow.damage, hash);
     }
@@ -104,7 +156,14 @@ export function resolveMelee(
       if (!player.maceUnlocked) {
         continue;
       }
-      const hits = hitZombiesInCone(state, player, mace.range, mace.cone, mace.damage, hash);
+      const hits = hitZombiesInCone(
+        state,
+        player,
+        mace.range,
+        weaponConeRad(mace.cone),
+        mace.damage,
+        hash,
+      );
       for (const id of hits) {
         knockbackZombie(state, hash, player.x, player.y, id, mace.knockback);
       }
@@ -118,10 +177,25 @@ export function resolveMelee(
       continue;
     }
 
+    if (input.weapon === WeaponType.SPEAR) {
+      if (!player.spearUnlocked) {
+        continue;
+      }
+      hitZombiesInCone(state, player, spear.range, weaponConeRad(spear.cone), spear.damage, hash);
+      cooldowns.set(sessionId, SPEAR_COOLDOWN_SEC);
+      swings.push({
+        x: player.x,
+        y: player.y,
+        aim: player.aim,
+        weapon: WeaponType.SPEAR,
+      });
+      continue;
+    }
+
     if (!player.swordUnlocked) {
       continue;
     }
-    hitZombiesInCone(state, player, sword.range, sword.cone, sword.damage, hash);
+    hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash);
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
     swings.push({
       x: player.x,
@@ -164,6 +238,63 @@ export function hitZombiesInCone(
     }
   }
   return living;
+}
+
+function chainLightning(
+  state: GameState,
+  player: Player,
+  hash: SpatialHash,
+  originId: string,
+  originX: number,
+  originY: number,
+  hops: number,
+  range: number,
+  damage: number,
+): { x: number; y: number }[] {
+  const visited = new Set<string>([originId]);
+  const chain: { x: number; y: number }[] = [];
+  let x = originX;
+  let y = originY;
+  for (let hop = 0; hop < hops; hop += 1) {
+    const next = nearestZombieInRange(state, hash, x, y, range, visited);
+    if (!next) {
+      break;
+    }
+    visited.add(next.id);
+    chain.push({ x: next.x, y: next.y });
+    damageZombie(state, player, next.id, damage, hash);
+    x = next.x;
+    y = next.y;
+  }
+  return chain;
+}
+
+function nearestZombieInRange(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  range: number,
+  visited: Set<string>,
+): { id: string; x: number; y: number } | undefined {
+  let closest: { id: string; x: number; y: number; dist: number } | undefined;
+  for (const id of hash.nearbyZombieIds(x, y, range)) {
+    if (visited.has(id)) {
+      continue;
+    }
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    const dist = Math.hypot(zombie.x - x, zombie.y - y);
+    if (dist <= 0 || dist > range) {
+      continue;
+    }
+    if (!closest || dist < closest.dist) {
+      closest = { id, x: zombie.x, y: zombie.y, dist };
+    }
+  }
+  return closest;
 }
 
 function applyAoe(

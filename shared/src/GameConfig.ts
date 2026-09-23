@@ -30,12 +30,15 @@ export const GAME_CONFIG = {
     REGEN_DELAY_MS: 5000,
   },
 
+  // `cone` is degrees (half-angle). Combat converts with weaponConeRad.
   WEAPONS: {
-    axe: { damage: 8, range: 60, cooldown: 500, cone: 0.4, amount: 5, visualId: "axe00" },
-    bow: { damage: 25, range: 600, cooldown: 800, cone: 0.28, visualId: "bow00" },
-    sword: { damage: 20, range: 80, cooldown: 400, cone: Math.PI / 4, visualId: "sword00" },
-    mace: { damage: 24, range: 70, cooldown: 750, cone: 0.70, knockback: 90, visualId: "mace00" },
-    bomb: { damage: 22, range: 420, cooldown: 1400, cone: 0.22, aoeRadius: 80, visualId: "bomb00" },
+    axe: { damage: 8, range: 60, cooldown: 500, cone: 69, amount: 5, visualId: "axe00" },
+    bow: { damage: 25, range: 600, cooldown: 800, cone: 3, visualId: "bow00" },
+    sword: { damage: 20, range: 80, cooldown: 400, cone: 86, visualId: "sword00" },
+    mace: { damage: 24, range: 70, cooldown: 750, cone: 132, knockback: 120, visualId: "mace00" },
+    fireball: { damage: 22, range: 420, cooldown: 1400, cone: 3, aoeRadius: 80, visualId: "fireball00" },
+    spear: { damage: 16, range: 140, cooldown: 450, cone: 15, visualId: "spear00" },
+    staff: { damage: 14, range: 420, cooldown: 900, cone: 8, chainCount: 3, chainRange: 130, visualId: "staff00" },
   },
 
   BUILDINGS: {
@@ -113,7 +116,9 @@ export const GAME_CONFIG = {
     bow: { gold: 50 },
     sword: { gold: 100 },
     mace: { gold: 125 },
-    bomb: { gold: 90 },
+    fireball: { gold: 90 },
+    spear: { gold: 80 },
+    staff: { gold: 150 },
     armor: { gold: 150, maxHp: 50 },
   },
 } as const;
