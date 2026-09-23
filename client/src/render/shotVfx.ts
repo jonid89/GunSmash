@@ -7,11 +7,13 @@ import {
   type TowerShotEvent,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { Graphics, type Container } from "pixi.js";
+import { Graphics, Sprite, type Container } from "pixi.js";
 import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
+import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 
 const FLASH_MS = 80;
-const SWING_MS = 140;
+const SWING_MS = 180;
+const ARROW_MS = 140;
 const COLLECT_MS = 220;
 
 export function listenForShots(room: Room, fx: Container): () => void {
@@ -19,11 +21,13 @@ export function listenForShots(room: Room, fx: Container): () => void {
     if (
       typeof payload?.x !== "number" ||
       typeof payload?.y !== "number" ||
-      typeof payload?.aim !== "number"
+      typeof payload?.aim !== "number" ||
+      typeof payload?.endX !== "number" ||
+      typeof payload?.endY !== "number"
     ) {
       return;
     }
-    spawnShotFlash(fx, payload);
+    spawnArrow(fx, payload);
     playShoot();
   });
 
@@ -53,7 +57,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
       ) {
         return;
       }
-      spawnSwordSwing(fx, payload);
+      spawnMeleeSwing(fx, payload);
       playSwing();
     },
   );
@@ -77,20 +81,33 @@ export function listenForShots(room: Room, fx: Container): () => void {
   };
 }
 
-function spawnShotFlash(fx: Container, shot: ShotEvent): void {
-  const line = new Graphics();
-  const length = GAME_CONFIG.WEAPONS.GUN.RANGE * 0.55;
-  line
-    .moveTo(shot.x, shot.y)
-    .lineTo(
-      shot.x + Math.cos(shot.aim) * length,
-      shot.y + Math.sin(shot.aim) * length,
-    )
-    .stroke({ width: 3, color: 0xfef08a, alpha: 0.9 });
-  fx.addChild(line);
-  window.setTimeout(() => {
-    line.destroy();
-  }, FLASH_MS);
+function spawnArrow(fx: Container, shot: ShotEvent): void {
+  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
+  const sprite = new Sprite(atlasTexture(visual.frame));
+  sprite.anchor.set(0.5);
+  sprite.width = 18;
+  sprite.height = 18;
+  sprite.rotation = shot.aim;
+  sprite.position.set(shot.x, shot.y);
+  fx.addChild(sprite);
+  const started = performance.now();
+  const tick = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / ARROW_MS);
+    sprite.position.set(
+      shot.x + (shot.endX - shot.x) * t,
+      shot.y + (shot.endY - shot.y) * t,
+    );
+    sprite.alpha = 1 - t * 0.2;
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    sprite.destroy();
+  };
+  tick();
 }
 
 function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
@@ -105,20 +122,33 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
   }, FLASH_MS);
 }
 
-function spawnSwordSwing(fx: Container, swing: SwordSwingEvent): void {
-  const arc = new Graphics();
-  const start = swing.aim - GAME_CONFIG.WEAPONS.SWORD.CONE_HALF;
-  const end = swing.aim + GAME_CONFIG.WEAPONS.SWORD.CONE_HALF;
-  arc
-    .moveTo(swing.x, swing.y)
-    .arc(swing.x, swing.y, GAME_CONFIG.WEAPONS.SWORD.RANGE, start, end)
-    .lineTo(swing.x, swing.y)
-    .fill({ color: 0xf8fafc, alpha: 0.28 })
-    .stroke({ width: 3, color: 0xe2e8f0, alpha: 0.9 });
-  fx.addChild(arc);
-  window.setTimeout(() => {
-    arc.destroy();
-  }, SWING_MS);
+function spawnMeleeSwing(fx: Container, swing: SwordSwingEvent): void {
+  const weapon = GAME_CONFIG.WEAPONS[swing.weapon ?? "sword"];
+  const visual = lookupWeaponVisual(weapon.visualId);
+  const sprite = new Sprite(atlasTexture(visual.frame));
+  const start = swing.aim - weapon.cone;
+  const end = swing.aim + weapon.cone;
+  sprite.anchor.set(0.15, 0.5);
+  sprite.width = visual.size;
+  sprite.height = visual.size;
+  sprite.position.set(swing.x, swing.y);
+  sprite.rotation = start;
+  fx.addChild(sprite);
+  const started = performance.now();
+  const tick = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / SWING_MS);
+    sprite.rotation = start + (end - start) * t;
+    sprite.alpha = 1 - t;
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    sprite.destroy();
+  };
+  tick();
 }
 
 function spawnCollectBurst(fx: Container, event: CollectVfxEvent): void {

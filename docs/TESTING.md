@@ -230,3 +230,10 @@
 - [ ] Players spawn with the default gathering tool equipped.
 - [ ] Heal cheat successfully restores HP to max.
 
+## 34. Weapons & Melee VFX
+- [ ] Weapons are neatly formatted in the config.
+- [ ] Player spawns with Axe; Bow is locked and purchasable in the shop.
+- [ ] Axe functions as both a gathering tool and a low-damage melee weapon.
+- [ ] Axe and Sword trigger a swinging visual effect.
+- [ ] Bow triggers a fast-moving arrow visual effect instead of a ray.
+

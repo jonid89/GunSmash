@@ -2,7 +2,7 @@ import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
-import { atlasTexture, lookupBuildingVisual, lookupZombieVisual } from "../render/visualRegistry";
+import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual, lookupZombieVisual } from "../render/visualRegistry";
 import { syncDockButtons } from "./dock";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
@@ -18,7 +18,7 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 52;
-const WEAPON_ORDER = ["HARVEST", "GUN", "SWORD"] as const;
+const WEAPON_ORDER = ["axe", "bow", "sword"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
@@ -27,6 +27,7 @@ let previewApp: Application | undefined;
 let previewInit: Promise<Application> | undefined;
 let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
+let getBowUnlocked = (): boolean => false;
 let libraryRoom: Room | undefined;
 
 export function startLibrary(room: Room): () => void {
@@ -49,9 +50,15 @@ export function startLibrary(room: Room): () => void {
   getWaveIndex = () => room.state.waveIndex ?? 1;
   getSwordUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as
-      | { swordUnlocked?: boolean }
+      | { swordUnlocked?: boolean; bowUnlocked?: boolean }
       | undefined;
     return Boolean(player?.swordUnlocked);
+  };
+  getBowUnlocked = () => {
+    const player = room.state.players?.get(room.sessionId) as
+      | { swordUnlocked?: boolean; bowUnlocked?: boolean }
+      | undefined;
+    return Boolean(player?.bowUnlocked);
   };
 
   const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
@@ -249,27 +256,33 @@ function renderWeapons(content: HTMLElement): void {
     if (!stats) {
       continue;
     }
-    if (id === "SWORD" && !getSwordUnlocked()) {
+    if (id === "sword" && !getSwordUnlocked()) {
+      continue;
+    }
+    if (id === "bow" && !getBowUnlocked()) {
       continue;
     }
     shown += 1;
     const lines: string[] = [];
-    if ("DAMAGE" in stats) {
-      lines.push(`Damage ${stats.DAMAGE}`);
+    if ("damage" in stats) {
+      lines.push(`Damage ${stats.damage}`);
     }
-    if ("AMOUNT" in stats) {
-      lines.push(`Amount ${stats.AMOUNT}`);
+    if ("amount" in stats) {
+      lines.push(`Harvest ${stats.amount}`);
     }
-    if ("RANGE" in stats) {
-      lines.push(`Range ${stats.RANGE}`);
+    if ("range" in stats) {
+      lines.push(`Range ${stats.range}`);
     }
-    if ("COOLDOWN_MS" in stats) {
-      lines.push(`Cooldown ${stats.COOLDOWN_MS} ms`);
+    if ("cooldown" in stats) {
+      lines.push(`Cooldown ${stats.cooldown} ms`);
     }
-    if ("CONE_HALF" in stats) {
-      lines.push(`Cone ${(stats.CONE_HALF * (180 / Math.PI)).toFixed(0)}°`);
+    if ("cone" in stats) {
+      lines.push(`Cone ${(stats.cone * (180 / Math.PI)).toFixed(0)}°`);
     }
-    addCard(content, titleCase(id), lines);
+    addCard(content, titleCase(id), lines, {
+      kind: "weapon",
+      visualId: stats.visualId,
+    });
   }
   if (shown === 0) {
     addEmpty(content, "Unlock a weapon to see it here.");
@@ -315,7 +328,7 @@ function addCard(
   content: HTMLElement,
   name: string,
   lines: string[],
-  look?: { kind: "building" | "zombie"; visualId: string },
+  look?: { kind: "building" | "zombie" | "weapon"; visualId: string },
 ): void {
   const card = document.createElement("div");
   card.className = "library-card";
@@ -349,7 +362,7 @@ function addCard(
 
 async function paintLook(
   canvas: HTMLCanvasElement,
-  look: { kind: "building" | "zombie"; visualId: string },
+  look: { kind: "building" | "zombie" | "weapon"; visualId: string },
 ): Promise<void> {
   const app = await getPreviewApp();
   clearStage(app);
@@ -361,6 +374,11 @@ async function paintLook(
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = size;
     sprite.height = size;
+  } else if (look.kind === "weapon") {
+    const visual = lookupWeaponVisual(look.visualId);
+    sprite.texture = atlasTexture(visual.frame);
+    sprite.width = visual.size;
+    sprite.height = visual.size;
   } else {
     const visual = lookupZombieVisual(look.visualId);
     const size = Math.min(36, visual.size);

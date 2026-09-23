@@ -13,6 +13,7 @@ export const Player = schema(
     zombiesKilled: t.uint32(),
     maxHp: t.uint16(),
     swordUnlocked: t.boolean(),
+    bowUnlocked: t.boolean(),
     armorUnlocked: t.boolean(),
     isAdmin: t.boolean(),
   },

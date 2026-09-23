@@ -40,7 +40,7 @@ export function stepSimulation(
 ): SimEvents {
   buildings.removals.length = 0;
   applyMovement(state, inputs, fastMove, hash);
-  const collectVfx = applyHarvest(state, inputs, harvestCooldowns);
+  const harvest = applyHarvest(state, inputs, harvestCooldowns, hash);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs, buildings);
   applyBuildingUpgrade(state, inputs, buildings);
@@ -49,7 +49,10 @@ export function stepSimulation(
   spawnZombies(state, spawn, hash);
   const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen, buildings, hash);
   const playerShots = resolveHitscan(state, inputs, weaponCooldowns, hash);
-  const swordSwings = resolveMelee(state, inputs, meleeCooldowns, hash);
+  const swordSwings = [
+    ...harvest.swings,
+    ...resolveMelee(state, inputs, meleeCooldowns, hash),
+  ];
   const towerShots = resolveTowers(state, towerCooldowns, hash);
   applyHealthRegen(state, regen);
   const playerDeaths = collectPlayerDeaths(state, godMode);
@@ -59,7 +62,7 @@ export function stepSimulation(
     playerShots,
     towerShots,
     swordSwings,
-    collectVfx,
+    collectVfx: harvest.collectVfx,
     baseDestroyed,
     playerDeaths,
     buildingRemovals: buildings.removals.slice(),

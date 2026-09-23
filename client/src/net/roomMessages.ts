@@ -46,6 +46,7 @@ function formatDeathStats(player: PlayerLike | undefined): string {
   const kills = player?.zombiesKilled ?? 0;
   const maxHp = player?.maxHp ?? 0;
   const sword = Boolean(player?.swordUnlocked);
+  const bow = Boolean(player?.bowUnlocked);
   const armor = Boolean(player?.armorUnlocked);
-  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Sword: ${sword}, Armor: ${armor}`;
+  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Bow: ${bow}, Sword: ${sword}, Armor: ${armor}`;
 }

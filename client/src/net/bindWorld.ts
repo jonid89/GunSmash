@@ -37,6 +37,7 @@ export function bindWorld(
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;
     let lastSword = Boolean(player.swordUnlocked);
+    let lastBow = Boolean(player.bowUnlocked);
     let lastArmor = Boolean(player.armorUnlocked);
     events.onPlayerJoin(player, sessionId);
     layers.actors.addChild(view.root);
@@ -56,10 +57,14 @@ export function bindWorld(
         if (!lastSword && player.swordUnlocked) {
           events.onShopBuy("sword", sessionId);
         }
+        if (!lastBow && player.bowUnlocked) {
+          events.onShopBuy("bow", sessionId);
+        }
         if (!lastArmor && player.armorUnlocked) {
           events.onShopBuy("armor", sessionId);
         }
         lastSword = Boolean(player.swordUnlocked);
+        lastBow = Boolean(player.bowUnlocked);
         lastArmor = Boolean(player.armorUnlocked);
       }
     });

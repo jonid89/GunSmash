@@ -15,6 +15,15 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
     return;
   }
 
+  if (item === "bow") {
+    if (player.bowUnlocked) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.bowUnlocked = true;
+    return;
+  }
+
   if (item === "sword") {
     if (player.swordUnlocked) {
       return;

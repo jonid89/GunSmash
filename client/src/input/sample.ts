@@ -88,14 +88,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit1") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("COLLECT");
+        setActiveTool("AXE");
       } else {
         setSelectedBuilding(BuildingType.STASH);
       }
     }
     if (event.code === "Digit2") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("SHOOT");
+        setActiveTool("BOW");
       } else {
         setSelectedBuilding(BuildingType.WALL);
       }
@@ -188,8 +188,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting: usingTool && tool === "SHOOT",
-      isHarvesting: usingTool && tool === "COLLECT",
+      isShooting: usingTool && tool === "BOW",
+      isHarvesting: usingTool && tool === "AXE",
       isMelee: usingTool && tool === "SWORD",
       bits: 0,
     };

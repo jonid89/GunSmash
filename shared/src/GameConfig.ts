@@ -31,23 +31,9 @@ export const GAME_CONFIG = {
   },
 
   WEAPONS: {
-    GUN: {
-      DAMAGE: 10,
-      RANGE: 480,
-      COOLDOWN_MS: 200,
-      CONE_HALF: 0.28,
-    },
-    SWORD: {
-      DAMAGE: 20,
-      RANGE: 80,
-      COOLDOWN_MS: 400,
-      CONE_HALF: Math.PI / 4,
-    },
-    HARVEST: {
-      AMOUNT: 5,
-      RANGE: 60,
-      COOLDOWN_MS: 500,
-    },
+    axe: { damage: 8, range: 60, cooldown: 500, cone: 0.4, amount: 5, visualId: "axe00" },
+    bow: { damage: 25, range: 600, cooldown: 800, cone: 0.28, visualId: "bow00" },
+    sword: { damage: 20, range: 80, cooldown: 400, cone: Math.PI / 4, visualId: "sword00" },
   },
 
   BUILDINGS: {
@@ -67,7 +53,7 @@ export const GAME_CONFIG = {
       },
     },
     tower: {
-      limit: 4,
+      limit: 8,
       levels: {
         1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
         2: { wood: 40, stone: 20, maxHp: 200, damage: 15, cooldown: 400, range: 150, visualId: "tower01" },
@@ -81,7 +67,7 @@ export const GAME_CONFIG = {
     ATTACK_RANGE: 40,
     ATTACK_COOLDOWN_MS: 1000,
     types: {
-      0: { id: "normal", speed: 100, maxHp: 30, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombie00" },
+      0: { id: "normal", speed: 100, maxHp: 32, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombie00" },
       1: { id: "fast", speed: 160, maxHp: 15, damage: 5, spawnWeight: 0.3, minWave: 3, visualId: "zombie01" },
       2: { id: "tank", speed: 50, maxHp: 100, damage: 25, spawnWeight: 0.15, minWave: 5, visualId: "zombie02" },
     },
@@ -106,6 +92,7 @@ export const GAME_CONFIG = {
   },
 
   SHOP: {
+    bow: { gold: 50 },
     sword: { gold: 100 },
     armor: { gold: 150, maxHp: 50 },
   },

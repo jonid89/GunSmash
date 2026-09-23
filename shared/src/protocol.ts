@@ -67,6 +67,8 @@ export type ShotEvent = {
   x: number;
   y: number;
   aim: number;
+  endX: number;
+  endY: number;
 };
 
 export type TowerShotEvent = {
@@ -80,6 +82,7 @@ export type SwordSwingEvent = {
   x: number;
   y: number;
   aim: number;
+  weapon: "axe" | "sword";
 };
 
 export type CollectVfxEvent = {

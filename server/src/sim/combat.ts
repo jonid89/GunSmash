@@ -1,13 +1,13 @@
-import { GAME_CONFIG, type ShotEvent, type SwordSwingEvent } from "@zombs/shared";
+import { GAME_CONFIG, WeaponType, type ShotEvent, type SwordSwingEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import type { SpatialHash } from "./spatialHash.js";
 
-const { GUN, SWORD } = GAME_CONFIG.WEAPONS;
+const { axe, bow, sword } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
-const GUN_COOLDOWN_SEC = GUN.COOLDOWN_MS / 1000;
-const SWORD_COOLDOWN_SEC = SWORD.COOLDOWN_MS / 1000;
+const BOW_COOLDOWN_SEC = bow.cooldown / 1000;
+const SWORD_COOLDOWN_SEC = sword.cooldown / 1000;
 
 export function resolveHitscan(
   state: GameState,
@@ -23,17 +23,22 @@ export function resolveHitscan(
     if (!input?.isShooting || input.isMelee || input.isHarvesting) {
       continue;
     }
+    if (!player.bowUnlocked) {
+      continue;
+    }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
       continue;
     }
 
-    const hitId = firstZombieInAim(state, player.x, player.y, player.aim);
-    if (hitId) {
-      damageZombie(state, player, hitId, GUN.DAMAGE, hash);
+    const hit = firstZombieInAim(state, player.x, player.y, player.aim);
+    if (hit) {
+      damageZombie(state, player, hit.id, bow.damage, hash);
     }
+    const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
+    const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
 
-    cooldowns.set(sessionId, GUN_COOLDOWN_SEC);
-    shots.push({ x: player.x, y: player.y, aim: player.aim });
+    cooldowns.set(sessionId, BOW_COOLDOWN_SEC);
+    shots.push({ x: player.x, y: player.y, aim: player.aim, endX, endY });
   }
 
   return shots;
@@ -60,29 +65,44 @@ export function resolveMelee(
       continue;
     }
 
-    const hits: string[] = [];
-    for (const [id, zombie] of state.zombies) {
-      const dx = zombie.x - player.x;
-      const dy = zombie.y - player.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist <= 0 || dist > SWORD.RANGE) {
-        continue;
-      }
-      const angleTo = Math.atan2(dy, dx);
-      if (Math.abs(wrapAngle(angleTo - player.aim)) > SWORD.CONE_HALF) {
-        continue;
-      }
-      hits.push(id);
-    }
-    for (const id of hits) {
-      damageZombie(state, player, id, SWORD.DAMAGE, hash);
-    }
-
+    hitZombiesInCone(state, player, sword.range, sword.cone, sword.damage, hash);
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
-    swings.push({ x: player.x, y: player.y, aim: player.aim });
+    swings.push({
+      x: player.x,
+      y: player.y,
+      aim: player.aim,
+      weapon: WeaponType.SWORD,
+    });
   }
 
   return swings;
+}
+
+export function hitZombiesInCone(
+  state: GameState,
+  player: Player,
+  range: number,
+  coneHalf: number,
+  damage: number,
+  hash: SpatialHash,
+): void {
+  const hits: string[] = [];
+  for (const [id, zombie] of state.zombies) {
+    const dx = zombie.x - player.x;
+    const dy = zombie.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= 0 || dist > range) {
+      continue;
+    }
+    const angleTo = Math.atan2(dy, dx);
+    if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
+      continue;
+    }
+    hits.push(id);
+  }
+  for (const id of hits) {
+    damageZombie(state, player, id, damage, hash);
+  }
 }
 
 function damageZombie(
@@ -110,28 +130,28 @@ function firstZombieInAim(
   originX: number,
   originY: number,
   aim: number,
-): string | undefined {
-  let closestId: string | undefined;
-  let closestDist: number = GUN.RANGE;
+): { id: string; x: number; y: number } | undefined {
+  let closest: { id: string; x: number; y: number } | undefined;
+  let closestDist: number = bow.range;
 
   for (const [id, zombie] of state.zombies) {
     const dx = zombie.x - originX;
     const dy = zombie.y - originY;
     const dist = Math.hypot(dx, dy);
-    if (dist <= 0 || dist > GUN.RANGE) {
+    if (dist <= 0 || dist > bow.range) {
       continue;
     }
     const angleTo = Math.atan2(dy, dx);
-    if (Math.abs(wrapAngle(angleTo - aim)) > GUN.CONE_HALF) {
+    if (Math.abs(wrapAngle(angleTo - aim)) > bow.cone) {
       continue;
     }
     if (dist < closestDist) {
       closestDist = dist;
-      closestId = id;
+      closest = { id, x: zombie.x, y: zombie.y };
     }
   }
 
-  return closestId;
+  return closest;
 }
 
 function tickCooldowns(cooldowns: Map<string, number>): void {

@@ -28,6 +28,11 @@ export type ResourceVisual = {
   frame?: string;
 };
 
+export type WeaponVisual = {
+  size: number;
+  frame: string;
+};
+
 const PLAYER_VISUAL: PlayerVisual = {
   size: GAME_CONFIG.PLAYER.RADIUS * 3,
   frame: "hero.png",
@@ -50,6 +55,13 @@ const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
 
 const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
 const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombie00.png" };
+const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "hero.png" };
+
+const WEAPON_VISUALS: Record<string, WeaponVisual> = {
+  axe00: { size: 32, frame: "wall00.png" },
+  bow00: { size: 32, frame: "tower00.png" },
+  sword00: { size: 32, frame: "stash.png" },
+};
 
 export async function loadAtlas(): Promise<void> {
   const texture = await Assets.load<Texture>(ATLAS_IMAGE_URL);
@@ -78,6 +90,10 @@ export function lookupBuildingVisual(visualId: string): BuildingVisual {
 
 export function lookupZombieVisual(visualId: string): ZombieVisual {
   return ZOMBIE_VISUALS[visualId] ?? FALLBACK_ZOMBIE;
+}
+
+export function lookupWeaponVisual(visualId: string): WeaponVisual {
+  return WEAPON_VISUALS[visualId] ?? FALLBACK_WEAPON;
 }
 
 export function lookupResourceVisual(type: string): ResourceVisual {

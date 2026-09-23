@@ -23,26 +23,41 @@ export function startShop(room: Room): () => void {
       return;
     }
     const player = room.state.players?.get(room.sessionId) as
-      | { gold?: number; swordUnlocked?: boolean; armorUnlocked?: boolean }
+      | { gold?: number; swordUnlocked?: boolean; bowUnlocked?: boolean; armorUnlocked?: boolean }
       | undefined;
     const gold = player?.gold ?? 0;
     const swordUnlocked = Boolean(player?.swordUnlocked);
+    const bowUnlocked = Boolean(player?.bowUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
-    const key = `${gold}|${swordUnlocked}|${armorUnlocked}`;
+    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${armorUnlocked}`;
     if (key === lastShopKey) {
       return;
     }
     lastShopKey = key;
     content.replaceChildren();
-    const sword = GAME_CONFIG.WEAPONS.SWORD;
+    const bow = GAME_CONFIG.WEAPONS.bow;
+    addItem(content, {
+      id: "bow",
+      name: "Bow",
+      lines: [
+        `Damage ${bow.damage}`,
+        `Range ${bow.range}`,
+        `Cooldown ${bow.cooldown} ms`,
+        `Cost ${GAME_CONFIG.SHOP.bow.gold} gold`,
+      ],
+      owned: bowUnlocked,
+      gold,
+      cost: GAME_CONFIG.SHOP.bow.gold,
+    });
+    const sword = GAME_CONFIG.WEAPONS.sword;
     addItem(content, {
       id: "sword",
       name: "Sword",
       lines: [
-        `Damage ${sword.DAMAGE}`,
-        `Range ${sword.RANGE}`,
-        `Cooldown ${sword.COOLDOWN_MS} ms`,
-        `Cone ${(sword.CONE_HALF * (2 * 180 / Math.PI)).toFixed(0)}°`,
+        `Damage ${sword.damage}`,
+        `Range ${sword.range}`,
+        `Cooldown ${sword.cooldown} ms`,
+        `Cone ${(sword.cone * (2 * 180 / Math.PI)).toFixed(0)}°`,
         `Cost ${GAME_CONFIG.SHOP.sword.gold} gold`,
       ],
       owned: swordUnlocked,
@@ -126,7 +141,7 @@ export function startShop(room: Room): () => void {
 function addItem(
   content: HTMLElement,
   item: {
-    id: "sword" | "armor";
+    id: "bow" | "sword" | "armor";
     name: string;
     lines: string[];
     owned: boolean;

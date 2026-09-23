@@ -9,6 +9,7 @@ export type PlayerLike = PosLike & {
   gold?: number;
   zombiesKilled?: number;
   swordUnlocked?: boolean;
+  bowUnlocked?: boolean;
   armorUnlocked?: boolean;
   isAdmin?: boolean;
 };
