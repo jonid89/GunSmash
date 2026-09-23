@@ -48,12 +48,14 @@
   opacity: 0.35;
 }
 #wave-row,
-#kills-row {
+#kills-row,
+#admin-auth-row {
   display: flex;
   gap: 4px;
 }
 #wave-input,
-#kills-input {
+#kills-input,
+#admin-secret {
   width: 52px;
   padding: 4px 6px;
   border: 1px solid #3f3f46;

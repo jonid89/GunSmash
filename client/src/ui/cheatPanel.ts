@@ -21,9 +21,19 @@ export function startCheatPanel(room: Room): () => void {
     return () => {};
   }
 
+  room.onMessage(MESSAGE.AUTH_ADMIN_OK, () => {
+    addLog("Admin access granted");
+  });
+
   const onClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) {
+      return;
+    }
+    if (target.id === "admin-auth") {
+      const input = document.getElementById("admin-secret");
+      const secret = input instanceof HTMLInputElement ? input.value : "";
+      room.send(MESSAGE.AUTH_ADMIN, { secret });
       return;
     }
     if (target.id === "set-wave") {

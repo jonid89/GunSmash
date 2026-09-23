@@ -43,6 +43,7 @@ export {
   ResourceType,
   type BuildIntent,
   type BuildingRemovedEvent,
+  type AuthAdminPayload,
   type BuyItemPayload,
   type CheatPayload,
   type CollectVfxEvent,

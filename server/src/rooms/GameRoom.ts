@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import {
@@ -103,6 +104,17 @@ export class GameRoom extends Room<{ state: GameState }> {
       applyShopPurchase(this.state, client.sessionId, message);
     });
 
+    this.onMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
+      const player = this.state.players.get(client.sessionId);
+      const secret = parseAuthSecret(message);
+      const expected = process.env.ADMIN_SECRET;
+      if (!player || !secret || !expected || !secretsEqual(secret, expected)) {
+        return;
+      }
+      player.isAdmin = true;
+      client.send(MESSAGE.AUTH_ADMIN_OK);
+    });
+
     this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
       const wipedOwner = applyCheat(
         this.state,
@@ -169,4 +181,29 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.fastMove.delete(client.sessionId);
     this.regen.lastHitRemaining.delete(client.sessionId);
   }
+}
+
+function parseAuthSecret(message: unknown): string | undefined {
+  if (typeof message === "string" && message.length > 0) {
+    return message;
+  }
+  if (
+    message !== null &&
+    typeof message === "object" &&
+    "secret" in message &&
+    typeof message.secret === "string" &&
+    message.secret.length > 0
+  ) {
+    return message.secret;
+  }
+  return undefined;
+}
+
+function secretsEqual(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) {
+    return false;
+  }
+  return timingSafeEqual(a, b);
 }
