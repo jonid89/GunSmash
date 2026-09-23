@@ -1,4 +1,5 @@
 import type { BuildingType } from "./catalogs/buildings.js";
+import type { WeaponType } from "./catalogs/weapons.js";
 
 export const ROOM_NAME = "game";
 
@@ -50,6 +51,7 @@ export type PlayerInput = {
   isShooting: boolean;
   isHarvesting: boolean;
   isMelee: boolean;
+  weapon: WeaponType;
   bits: number;
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
@@ -69,6 +71,7 @@ export type ShotEvent = {
   aim: number;
   endX: number;
   endY: number;
+  weapon: "bow" | "bomb";
 };
 
 export type TowerShotEvent = {
@@ -84,7 +87,7 @@ export type SwordSwingEvent = {
   x: number;
   y: number;
   aim: number;
-  weapon: "axe" | "sword";
+  weapon: "axe" | "sword" | "mace";
 };
 
 export type CollectVfxEvent = {

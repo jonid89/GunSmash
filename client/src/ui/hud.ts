@@ -102,6 +102,21 @@ export function selectBuildingType(
   syncHotbar(type);
 }
 
+export function paintCycleBar(wavePhase: number, phaseEndTime: number): void {
+  const fill = document.getElementById("cycle-fill");
+  if (!(fill instanceof HTMLElement)) {
+    return;
+  }
+  const duration =
+    wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT
+      ? GAME_CONFIG.WAVES.NIGHT_DURATION_MS
+      : GAME_CONFIG.WAVES.DAY_DURATION_MS;
+  const remaining = Math.max(0, phaseEndTime - Date.now());
+  const ratio = Math.min(1, remaining / Math.max(1, duration));
+  fill.style.width = `${ratio * 100}%`;
+  fill.style.background = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? "#38bdf8" : "#facc15";
+}
+
 export function setWaveHud(
   waveIndex: number,
   wavePhase: number,

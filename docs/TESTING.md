@@ -243,3 +243,9 @@
 - [ ] Arrow and Mage towers fire projectile VFX.
 - [ ] Cannon tower fires a projectile and triggers an AoE explosion VFX on impact.
 
+## 36. New Weapons & Build Previews
+- [ ] Mace weapon purchased and used (slower attack, knocks back enemies).
+- [ ] Bomb weapon purchased and used (slower projectile, AoE splash damage).
+- [ ] Day/Night progress bar correctly drains above the minimap.
+- [ ] Build mode shows a transparent ghost sprite at the cursor with a range circle.
+

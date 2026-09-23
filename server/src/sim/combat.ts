@@ -1,13 +1,22 @@
-import { GAME_CONFIG, WeaponType, type ShotEvent, type SwordSwingEvent } from "@zombs/shared";
+import {
+  GAME_CONFIG,
+  WeaponType,
+  clampToMap,
+  type ShotEvent,
+  type SwordSwingEvent,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
+import { separateFromBuildings } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
 
-const { axe, bow, sword } = GAME_CONFIG.WEAPONS;
+const { bow, bomb, sword, mace } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const BOW_COOLDOWN_SEC = bow.cooldown / 1000;
+const BOMB_COOLDOWN_SEC = bomb.cooldown / 1000;
 const SWORD_COOLDOWN_SEC = sword.cooldown / 1000;
+const MACE_COOLDOWN_SEC = mace.cooldown / 1000;
 
 export function resolveHitscan(
   state: GameState,
@@ -23,22 +32,51 @@ export function resolveHitscan(
     if (!input?.isShooting || input.isMelee || input.isHarvesting) {
       continue;
     }
-    if (!player.bowUnlocked) {
-      continue;
-    }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
       continue;
     }
 
-    const hit = firstZombieInAim(state, player.x, player.y, player.aim);
+    if (input.weapon === WeaponType.BOMB) {
+      if (!player.bombUnlocked) {
+        continue;
+      }
+      const hit = firstZombieInAim(state, player.x, player.y, player.aim, bomb.range, bomb.cone);
+      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bomb.range;
+      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bomb.range;
+      if (hit) {
+        damageZombie(state, player, hit.id, bomb.damage, hash);
+      }
+      applyAoe(state, player, hash, hit?.id, endX, endY, bomb.aoeRadius, bomb.damage);
+      cooldowns.set(sessionId, BOMB_COOLDOWN_SEC);
+      shots.push({
+        x: player.x,
+        y: player.y,
+        aim: player.aim,
+        endX,
+        endY,
+        weapon: WeaponType.BOMB,
+      });
+      continue;
+    }
+
+    if (!player.bowUnlocked) {
+      continue;
+    }
+    const hit = firstZombieInAim(state, player.x, player.y, player.aim, bow.range, bow.cone);
     if (hit) {
       damageZombie(state, player, hit.id, bow.damage, hash);
     }
     const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
     const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
-
     cooldowns.set(sessionId, BOW_COOLDOWN_SEC);
-    shots.push({ x: player.x, y: player.y, aim: player.aim, endX, endY });
+    shots.push({
+      x: player.x,
+      y: player.y,
+      aim: player.aim,
+      endX,
+      endY,
+      weapon: WeaponType.BOW,
+    });
   }
 
   return shots;
@@ -58,13 +96,31 @@ export function resolveMelee(
     if (!input?.isMelee || input.isShooting || input.isHarvesting) {
       continue;
     }
-    if (!player.swordUnlocked) {
-      continue;
-    }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
       continue;
     }
 
+    if (input.weapon === WeaponType.MACE) {
+      if (!player.maceUnlocked) {
+        continue;
+      }
+      const hits = hitZombiesInCone(state, player, mace.range, mace.cone, mace.damage, hash);
+      for (const id of hits) {
+        knockbackZombie(state, hash, player.x, player.y, id, mace.knockback);
+      }
+      cooldowns.set(sessionId, MACE_COOLDOWN_SEC);
+      swings.push({
+        x: player.x,
+        y: player.y,
+        aim: player.aim,
+        weapon: WeaponType.MACE,
+      });
+      continue;
+    }
+
+    if (!player.swordUnlocked) {
+      continue;
+    }
     hitZombiesInCone(state, player, sword.range, sword.cone, sword.damage, hash);
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
     swings.push({
@@ -85,7 +141,7 @@ export function hitZombiesInCone(
   coneHalf: number,
   damage: number,
   hash: SpatialHash,
-): void {
+): string[] {
   const hits: string[] = [];
   for (const [id, zombie] of state.zombies) {
     const dx = zombie.x - player.x;
@@ -100,9 +156,70 @@ export function hitZombiesInCone(
     }
     hits.push(id);
   }
+  const living: string[] = [];
   for (const id of hits) {
     damageZombie(state, player, id, damage, hash);
+    if (state.zombies.has(id)) {
+      living.push(id);
+    }
   }
+  return living;
+}
+
+function applyAoe(
+  state: GameState,
+  player: Player,
+  hash: SpatialHash,
+  primaryId: string | undefined,
+  x: number,
+  y: number,
+  radius: number,
+  damage: number,
+): void {
+  for (const id of hash.nearbyZombieIds(x, y, radius)) {
+    if (id === primaryId) {
+      continue;
+    }
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
+      continue;
+    }
+    damageZombie(state, player, id, damage, hash);
+  }
+}
+
+function knockbackZombie(
+  state: GameState,
+  hash: SpatialHash,
+  fromX: number,
+  fromY: number,
+  zombieId: string,
+  distance: number,
+): void {
+  const zombie = state.zombies.get(zombieId);
+  if (!zombie || distance <= 0) {
+    return;
+  }
+  const dx = zombie.x - fromX;
+  const dy = zombie.y - fromY;
+  const length = Math.hypot(dx, dy);
+  const nx = length > 0 ? dx / length : 1;
+  const ny = length > 0 ? dy / length : 0;
+  const pushed = clampToMap(zombie.x + nx * distance, zombie.y + ny * distance);
+  const separated = separateFromBuildings(
+    state,
+    hash,
+    pushed.x,
+    pushed.y,
+    GAME_CONFIG.ZOMBIES.RADIUS,
+    zombieId,
+  );
+  zombie.x = separated.x;
+  zombie.y = separated.y;
+  hash.upsertZombie(zombieId, zombie.x, zombie.y);
 }
 
 function damageZombie(
@@ -130,19 +247,21 @@ function firstZombieInAim(
   originX: number,
   originY: number,
   aim: number,
+  range: number,
+  cone: number,
 ): { id: string; x: number; y: number } | undefined {
   let closest: { id: string; x: number; y: number } | undefined;
-  let closestDist: number = bow.range;
+  let closestDist: number = range;
 
   for (const [id, zombie] of state.zombies) {
     const dx = zombie.x - originX;
     const dy = zombie.y - originY;
     const dist = Math.hypot(dx, dy);
-    if (dist <= 0 || dist > bow.range) {
+    if (dist <= 0 || dist > range) {
       continue;
     }
     const angleTo = Math.atan2(dy, dx);
-    if (Math.abs(wrapAngle(angleTo - aim)) > bow.cone) {
+    if (Math.abs(wrapAngle(angleTo - aim)) > cone) {
       continue;
     }
     if (dist < closestDist) {

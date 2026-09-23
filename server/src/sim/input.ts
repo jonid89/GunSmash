@@ -1,4 +1,4 @@
-import { isBuildingType, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
+import { isBuildingType, isWeaponType, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export function parsePlayerInput(message: unknown): StoredInput | undefined {
@@ -28,6 +28,7 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
     isShooting: raw.isShooting === true,
     isHarvesting: raw.isHarvesting === true,
     isMelee: raw.isMelee === true,
+    weapon: isWeaponType(raw.weapon) ? raw.weapon : "axe",
   };
   const intent = parseBuildIntent(raw.buildIntent);
   if (intent) {

@@ -23,6 +23,11 @@ import {
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
 const GRID_SIZE = GAME_CONFIG.WORLD.GRID_SIZE;
+let previewCell = { x: 0, y: 0 };
+
+export function getBuildPreviewCell(): { x: number; y: number } {
+  return previewCell;
+}
 
 export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerX = window.innerWidth / 2;
@@ -37,7 +42,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const pointerCell = () => {
     const worldPos = world.toLocal({ x: pointerX, y: pointerY });
     const snapped = snapToGrid(worldPos.x, worldPos.y);
-    return clampToMap(snapped.x, snapped.y);
+    previewCell = clampToMap(snapped.x, snapped.y);
+    return previewCell;
   };
 
   const enqueuePaint = (cell: { x: number; y: number }, paintStroke: boolean) => {
@@ -107,11 +113,19 @@ export function startInputDispatch(room: Room, world: Container): () => void {
         setSelectedBuilding(BuildingType.ARROW_TOWER);
       }
     }
-    if (event.code === "Digit4" && getHotbarMode() === "BUILDINGS") {
-      setSelectedBuilding(BuildingType.MAGE_TOWER);
+    if (event.code === "Digit4") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("MACE");
+      } else {
+        setSelectedBuilding(BuildingType.MAGE_TOWER);
+      }
     }
-    if (event.code === "Digit5" && getHotbarMode() === "BUILDINGS") {
-      setSelectedBuilding(BuildingType.CANNON_TOWER);
+    if (event.code === "Digit5") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("BOMB");
+      } else {
+        setSelectedBuilding(BuildingType.CANNON_TOWER);
+      }
     }
     if (event.code === "KeyB") {
       lastPaintCell = undefined;
@@ -131,6 +145,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const onPointerMove = (event: PointerEvent) => {
     pointerX = event.clientX;
     pointerY = event.clientY;
+    pointerCell();
     if (!isPainting || (event.buttons & RIGHT_BUTTON) === 0) {
       return;
     }
@@ -194,9 +209,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       moveX,
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting: usingTool && tool === "BOW",
+      isShooting: usingTool && (tool === "BOW" || tool === "BOMB"),
       isHarvesting: usingTool && tool === "AXE",
-      isMelee: usingTool && tool === "SWORD",
+      isMelee: usingTool && (tool === "SWORD" || tool === "MACE"),
+      weapon: tool.toLowerCase() as PlayerInput["weapon"],
       bits: 0,
     };
     const nextBuild = paintQueue.shift();
@@ -317,6 +333,7 @@ function sameInput(a: PlayerInput, b: PlayerInput): boolean {
     a.isShooting === b.isShooting &&
     a.isHarvesting === b.isHarvesting &&
     a.isMelee === b.isMelee &&
+    a.weapon === b.weapon &&
     a.bits === b.bits &&
     sameBuild(a.buildIntent, b.buildIntent) &&
     samePoint(a.sellIntent, b.sellIntent) &&

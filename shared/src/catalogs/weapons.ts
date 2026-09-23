@@ -4,6 +4,8 @@ export const WeaponType = {
   AXE: "axe",
   BOW: "bow",
   SWORD: "sword",
+  MACE: "mace",
+  BOMB: "bomb",
 } as const;
 
 export type WeaponType = (typeof WeaponType)[keyof typeof WeaponType];

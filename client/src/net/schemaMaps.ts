@@ -10,6 +10,8 @@ export type PlayerLike = PosLike & {
   zombiesKilled?: number;
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
+  maceUnlocked?: boolean;
+  bombUnlocked?: boolean;
   armorUnlocked?: boolean;
   isAdmin?: boolean;
 };

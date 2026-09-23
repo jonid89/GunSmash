@@ -60,7 +60,8 @@ const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "hero.png" };
 const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   axe00: { size: 32, frame: "wall00.png" },
   bow00: { size: 32, frame: "tower00.png" },
-  sword00: { size: 32, frame: "stash.png" },
+  mace00: { size: 32, frame: "stash.png" },
+  bomb00: { size: 32, frame: "tower01.png" },
 };
 
 export async function loadAtlas(): Promise<void> {

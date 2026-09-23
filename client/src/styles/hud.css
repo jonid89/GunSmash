@@ -41,6 +41,23 @@
   pointer-events: none;
   line-height: 1.45;
 }
+#cycle-bar {
+  position: fixed;
+  right: 12px;
+  bottom: 220px;
+  z-index: 2;
+  width: 200px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(15, 15, 18, 0.72);
+  pointer-events: none;
+}
+#cycle-fill {
+  height: 100%;
+  width: 100%;
+  background: #facc15;
+}
 #audio-controls {
   position: fixed;
   top: 12px;

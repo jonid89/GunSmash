@@ -19,16 +19,25 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 52;
-const WEAPON_ORDER = ["axe", "bow", "sword"] as const;
+const WEAPON_ORDER = ["axe", "bow", "sword", "mace", "bomb"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
 let tab: LibraryTab = "buildings";
 let previewApp: Application | undefined;
 let previewInit: Promise<Application> | undefined;
+type PlayerUnlocks = {
+  swordUnlocked?: boolean;
+  bowUnlocked?: boolean;
+  maceUnlocked?: boolean;
+  bombUnlocked?: boolean;
+};
+
 let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
 let getBowUnlocked = (): boolean => false;
+let getMaceUnlocked = (): boolean => false;
+let getBombUnlocked = (): boolean => false;
 let libraryRoom: Room | undefined;
 
 export function startLibrary(room: Room): () => void {
@@ -50,16 +59,20 @@ export function startLibrary(room: Room): () => void {
   libraryRoom = room;
   getWaveIndex = () => room.state.waveIndex ?? 1;
   getSwordUnlocked = () => {
-    const player = room.state.players?.get(room.sessionId) as
-      | { swordUnlocked?: boolean; bowUnlocked?: boolean }
-      | undefined;
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.swordUnlocked);
   };
   getBowUnlocked = () => {
-    const player = room.state.players?.get(room.sessionId) as
-      | { swordUnlocked?: boolean; bowUnlocked?: boolean }
-      | undefined;
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.bowUnlocked);
+  };
+  getMaceUnlocked = () => {
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
+    return Boolean(player?.maceUnlocked);
+  };
+  getBombUnlocked = () => {
+    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
+    return Boolean(player?.bombUnlocked);
   };
 
   const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
@@ -266,6 +279,12 @@ function renderWeapons(content: HTMLElement): void {
     if (id === "bow" && !getBowUnlocked()) {
       continue;
     }
+    if (id === "mace" && !getMaceUnlocked()) {
+      continue;
+    }
+    if (id === "bomb" && !getBombUnlocked()) {
+      continue;
+    }
     shown += 1;
     const lines: string[] = [];
     if ("damage" in stats) {
@@ -282,6 +301,12 @@ function renderWeapons(content: HTMLElement): void {
     }
     if ("cone" in stats) {
       lines.push(`Cone ${(stats.cone * (180 / Math.PI)).toFixed(0)}°`);
+    }
+    if ("knockback" in stats) {
+      lines.push(`Knockback ${stats.knockback}`);
+    }
+    if ("aoeRadius" in stats) {
+      lines.push(`AoE ${stats.aoeRadius}`);
     }
     addCard(content, titleCase(id), lines, {
       kind: "weapon",

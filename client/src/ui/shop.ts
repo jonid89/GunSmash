@@ -23,13 +23,22 @@ export function startShop(room: Room): () => void {
       return;
     }
     const player = room.state.players?.get(room.sessionId) as
-      | { gold?: number; swordUnlocked?: boolean; bowUnlocked?: boolean; armorUnlocked?: boolean }
+      | {
+          gold?: number;
+          swordUnlocked?: boolean;
+          bowUnlocked?: boolean;
+          maceUnlocked?: boolean;
+          bombUnlocked?: boolean;
+          armorUnlocked?: boolean;
+        }
       | undefined;
     const gold = player?.gold ?? 0;
     const swordUnlocked = Boolean(player?.swordUnlocked);
     const bowUnlocked = Boolean(player?.bowUnlocked);
+    const maceUnlocked = Boolean(player?.maceUnlocked);
+    const bombUnlocked = Boolean(player?.bombUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
-    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${armorUnlocked}`;
+    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${bombUnlocked}|${armorUnlocked}`;
     if (key === lastShopKey) {
       return;
     }
@@ -63,6 +72,36 @@ export function startShop(room: Room): () => void {
       owned: swordUnlocked,
       gold,
       cost: GAME_CONFIG.SHOP.sword.gold,
+    });
+    const mace = GAME_CONFIG.WEAPONS.mace;
+    addItem(content, {
+      id: "mace",
+      name: "Mace",
+      lines: [
+        `Damage ${mace.damage}`,
+        `Range ${mace.range}`,
+        `Cooldown ${mace.cooldown} ms`,
+        `Knockback ${mace.knockback}`,
+        `Cost ${GAME_CONFIG.SHOP.mace.gold} gold`,
+      ],
+      owned: maceUnlocked,
+      gold,
+      cost: GAME_CONFIG.SHOP.mace.gold,
+    });
+    const bomb = GAME_CONFIG.WEAPONS.bomb;
+    addItem(content, {
+      id: "bomb",
+      name: "Bomb",
+      lines: [
+        `Damage ${bomb.damage}`,
+        `Range ${bomb.range}`,
+        `Cooldown ${bomb.cooldown} ms`,
+        `AoE ${bomb.aoeRadius}`,
+        `Cost ${GAME_CONFIG.SHOP.bomb.gold} gold`,
+      ],
+      owned: bombUnlocked,
+      gold,
+      cost: GAME_CONFIG.SHOP.bomb.gold,
     });
     addItem(content, {
       id: "armor",
@@ -141,7 +180,7 @@ export function startShop(room: Room): () => void {
 function addItem(
   content: HTMLElement,
   item: {
-    id: "bow" | "sword" | "armor";
+    id: "bow" | "sword" | "mace" | "bomb" | "armor";
     name: string;
     lines: string[];
     owned: boolean;

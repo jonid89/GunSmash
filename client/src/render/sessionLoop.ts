@@ -2,8 +2,9 @@ import { GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Application, Container, Graphics } from "pixi.js";
 import { followLocalPlayer } from "./camera";
+import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
-import { startWaveHud } from "../ui/hud";
+import { paintCycleBar, startWaveHud } from "../ui/hud";
 import { iterateMap } from "../net/schemaMaps";
 
 export function startSessionLoop(
@@ -16,6 +17,7 @@ export function startSessionLoop(
   startWaveHud(room, (wavePhase) => {
     nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
   });
+  const updatePreview = startBuildPreview(world);
 
   app.ticker.add(() => {
     const local = room.state.players.get(room.sessionId) as
@@ -24,6 +26,8 @@ export function startSessionLoop(
     if (local) {
       followLocalPlayer(app, world, local.x, local.y);
     }
+    paintCycleBar(room.state.wavePhase ?? 0, room.state.phaseEndTime ?? Date.now());
+    updatePreview();
   });
   startMinimapLoop(minimap, () => ({
     localId: room.sessionId,

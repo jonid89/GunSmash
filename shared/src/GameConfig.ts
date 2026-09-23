@@ -34,6 +34,8 @@ export const GAME_CONFIG = {
     axe: { damage: 8, range: 60, cooldown: 500, cone: 0.4, amount: 5, visualId: "axe00" },
     bow: { damage: 25, range: 600, cooldown: 800, cone: 0.28, visualId: "bow00" },
     sword: { damage: 20, range: 80, cooldown: 400, cone: Math.PI / 4, visualId: "sword00" },
+    mace: { damage: 24, range: 70, cooldown: 750, cone: 0.70, knockback: 90, visualId: "mace00" },
+    bomb: { damage: 22, range: 420, cooldown: 1400, cone: 0.22, aoeRadius: 80, visualId: "bomb00" },
   },
 
   BUILDINGS: {
@@ -110,6 +112,8 @@ export const GAME_CONFIG = {
   SHOP: {
     bow: { gold: 50 },
     sword: { gold: 100 },
+    mace: { gold: 125 },
+    bomb: { gold: 90 },
     armor: { gold: 150, maxHp: 50 },
   },
 } as const;

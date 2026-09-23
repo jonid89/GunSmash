@@ -33,6 +33,24 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
     return;
   }
 
+  if (item === "mace") {
+    if (player.maceUnlocked) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.maceUnlocked = true;
+    return;
+  }
+
+  if (item === "bomb") {
+    if (player.bombUnlocked) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.bombUnlocked = true;
+    return;
+  }
+
   if (item === "armor") {
     if (player.armorUnlocked) {
       return;

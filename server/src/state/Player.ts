@@ -14,6 +14,8 @@ export const Player = schema(
     maxHp: t.uint16(),
     swordUnlocked: t.boolean(),
     bowUnlocked: t.boolean(),
+    maceUnlocked: t.boolean(),
+    bombUnlocked: t.boolean(),
     armorUnlocked: t.boolean(),
     isAdmin: t.boolean(),
   },

@@ -2,7 +2,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
 import { countZombies, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
-import { setBowUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
+import { setBombUnlocked, setBowUnlocked, setMaceUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
@@ -33,6 +33,8 @@ export function createWorldEvents(room: Room) {
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setBowUnlocked(Boolean(player.bowUnlocked));
+        setMaceUnlocked(Boolean(player.maceUnlocked));
+        setBombUnlocked(Boolean(player.bombUnlocked));
         setStashOwned(localHasStash());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
@@ -47,6 +49,8 @@ export function createWorldEvents(room: Room) {
       setKills(player.zombiesKilled ?? 0);
       setSwordUnlocked(Boolean(player.swordUnlocked));
       setBowUnlocked(Boolean(player.bowUnlocked));
+      setMaceUnlocked(Boolean(player.maceUnlocked));
+      setBombUnlocked(Boolean(player.bombUnlocked));
       setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     },
     onShopBuy(item: string, sessionId: string): void {

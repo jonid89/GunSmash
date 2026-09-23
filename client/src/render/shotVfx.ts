@@ -30,7 +30,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
     ) {
       return;
     }
-    spawnArrow(fx, payload);
+    spawnPlayerShot(fx, payload);
     playShoot();
   });
 
@@ -87,12 +87,22 @@ export function listenForShots(room: Room, fx: Container): () => void {
   };
 }
 
-function spawnArrow(fx: Container, shot: ShotEvent): void {
-  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
+function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
+  spawnArrow(fx, shot, () => {
+    if (shot.weapon === "bomb") {
+      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.bomb.aoeRadius);
+    }
+  });
+}
+
+function spawnArrow(fx: Container, shot: ShotEvent, onArrive?: () => void): void {
+  const visual = lookupWeaponVisual(
+    shot.weapon === "bomb" ? GAME_CONFIG.WEAPONS.bomb.visualId : GAME_CONFIG.WEAPONS.bow.visualId,
+  );
   const sprite = new Sprite(atlasTexture(visual.frame));
   sprite.anchor.set(0.5);
-  sprite.width = 18;
-  sprite.height = 18;
+  sprite.width = shot.weapon === "bomb" ? 22 : 18;
+  sprite.height = shot.weapon === "bomb" ? 22 : 18;
   sprite.rotation = shot.aim;
   sprite.position.set(shot.x, shot.y);
   fx.addChild(sprite);
@@ -112,6 +122,7 @@ function spawnArrow(fx: Container, shot: ShotEvent): void {
       return;
     }
     sprite.destroy();
+    onArrive?.();
   };
   tick();
 }
@@ -123,7 +134,7 @@ function spawnTowerShot(fx: Container, shot: TowerShotEvent): void {
   }
   spawnTowerProjectile(fx, shot, () => {
     if (shot.type === BuildingType.CANNON_TOWER) {
-      spawnAoeBurst(fx, shot.endX, shot.endY);
+      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius);
     }
   });
 }
@@ -162,8 +173,7 @@ function spawnTowerProjectile(
   tick();
 }
 
-function spawnAoeBurst(fx: Container, x: number, y: number): void {
-  const radius = GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius;
+function spawnAoeBurst(fx: Container, x: number, y: number, radius: number): void {
   const ring = new Graphics();
   fx.addChild(ring);
   const started = performance.now();

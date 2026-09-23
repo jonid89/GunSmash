@@ -161,6 +161,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.zombiesKilled = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;
+    player.maceUnlocked = false;
+    player.bombUnlocked = false;
     player.armorUnlocked = false;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
@@ -173,6 +175,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       isShooting: false,
       isHarvesting: false,
       isMelee: false,
+      weapon: "axe",
     });
     this.weaponCooldowns.set(client.sessionId, 0);
     this.meleeCooldowns.set(client.sessionId, 0);
