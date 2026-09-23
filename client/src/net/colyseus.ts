@@ -3,8 +3,21 @@ import { ROOM_NAME } from "@zombs/shared";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
 
+export function colyseusUrl(): string {
+  return import.meta.env.VITE_SERVER_URL || DEFAULT_COLYSEUS_URL;
+}
+
+export function colyseusHost(): string {
+  const url = colyseusUrl();
+  try {
+    return new URL(url.replace(/^ws/i, "http")).host;
+  } catch {
+    return url;
+  }
+}
+
 export async function connectGameRoom(): Promise<Room> {
-  const url = import.meta.env.VITE_SERVER_URL || DEFAULT_COLYSEUS_URL;
+  const url = colyseusUrl();
   const client = new Client(url);
   return client.joinOrCreate(ROOM_NAME);
 }

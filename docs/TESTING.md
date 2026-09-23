@@ -217,3 +217,11 @@
 - [ ] The minimap still redraws correctly.
 - [ ] HTML styling remains correct (CSS successfully extracted and imported).
 
+## 32. Server connection and admin status logs
+- [ ] Game boots and loads correctly.
+- [ ] Top left UI shows backend server connection to Render.
+- [ ] Logs show player local status.
+- [ ] Logs show admin status false.
+- [ ] Logs show server connection.
+
+

@@ -1,6 +1,6 @@
 import "./styles/main.css";
 import { loadAtlas } from "./render/visualRegistry";
-import { connectGameRoom, waitForInitialState } from "./net/colyseus";
+import { colyseusHost, colyseusUrl, connectGameRoom, waitForInitialState } from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
 import { bindRoomMessages } from "./net/roomMessages";
 import { createPixiApp } from "./render/app";
@@ -9,7 +9,7 @@ import { createMinimap, layoutMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { startSessionLoop } from "./render/sessionLoop";
 import { setStatus } from "./ui/hud";
-import { addErrorLog, startEventLog } from "./ui/eventLog";
+import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
@@ -30,12 +30,13 @@ async function boot(): Promise<void> {
     layoutMinimap(minimap, app.renderer.width, app.renderer.height);
   });
 
-  setStatus("Connecting…");
+  setStatus(`Connecting · ${colyseusHost()}`);
+  addLog(`server, ${colyseusUrl()}`);
   startAudio();
   startAudioControls();
   const room = await connectGameRoom();
   await waitForInitialState(room);
-  setStatus(`Connected · session ${room.sessionId}`);
+  setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
 
   bindWorld(room, { actors, resources, buildings });
   startSessionUi(room, app, world);

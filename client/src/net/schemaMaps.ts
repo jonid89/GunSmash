@@ -10,6 +10,7 @@ export type PlayerLike = PosLike & {
   zombiesKilled?: number;
   swordUnlocked?: boolean;
   armorUnlocked?: boolean;
+  isAdmin?: boolean;
 };
 
 export function forEachMap<T>(

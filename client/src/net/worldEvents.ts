@@ -23,6 +23,7 @@ export function createWorldEvents(room: Room) {
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+        addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
       addLog(`join, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}`);
     },

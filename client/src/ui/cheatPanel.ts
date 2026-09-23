@@ -1,5 +1,19 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
+import { addLog } from "./eventLog";
+
+function localIsAdmin(room: Room): boolean {
+  const player = room.state.players.get(room.sessionId) as { isAdmin?: boolean } | undefined;
+  return Boolean(player?.isAdmin);
+}
+
+function sendCheat(room: Room, payload: { command: string; value?: string; args?: string[] }): void {
+  if (!localIsAdmin(room)) {
+    addLog("cheat ignored, admin: false (production server)");
+    return;
+  }
+  room.send(MESSAGE.CHEAT, payload);
+}
 
 export function startCheatPanel(room: Room): () => void {
   const panel = document.getElementById("cheats");
@@ -15,7 +29,7 @@ export function startCheatPanel(room: Room): () => void {
     if (target.id === "set-wave") {
       const input = document.getElementById("wave-input");
       const value = input instanceof HTMLInputElement ? input.value.trim() : "";
-      room.send(MESSAGE.CHEAT, {
+      sendCheat(room, {
         command: "/setwave",
         value,
         args: value ? [value] : [],
@@ -25,7 +39,7 @@ export function startCheatPanel(room: Room): () => void {
     if (target.id === "add-kills") {
       const input = document.getElementById("kills-input");
       const value = input instanceof HTMLInputElement ? input.value.trim() : "";
-      room.send(MESSAGE.CHEAT, {
+      sendCheat(room, {
         command: "/addkills",
         value,
         args: value ? [value] : [],
@@ -36,7 +50,7 @@ export function startCheatPanel(room: Room): () => void {
     if (!command) {
       return;
     }
-    room.send(MESSAGE.CHEAT, { command });
+    sendCheat(room, { command });
   };
 
   panel.addEventListener("click", onClick);
