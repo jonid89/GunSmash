@@ -3,7 +3,9 @@ import { GAME_CONFIG } from "../GameConfig.js";
 export const BuildingType = {
   STASH: "stash",
   WALL: "wall",
-  TOWER: "tower",
+  ARROW_TOWER: "arrowTower",
+  MAGE_TOWER: "mageTower",
+  CANNON_TOWER: "cannonTower",
 } as const;
 
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
@@ -16,6 +18,7 @@ export type BuildingLevelStats = {
   cooldown: number;
   range: number;
   visualId: string;
+  aoeRadius?: number;
 };
 
 const FALLBACK_LEVEL: BuildingLevelStats = {
@@ -30,6 +33,14 @@ const FALLBACK_LEVEL: BuildingLevelStats = {
 
 export function isBuildingType(value: string): value is BuildingType {
   return value !== "SELL_REFUND" && Object.hasOwn(GAME_CONFIG.BUILDINGS, value);
+}
+
+export function isCombatTower(type: string): boolean {
+  return (
+    type === BuildingType.ARROW_TOWER ||
+    type === BuildingType.MAGE_TOWER ||
+    type === BuildingType.CANNON_TOWER
+  );
 }
 
 export function buildingDef(type: BuildingType) {
@@ -72,9 +83,15 @@ export type TowerCombatStats = {
   damage: number;
   cooldown: number;
   range: number;
+  aoeRadius?: number;
 };
 
-export function towerCombatStats(level = 1): TowerCombatStats {
-  const stats = buildingLevelStats(BuildingType.TOWER, level);
-  return { damage: stats.damage, cooldown: stats.cooldown, range: stats.range };
+export function towerCombatStats(type: string, level = 1): TowerCombatStats {
+  const stats = buildingLevelStats(type, level);
+  return {
+    damage: stats.damage,
+    cooldown: stats.cooldown,
+    range: stats.range,
+    ...(stats.aoeRadius !== undefined ? { aoeRadius: stats.aoeRadius } : {}),
+  };
 }

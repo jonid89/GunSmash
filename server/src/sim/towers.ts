@@ -1,4 +1,4 @@
-import { buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
+import { BuildingType, buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
 
@@ -34,22 +34,68 @@ export function resolveTowers(
       continue;
     }
 
-    target.zombie.hp = Math.max(0, target.zombie.hp - combat.damage);
+    const impactX = target.zombie.x;
+    const impactY = target.zombie.y;
+    damageZombie(state, hash, target.id, combat.damage);
+    if (building.type === BuildingType.CANNON_TOWER && (combat.aoeRadius ?? 0) > 0) {
+      applyAoe(state, hash, target.id, impactX, impactY, combat.aoeRadius ?? 0, combat.damage);
+    }
+
     cooldowns.set(id, combat.cooldown / 1000);
     shots.push({
       startX: building.x,
       startY: building.y,
-      endX: target.zombie.x,
-      endY: target.zombie.y,
+      endX: impactX,
+      endY: impactY,
+      type: building.type,
+      buildingId: id,
     });
-
-    if (target.zombie.hp <= 0) {
-      state.zombies.delete(target.id);
-      hash.remove(target.id);
-    }
   }
 
   return shots;
+}
+
+function applyAoe(
+  state: GameState,
+  hash: SpatialHash,
+  primaryId: string,
+  x: number,
+  y: number,
+  radius: number,
+  damage: number,
+): void {
+  const ids = hash.nearbyZombieIds(x, y, radius);
+  for (const id of ids) {
+    if (id === primaryId) {
+      continue;
+    }
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
+      continue;
+    }
+    damageZombie(state, hash, id, damage);
+  }
+}
+
+function damageZombie(
+  state: GameState,
+  hash: SpatialHash,
+  zombieId: string,
+  damage: number,
+): void {
+  const zombie = state.zombies.get(zombieId);
+  if (!zombie) {
+    return;
+  }
+  zombie.hp = Math.max(0, zombie.hp - damage);
+  if (zombie.hp > 0) {
+    return;
+  }
+  state.zombies.delete(zombieId);
+  hash.remove(zombieId);
 }
 
 function closestZombieInRange(

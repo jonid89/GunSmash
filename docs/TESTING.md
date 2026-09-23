@@ -237,3 +237,9 @@
 - [ ] Axe and Sword trigger a swinging visual effect.
 - [ ] Bow triggers a fast-moving arrow visual effect instead of a ray.
 
+## 35. Advanced Towers & Building Constraints
+- [ ] Buildings in the library are greyed out until a Stash is placed.
+- [ ] Towers feature a small, rotating shooter sprite facing the target.
+- [ ] Arrow and Mage towers fire projectile VFX.
+- [ ] Cannon tower fires a projectile and triggers an AoE explosion VFX on impact.
+

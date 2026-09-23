@@ -13,12 +13,16 @@ let hotbarMode: HotbarMode = "BUILDINGS";
 let activeTool: ActiveTool = "AXE";
 let swordOwned = false;
 let bowOwned = false;
+let stashOwned = false;
 
 export function getSelectedBuilding(): SelectedBuilding {
   return selectedType;
 }
 
 export function setSelectedBuilding(type: SelectedBuilding): void {
+  if (type !== BuildingType.STASH && !stashOwned) {
+    return;
+  }
   selectedType = type;
   selectBuildingType(type);
   for (const listener of listeners) {
@@ -71,6 +75,15 @@ export function setSwordUnlocked(unlocked: boolean): void {
   syncHotbarChrome();
 }
 
+export function setStashOwned(owned: boolean): void {
+  stashOwned = owned;
+  if (!owned && selectedType !== BuildingType.STASH) {
+    selectedType = BuildingType.STASH;
+    selectBuildingType(selectedType);
+  }
+  syncHotbarChrome();
+}
+
 export function setBowUnlocked(unlocked: boolean): void {
   bowOwned = unlocked;
   if (activeTool === "BOW" && !bowOwned) {
@@ -117,8 +130,12 @@ export function startBuildHotbar(): () => void {
       setSelectedBuilding(BuildingType.STASH);
     } else if (build === BuildingType.WALL) {
       setSelectedBuilding(BuildingType.WALL);
-    } else if (build === BuildingType.TOWER) {
-      setSelectedBuilding(BuildingType.TOWER);
+    } else if (build === BuildingType.ARROW_TOWER) {
+      setSelectedBuilding(BuildingType.ARROW_TOWER);
+    } else if (build === BuildingType.MAGE_TOWER) {
+      setSelectedBuilding(BuildingType.MAGE_TOWER);
+    } else if (build === BuildingType.CANNON_TOWER) {
+      setSelectedBuilding(BuildingType.CANNON_TOWER);
     }
   };
 
@@ -159,5 +176,13 @@ function syncHotbarChrome(): void {
       (tool === "bow" && activeTool === "BOW") ||
       (tool === "sword" && activeTool === "SWORD");
     button.classList.toggle("selected", selected);
+  }
+
+  const buildButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-build]");
+  for (const button of buildButtons) {
+    const type = button.dataset.build;
+    const locked = type !== BuildingType.STASH && !stashOwned;
+    button.classList.toggle("locked", locked);
+    button.disabled = locked;
   }
 }

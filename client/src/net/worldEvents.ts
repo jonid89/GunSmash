@@ -2,7 +2,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
 import { countZombies, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
-import { setBowUnlocked, setSwordUnlocked } from "../ui/buildHotbar";
+import { setBowUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
@@ -15,6 +15,16 @@ export function createWorldEvents(room: Room) {
     setZombieCounts(countZombies(list));
   };
 
+  const localHasStash = (): boolean => {
+    let found = false;
+    forEachMap(room.state.buildings, (building: { type?: string; ownerId?: string }) => {
+      if (building.type === BuildingType.STASH && building.ownerId === room.sessionId) {
+        found = true;
+      }
+    });
+    return found;
+  };
+
   return {
     refreshZombieCounts,
     onPlayerJoin(player: PlayerLike, sessionId: string): void {
@@ -23,6 +33,7 @@ export function createWorldEvents(room: Room) {
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setBowUnlocked(Boolean(player.bowUnlocked));
+        setStashOwned(localHasStash());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
@@ -44,6 +55,9 @@ export function createWorldEvents(room: Room) {
     onBuildingPlaced(building: { type?: string; ownerId?: string }): void {
       playBuild();
       if (building.type === BuildingType.STASH) {
+        if (building.ownerId === room.sessionId) {
+          setStashOwned(true);
+        }
         addLog(
           `stash_place, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
         );
@@ -53,6 +67,9 @@ export function createWorldEvents(room: Room) {
       playUpgrade();
     },
     onStashRemoved(building: { ownerId?: string }): void {
+      if (building.ownerId === room.sessionId) {
+        setStashOwned(false);
+      }
       addLog(
         `stash_destroy, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
       );

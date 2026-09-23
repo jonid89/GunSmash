@@ -8,11 +8,11 @@
   <body>
     <div id="hud">
       <div id="status">Starting…</div>
-      <div id="wave">Wave 1 - Day - —</div>
-      <div>Wood: <span id="wood">0</span></div>
-      <div>Stone: <span id="stone">0</span></div>
-      <div>Gold: <span id="gold">0</span></div>
-      <div>Kills: <span id="kills">0</span></div>
+      <div id="wave">🚩 1 - Day - —</div>
+      <div>🪵: <span id="wood">0</span></div>
+      <div>🪨: <span id="stone">0</span></div>
+      <div>🪙: <span id="gold">0</span></div>
+      <div>🧟‍♂️: <span id="kills">0</span></div>
       <div id="hp-row">
         HP: <span id="hp-label">100/100</span>
         <div id="hp-bar"><div id="hp-fill"></div></div>
@@ -63,8 +63,10 @@
       </div>
       <div id="build-row" class="hotbar-row">
         <button type="button" data-build="stash" class="selected">1 Stash</button>
-        <button type="button" data-build="wall">2 Wall</button>
-        <button type="button" data-build="tower">3 Tower</button>
+        <button type="button" data-build="wall" class="locked" disabled>2 Wall</button>
+        <button type="button" data-build="arrowTower" class="locked" disabled>3 Arrow</button>
+        <button type="button" data-build="mageTower" class="locked" disabled>4 Mage</button>
+        <button type="button" data-build="cannonTower" class="locked" disabled>5 Cannon</button>
       </div>
     </div>
     <button type="button" id="shop-toggle">Shop</button>

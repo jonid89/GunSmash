@@ -52,12 +52,28 @@ export const GAME_CONFIG = {
         2: { wood: 0, stone: 20, maxHp: 300, damage: 0, cooldown: 0, range: 0, visualId: "wall01" },
       },
     },
-    tower: {
+    arrowTower: {
       limit: 8,
       levels: {
         1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
         2: { wood: 40, stone: 20, maxHp: 200, damage: 15, cooldown: 400, range: 150, visualId: "tower01" },
         3: { wood: 40, stone: 80, maxHp: 250, damage: 20, cooldown: 300, range: 200, visualId: "tower02" },
+      },
+    },
+    mageTower: {
+      limit: 8,
+      levels: {
+        1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
+        2: { wood: 40, stone: 20, maxHp: 200, damage: 15, cooldown: 400, range: 150, visualId: "tower01" },
+        3: { wood: 40, stone: 80, maxHp: 250, damage: 20, cooldown: 300, range: 200, visualId: "tower02" },
+      },
+    },
+    cannonTower: {
+      limit: 8,
+      levels: {
+        1: { wood: 300, stone: 20, maxHp: 180, damage: 14, cooldown: 1400, range: 150, aoeRadius: 70, visualId: "tower00" },
+        2: { wood: 40, stone: 30, maxHp: 220, damage: 18, cooldown: 1200, range: 160, aoeRadius: 80, visualId: "tower01" },
+        3: { wood: 40, stone: 80, maxHp: 280, damage: 24, cooldown: 1000, range: 180, aoeRadius: 90, visualId: "tower02" },
       },
     },
   },

@@ -15,6 +15,7 @@ type BuildingLevelRow = {
   cooldown: number;
   range: number;
   visualId: string;
+  aoeRadius?: number;
 };
 
 const PREVIEW = 52;
@@ -229,6 +230,9 @@ function addBuildingGroup(
       lines.push(`Cooldown ${stats.cooldown} ms`);
       lines.push(`Range ${stats.range}`);
     }
+    if (stats.aoeRadius) {
+      lines.push(`AoE ${stats.aoeRadius}`);
+    }
     lines.push(...extra);
     addCard(levels, `${titleCase(type)} Level ${level}`, lines, {
       kind: "building",
@@ -427,8 +431,8 @@ function clearStage(app: Application): void {
 }
 
 function titleCase(value: string): string {
-  const lower = value.toLowerCase();
-  return lower.charAt(0).toUpperCase() + lower.slice(1);
+  const spaced = value.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
 function ownedCount(type: string): number {

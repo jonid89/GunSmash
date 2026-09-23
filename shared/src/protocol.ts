@@ -76,6 +76,8 @@ export type TowerShotEvent = {
   startY: number;
   endX: number;
   endY: number;
+  type: string;
+  buildingId: string;
 };
 
 export type SwordSwingEvent = {

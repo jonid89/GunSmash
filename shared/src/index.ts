@@ -7,6 +7,7 @@ export {
   buildingLevelStats,
   buildingVisualId,
   isBuildingType,
+  isCombatTower,
   nextBuildingLevel,
   towerCombatStats,
 } from "./catalogs/buildings.js";

@@ -1,4 +1,5 @@
 import {
+  BuildingType,
   GAME_CONFIG,
   MESSAGE,
   type CollectVfxEvent,
@@ -10,10 +11,12 @@ import type { Room } from "@colyseus/sdk";
 import { Graphics, Sprite, type Container } from "pixi.js";
 import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
+import { aimTowerShooter } from "./views/BuildingView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
 const ARROW_MS = 140;
+const AOE_MS = 220;
 const COLLECT_MS = 220;
 
 export function listenForShots(room: Room, fx: Container): () => void {
@@ -42,7 +45,10 @@ export function listenForShots(room: Room, fx: Container): () => void {
       ) {
         return;
       }
-      spawnTowerLaser(fx, payload);
+      if (payload.buildingId) {
+        aimTowerShooter(payload.buildingId, payload.startX, payload.startY, payload.endX, payload.endY);
+      }
+      spawnTowerShot(fx, payload);
       playTowerShoot();
     },
   );
@@ -106,6 +112,74 @@ function spawnArrow(fx: Container, shot: ShotEvent): void {
       return;
     }
     sprite.destroy();
+  };
+  tick();
+}
+
+function spawnTowerShot(fx: Container, shot: TowerShotEvent): void {
+  if (shot.type === BuildingType.MAGE_TOWER) {
+    spawnTowerLaser(fx, shot);
+    return;
+  }
+  spawnTowerProjectile(fx, shot, () => {
+    if (shot.type === BuildingType.CANNON_TOWER) {
+      spawnAoeBurst(fx, shot.endX, shot.endY);
+    }
+  });
+}
+
+function spawnTowerProjectile(
+  fx: Container,
+  shot: TowerShotEvent,
+  onArrive?: () => void,
+): void {
+  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
+  const sprite = new Sprite(atlasTexture(visual.frame));
+  const aim = Math.atan2(shot.endY - shot.startY, shot.endX - shot.startX);
+  sprite.anchor.set(0.5);
+  sprite.width = shot.type === BuildingType.CANNON_TOWER ? 22 : 16;
+  sprite.height = shot.type === BuildingType.CANNON_TOWER ? 22 : 16;
+  sprite.rotation = aim;
+  sprite.position.set(shot.startX, shot.startY);
+  fx.addChild(sprite);
+  const started = performance.now();
+  const tick = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / ARROW_MS);
+    sprite.position.set(
+      shot.startX + (shot.endX - shot.startX) * t,
+      shot.startY + (shot.endY - shot.startY) * t,
+    );
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    sprite.destroy();
+    onArrive?.();
+  };
+  tick();
+}
+
+function spawnAoeBurst(fx: Container, x: number, y: number): void {
+  const radius = GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius;
+  const ring = new Graphics();
+  fx.addChild(ring);
+  const started = performance.now();
+  const tick = (): void => {
+    if (ring.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / AOE_MS);
+    ring.clear();
+    ring.circle(x, y, 8 + t * radius).fill({ color: 0xf97316, alpha: 0.45 * (1 - t) });
+    ring.circle(x, y, 8 + t * radius).stroke({ width: 3, color: 0xfbbf24, alpha: 0.9 * (1 - t) });
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    ring.destroy();
   };
   tick();
 }

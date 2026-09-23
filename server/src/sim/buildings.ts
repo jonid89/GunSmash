@@ -113,12 +113,6 @@ export function applyBuildingSell(
     if (match.building.type === BuildingType.STASH) {
       continue;
     }
-    if (
-      match.building.type !== BuildingType.WALL &&
-      match.building.type !== BuildingType.TOWER
-    ) {
-      continue;
-    }
 
     const stats = buildingLevelStats(match.building.type, match.building.level);
     player.wood += Math.floor(stats.wood * GAME_CONFIG.BUILDINGS.SELL_REFUND);

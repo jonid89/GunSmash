@@ -104,8 +104,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("SWORD");
       } else {
-        setSelectedBuilding(BuildingType.TOWER);
+        setSelectedBuilding(BuildingType.ARROW_TOWER);
       }
+    }
+    if (event.code === "Digit4" && getHotbarMode() === "BUILDINGS") {
+      setSelectedBuilding(BuildingType.MAGE_TOWER);
+    }
+    if (event.code === "Digit5" && getHotbarMode() === "BUILDINGS") {
+      setSelectedBuilding(BuildingType.CANNON_TOWER);
     }
     if (event.code === "KeyB") {
       lastPaintCell = undefined;

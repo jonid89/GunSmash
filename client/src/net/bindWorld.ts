@@ -6,7 +6,7 @@ import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, setPlayerHealthBar, type PlayerView } from "../render/views/PlayerView";
 import { createZombieView, setZombieAppearance, setZombieRotation } from "../render/views/ZombieView";
-import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, type BuildingView } from "../render/views/BuildingView";
+import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView } from "../render/views/ResourceView";
 
 export function bindWorld(
@@ -146,6 +146,7 @@ export function bindWorld(
     view.root.position.set(building.x, building.y);
     layers.buildings.addChild(view.root);
     buildingViews.set(id, view);
+    registerTowerShooter(id, view.shooter);
     view.lastHp = building.hp ?? 0;
     view.lastLevel = level;
     if (buildingsReady) {
@@ -176,6 +177,7 @@ export function bindWorld(
     if (buildingsReady && building.type === BuildingType.STASH) {
       events.onStashRemoved(building);
     }
+    unregisterTowerShooter(id);
     const view = buildingViews.get(id);
     if (!view) {
       return;

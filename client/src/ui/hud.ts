@@ -79,13 +79,12 @@ export function setBuildSelection(name: string): void {
   if (el) {
     el.textContent = name;
   }
-  syncHotbar(name);
 }
 
-export function syncHotbar(selectedName: string): void {
+export function syncHotbar(selectedType: string): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-build]");
   for (const button of buttons) {
-    button.classList.toggle("selected", button.dataset.build === selectedName.toLowerCase());
+    button.classList.toggle("selected", button.dataset.build === selectedType);
   }
 }
 
@@ -95,9 +94,12 @@ export function selectBuildingType(
   const names: Record<string, string> = {
     [BuildingType.STASH]: "Stash",
     [BuildingType.WALL]: "Wall",
-    [BuildingType.TOWER]: "Tower",
+    [BuildingType.ARROW_TOWER]: "Arrow Tower",
+    [BuildingType.MAGE_TOWER]: "Mage Tower",
+    [BuildingType.CANNON_TOWER]: "Cannon Tower",
   };
-  setBuildSelection(names[type] ?? "Wall");
+  setBuildSelection(names[type] ?? type);
+  syncHotbar(type);
 }
 
 export function setWaveHud(
