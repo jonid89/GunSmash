@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from "@zombs/shared";
 import type { Application, Container } from "pixi.js";
 
 export function followWorldTarget(
@@ -7,8 +8,9 @@ export function followWorldTarget(
   viewWidth: number,
   viewHeight: number,
 ): void {
-  world.scale.set(1);
-  world.position.set(viewWidth / 2 - x, viewHeight / 2 - y);
+  const zoom = GAME_CONFIG.VIEW.ZOOM;
+  world.scale.set(zoom);
+  world.position.set(viewWidth / 2 - x * zoom, viewHeight / 2 - y * zoom);
 }
 
 export function followLocalPlayer(
