@@ -4,61 +4,61 @@
  * `applyPaletteToDocument()` copies the same values into CSS variables.
  */
 export const PALETTE = {
-  player: {
-    skin: 0xf6d5b0,
-    legs: 0x8b5a2b,
-  },
-  zombie: {
-    skin: 0x8bc34a,
-    shirt: 0xff8a3c,
-    legs: 0x8b5a2b,
-  },
-  world: {
-    grass: 0x5dad46,
-    grassEdge: 0x3e8a32,
-    night: 0x1a2744,
-    canvas: 0x87c5e8,
-  },
-  status: {
-    hpGood: 0x7cdb4e,
-    hpBad: 0xef4444,
-    hpTrack: 0x1f2937,
-  },
-  resource: {
-    wood: 0x4caf50,
-    stone: 0x9ca3af,
-  },
-  accent: {
-    gold: 0xfacc15,
-    day: 0xfacc15,
-    nightHud: 0x38bdf8,
-  },
-  fx: {
-    slash: 0xffffff,
-    fire: 0xf97316,
-    fireEdge: 0xfbbf24,
-    arrow: 0x60a5fa,
-    spear: 0xe2e8f0,
-    lightning: 0xbfdbfe,
-    lightningCore: 0xffffff,
-    collect: 0xffffff,
-  },
-  minimap: {
-    fill: 0x1e4d1e,
-    border: 0x4caf50,
-    you: 0xf8fafc,
-    other: 0x9ca3af,
-    stash: 0xfacc15,
-  },
-  ui: {
-    bg: 0x141418,
-    panel: 0x27272a,
-    border: 0x3f3f46,
-    text: 0xe8e8ed,
-    danger: 0xff1f1f,
-    dangerStroke: 0x3f0000,
-    dangerText: 0xfca5a5,
-  },
+    player: {
+      skin: 0xffdfba,
+      legs: 0x5b3a29,
+    },
+    zombie: {
+      skin: 0x9be836, // Punchy, electric lime green for that friendly/goofy undead vibe
+      shirt: 0xff6b35,
+      legs: 0x5b3a29,
+    },
+    world: {
+      grass: 0x4b8b3b, // Grounded, easy-on-the-eyes meadow green for the large surface area
+      grassEdge: 0x356628, // Deep shadow edge for readable tile separation
+      night: 0x141b36,
+      canvas: 0x092328,
+    },
+    status: {
+      hpGood: 0x22c55e,
+      hpBad: 0xef4444,
+      hpTrack: 0x182026,
+    },
+    resource: {
+      wood: 0x1e6f42, // Lush canopy forest green (contrasts cleanly over the meadow grass)
+      stone: 0x94a3b8,
+    },
+    accent: {
+      gold: 0xfbbf24,
+      day: 0xfde047,
+      nightHud: 0x38bdf8,
+    },
+    fx: {
+      slash: 0xffffff,
+      fire: 0xf97316,
+      fireEdge: 0xfde047,
+      arrow: 0x60a5fa,
+      spear: 0xe2e8f0,
+      lightning: 0x93c5fd,
+      lightningCore: 0xffffff,
+      collect: 0xfef08a,
+    },
+    minimap: {
+      fill: 0x1e3a1e,
+      border: 0x4b8b3b,
+      you: 0xffffff,
+      other: 0xf87171,
+      stash: 0xfbbf24,
+    },
+    ui: {
+      bg: 0x1e1e2f,
+      panel: 0x2b2d42,
+      border: 0x4a4e69,
+      text: 0xf8fafc,
+      danger: 0xf43f5e,
+      dangerStroke: 0x4c0519,
+      dangerText: 0xfecdd3,
+    },
 } as const;
 
 export function toCss(color: number): string {
