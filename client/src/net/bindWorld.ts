@@ -5,7 +5,7 @@ import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
-import { createZombieView, setZombieAppearance, setZombieRotation } from "../render/views/ZombieView";
+import { createZombieView, destroyZombieView, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView } from "../render/views/ResourceView";
 
@@ -15,7 +15,7 @@ export function bindWorld(
 ): void {
   const events = createWorldEvents(room);
   const playerViews = new Map<string, PlayerView>();
-  const zombieViews = new Map<string, Sprite>();
+  const zombieViews = new Map<string, ZombieView>();
   const resourceViews = new Map<string, Sprite>();
   const buildingViews = new Map<string, BuildingView>();
   const callbacks = getStateCallbacks(room);
@@ -103,19 +103,13 @@ export function bindWorld(
       return;
     }
     const view = createZombieView(zombie.type ?? 0);
-    view.position.set(zombie.x, zombie.y);
-    let lastX = zombie.x;
-    let lastY = zombie.y;
-    layers.actors.addChild(view);
+    syncZombieRig(view, zombie.x, zombie.y);
+    layers.actors.addChild(view.root);
     zombieViews.set(id, view);
     events.refreshZombieCounts();
 
     callbacks(zombie).onChange(() => {
-      setZombieAppearance(view, zombie.type ?? 0);
-      setZombieRotation(view, lastX, lastY, zombie.x, zombie.y);
-      lastX = zombie.x;
-      lastY = zombie.y;
-      view.position.set(zombie.x, zombie.y);
+      syncZombieRig(view, zombie.x, zombie.y);
       events.refreshZombieCounts();
     });
   };
@@ -126,7 +120,7 @@ export function bindWorld(
     if (!view) {
       return;
     }
-    view.destroy();
+    destroyZombieView(view);
     zombieViews.delete(id);
     events.refreshZombieCounts();
   });

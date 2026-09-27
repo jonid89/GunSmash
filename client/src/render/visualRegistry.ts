@@ -48,13 +48,13 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
 };
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
-  zombie00: { size: 52, frame: "zombie00.png" },
-  zombie01: { size: 40, frame: "zombie01.png" },
-  zombie02: { size: 60, frame: "zombie02.png" },
+  zombie00: { size: 52, frame: "zombie00_body.png" },
+  zombie01: { size: 40, frame: "zombie00_body.png" },
+  zombie02: { size: 60, frame: "zombie00_body.png" },
 };
 
 const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
-const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombie00.png" };
+const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombie00_body.png" };
 const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword00.png" };
 
 const WEAPON_VISUALS: Record<string, WeaponVisual> = {

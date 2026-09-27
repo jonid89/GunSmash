@@ -3,6 +3,7 @@ import type { Room } from "@colyseus/sdk";
 import type { Application, Container, Graphics } from "pixi.js";
 import { followLocalPlayer } from "./camera";
 import { tickPlayerRigs } from "./views/PlayerView";
+import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
 import { paintCycleBar, startWaveHud } from "../ui/hud";
@@ -21,7 +22,9 @@ export function startSessionLoop(
   const updatePreview = startBuildPreview(world);
 
   app.ticker.add(() => {
-    tickPlayerRigs(performance.now(), app.ticker.deltaMS);
+    const now = performance.now();
+    tickPlayerRigs(now, app.ticker.deltaMS);
+    tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number }
       | undefined;

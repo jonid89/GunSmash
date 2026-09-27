@@ -262,3 +262,9 @@
 - [ ] Legs animate procedurally only when the character is moving.
 - [ ] Weapon rotates from a shoulder pivot during attacks without breaking VFX.
 
+## 39. Modular 3/4 Zombie Rig
+- [ ] Zombies render using separate head, body, shirt, hand, and leg sprites.
+- [ ] Zombie flips horizontally based on movement direction.
+- [ ] Zombie scale is visibly smaller than the hero.
+- [ ] Zombie legs animate procedurally (slower than hero, back leg tilted).
+

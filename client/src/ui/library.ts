@@ -2,7 +2,8 @@ import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
-import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual, lookupZombieVisual } from "../render/visualRegistry";
+import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
+import { createZombieView } from "../render/views/ZombieView";
 import { syncDockButtons } from "./dock";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
@@ -432,6 +433,20 @@ async function paintLook(
 ): Promise<void> {
   const app = await getPreviewApp();
   clearStage(app);
+  if (look.kind === "zombie") {
+    const view = createZombieView(0, false);
+    view.root.position.set(PREVIEW / 2, PREVIEW / 2 + 10);
+    view.root.scale.set(1.15);
+    app.stage.addChild(view.root);
+    app.render();
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.clearRect(0, 0, PREVIEW, PREVIEW);
+      ctx.drawImage(app.canvas, 0, 0, PREVIEW, PREVIEW);
+    }
+    view.root.destroy();
+    return;
+  }
   const sprite = new Sprite();
   sprite.anchor.set(0.5);
   if (look.kind === "building") {
@@ -440,17 +455,11 @@ async function paintLook(
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = size;
     sprite.height = size;
-  } else if (look.kind === "weapon") {
+  } else {
     const visual = lookupWeaponVisual(look.visualId);
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = visual.size;
     sprite.height = visual.size;
-  } else {
-    const visual = lookupZombieVisual(look.visualId);
-    const size = Math.min(36, visual.size);
-    sprite.texture = atlasTexture(visual.frame);
-    sprite.width = size;
-    sprite.height = size;
   }
   sprite.position.set(PREVIEW / 2, PREVIEW / 2);
   app.stage.addChild(sprite);
