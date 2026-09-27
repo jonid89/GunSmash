@@ -2,18 +2,22 @@ import {
   GAME_CONFIG,
   ResourceType,
   WeaponType,
+  aabbFromCenter,
+  buildingLevelStats,
+  closestPointOnAabb,
   weaponConeRad,
   type CollectVfxEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { hitZombiesInCone } from "./combat.js";
 import type { SpatialHash } from "./spatialHash.js";
 
-const axe = GAME_CONFIG.WEAPONS.axe;
+const pickaxe = GAME_CONFIG.WEAPONS.pickaxe;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
-const COOLDOWN_SEC = axe.cooldown / 1000;
+const COOLDOWN_SEC = pickaxe.cooldown / 1000;
 
 export function applyHarvest(
   state: GameState,
@@ -30,7 +34,7 @@ export function applyHarvest(
   const swings: SwordSwingEvent[] = [];
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isHarvesting || input.isShooting || input.isMelee) {
+    if (!input?.isHarvesting || input.isShooting || input.isMelee || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
@@ -40,28 +44,62 @@ export function applyHarvest(
     const node = closestNodeInRange(state, player.x, player.y);
     if (node) {
       if (node.type === ResourceType.WOOD) {
-        player.wood += axe.amount;
+        player.wood += pickaxe.amount;
       } else if (node.type === ResourceType.STONE) {
-        player.stone += axe.amount;
+        player.stone += pickaxe.amount;
       }
       collectVfx.push({ x: node.x, y: node.y });
     }
 
-    hitZombiesInCone(state, player, axe.range, weaponConeRad(axe.cone), axe.damage, hash);
+    repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair);
+    hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash);
     cooldowns.set(sessionId, COOLDOWN_SEC);
     swings.push({
       x: player.x,
       y: player.y,
       aim: player.aim,
-      weapon: WeaponType.AXE,
+      weapon: WeaponType.PICKAXE,
     });
   }
   return { collectVfx, swings };
 }
 
+function repairOwnedBuildingsInCone(
+  state: GameState,
+  player: Player,
+  range: number,
+  coneHalf: number,
+  amount: number,
+): void {
+  for (const building of state.buildings.values()) {
+    if (building.ownerId !== player.id) {
+      continue;
+    }
+    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const point = closestPointOnAabb(player.x, player.y, box);
+    const dx = point.x - player.x;
+    const dy = point.y - player.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > range) {
+      continue;
+    }
+    if (dist > 0.001) {
+      const angleTo = Math.atan2(dy, dx);
+      if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
+        continue;
+      }
+    }
+    const maxHp = buildingLevelStats(building.type, building.level).maxHp;
+    if (building.hp >= maxHp) {
+      continue;
+    }
+    building.hp = Math.min(maxHp, building.hp + amount);
+  }
+}
+
 function closestNodeInRange(state: GameState, x: number, y: number) {
   let closest: { type: string; x: number; y: number } | undefined;
-  let closestDist: number = axe.range;
+  let closestDist: number = pickaxe.range;
   for (const node of state.resources.values()) {
     const dist = Math.hypot(node.x - x, node.y - y);
     if (dist <= closestDist) {
@@ -70,4 +108,15 @@ function closestNodeInRange(state: GameState, x: number, y: number) {
     }
   }
   return closest;
+}
+
+function wrapAngle(radians: number): number {
+  let value = radians;
+  while (value > Math.PI) {
+    value -= Math.PI * 2;
+  }
+  while (value < -Math.PI) {
+    value += Math.PI * 2;
+  }
+  return value;
 }

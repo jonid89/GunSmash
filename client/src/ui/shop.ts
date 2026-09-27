@@ -32,6 +32,7 @@ export function startShop(room: Room): () => void {
           spearUnlocked?: boolean;
           staffUnlocked?: boolean;
           armorUnlocked?: boolean;
+          potions?: number;
         }
       | undefined;
     const gold = player?.gold ?? 0;
@@ -42,7 +43,8 @@ export function startShop(room: Room): () => void {
     const spearUnlocked = Boolean(player?.spearUnlocked);
     const staffUnlocked = Boolean(player?.staffUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
-    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}`;
+    const potions = player?.potions ?? 0;
+    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}`;
     if (key === lastShopKey) {
       return;
     }
@@ -150,6 +152,20 @@ export function startShop(room: Room): () => void {
       gold,
       cost: GAME_CONFIG.SHOP.armor.gold,
     });
+    const potion = GAME_CONFIG.ITEMS.potion;
+    addItem(content, {
+      id: "potion",
+      name: "Healing Potion",
+      lines: [
+        `Restores ${potion.heal} HP`,
+        `Stack ${potions}/${potion.maxStack}`,
+        `Cost ${GAME_CONFIG.SHOP.potion.gold} gold`,
+      ],
+      owned: potions >= potion.maxStack,
+      ownedLabel: "Full",
+      gold,
+      cost: GAME_CONFIG.SHOP.potion.gold,
+    });
   };
 
   const setOpen = (next: boolean): void => {
@@ -215,10 +231,11 @@ export function startShop(room: Room): () => void {
 function addItem(
   content: HTMLElement,
   item: {
-    id: "bow" | "sword" | "mace" | "fireball" | "spear" | "staff" | "armor";
+    id: "bow" | "sword" | "mace" | "fireball" | "spear" | "staff" | "armor" | "potion";
     name: string;
     lines: string[];
     owned: boolean;
+    ownedLabel?: string;
     gold: number;
     cost: number;
   },
@@ -240,7 +257,7 @@ function addItem(
   buy.className = "shop-buy";
   buy.dataset.item = item.id;
   if (item.owned) {
-    buy.textContent = "Owned";
+    buy.textContent = item.ownedLabel ?? "Owned";
     buy.disabled = true;
   } else {
     buy.textContent = `Buy (${item.cost} gold)`;

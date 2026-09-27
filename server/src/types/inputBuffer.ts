@@ -8,7 +8,8 @@ export type StoredInput = {
   isShooting: boolean;
   isHarvesting: boolean;
   isMelee: boolean;
-  weapon: "axe" | "bow" | "sword" | "mace" | "fireball" | "spear" | "staff";
+  isUsingPotion: boolean;
+  weapon: "pickaxe" | "bow" | "sword" | "mace" | "fireball" | "spear" | "staff";
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
   upgradeIntent?: UpgradeIntent;

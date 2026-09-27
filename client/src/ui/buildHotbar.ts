@@ -1,24 +1,25 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, buildingLimit, isBuildingType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingLimit, isBuildingType } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
-export type ActiveTool = "AXE" | "BOW" | "SWORD" | "MACE" | "FIREBALL" | "SPEAR" | "STAFF";
+export type ActiveTool = "PICKAXE" | "BOW" | "SWORD" | "MACE" | "FIREBALL" | "SPEAR" | "STAFF" | "POTION";
 
 type SelectionListener = (type: SelectedBuilding) => void;
 
 const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.STASH;
 let hotbarMode: HotbarMode = "WEAPONS";
-let activeTool: ActiveTool = "AXE";
+let activeTool: ActiveTool = "PICKAXE";
 let swordOwned = false;
 let bowOwned = false;
 let maceOwned = false;
 let fireballOwned = false;
 let spearOwned = false;
 let staffOwned = false;
+let potionCount = 0;
 let stashOwned = false;
 let hotbarRoom: Room | undefined;
 
@@ -105,7 +106,7 @@ export function setActiveTool(tool: ActiveTool): void {
 export function setSwordUnlocked(unlocked: boolean): void {
   swordOwned = unlocked;
   if (activeTool === "SWORD" && !swordOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
   syncHotbarChrome();
 }
@@ -122,7 +123,7 @@ export function setStashOwned(owned: boolean): void {
 export function setBowUnlocked(unlocked: boolean): void {
   bowOwned = unlocked;
   if (activeTool === "BOW" && !bowOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
   syncHotbarChrome();
 }
@@ -130,7 +131,7 @@ export function setBowUnlocked(unlocked: boolean): void {
 export function setMaceUnlocked(unlocked: boolean): void {
   maceOwned = unlocked;
   if (activeTool === "MACE" && !maceOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
   syncHotbarChrome();
 }
@@ -138,7 +139,7 @@ export function setMaceUnlocked(unlocked: boolean): void {
 export function setFireballUnlocked(unlocked: boolean): void {
   fireballOwned = unlocked;
   if (activeTool === "FIREBALL" && !fireballOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
   syncHotbarChrome();
 }
@@ -146,15 +147,20 @@ export function setFireballUnlocked(unlocked: boolean): void {
 export function setSpearUnlocked(unlocked: boolean): void {
   spearOwned = unlocked;
   if (activeTool === "SPEAR" && !spearOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
+  syncHotbarChrome();
+}
+
+export function setPotionCount(count: number): void {
+  potionCount = Math.max(0, Math.round(count));
   syncHotbarChrome();
 }
 
 export function setStaffUnlocked(unlocked: boolean): void {
   staffOwned = unlocked;
   if (activeTool === "STAFF" && !staffOwned) {
-    activeTool = "AXE";
+    activeTool = "PICKAXE";
   }
   syncHotbarChrome();
 }
@@ -190,8 +196,8 @@ export function startBuildHotbar(room: Room): () => void {
       return;
     }
     const tool = target.dataset.tool;
-    if (tool === "axe") {
-      setActiveTool("AXE");
+    if (tool === "pickaxe") {
+      setActiveTool("PICKAXE");
       return;
     }
     if (tool === "bow") {
@@ -216,6 +222,10 @@ export function startBuildHotbar(room: Room): () => void {
     }
     if (tool === "staff") {
       setActiveTool("STAFF");
+      return;
+    }
+    if (tool === "potion") {
+      setActiveTool("POTION");
       return;
     }
     const build = target.dataset.build;
@@ -303,14 +313,21 @@ function syncHotbarChrome(): void {
       button.classList.toggle("locked", !staff);
       button.disabled = !staff;
     }
+    if (tool === "potion") {
+      const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
+      button.textContent = `8: Potion ${potionCount}/${maxStack}`;
+      button.classList.toggle("locked", potionCount <= 0);
+      button.disabled = false;
+    }
     const selected =
-      (tool === "axe" && activeTool === "AXE") ||
+      (tool === "pickaxe" && activeTool === "PICKAXE") ||
       (tool === "bow" && activeTool === "BOW") ||
       (tool === "sword" && activeTool === "SWORD") ||
       (tool === "mace" && activeTool === "MACE") ||
       (tool === "fireball" && activeTool === "FIREBALL") ||
       (tool === "spear" && activeTool === "SPEAR") ||
-      (tool === "staff" && activeTool === "STAFF");
+      (tool === "staff" && activeTool === "STAFF") ||
+      (tool === "potion" && activeTool === "POTION");
     button.classList.toggle("selected", selected);
   }
 

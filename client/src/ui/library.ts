@@ -21,7 +21,7 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 52;
-const WEAPON_ORDER = ["axe", "bow", "sword", "mace", "fireball", "spear", "staff"] as const;
+const WEAPON_ORDER = ["pickaxe", "bow", "sword", "mace", "fireball", "spear", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
@@ -322,6 +322,9 @@ function renderWeapons(content: HTMLElement): void {
     const lines: string[] = [];
     if ("damage" in stats) {
       lines.push(`Damage ${stats.damage}`);
+    }
+    if ("repair" in stats) {
+      lines.push(`Repair ${stats.repair}`);
     }
     if ("amount" in stats) {
       lines.push(`Harvest ${stats.amount}`);

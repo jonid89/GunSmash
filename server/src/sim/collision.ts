@@ -23,6 +23,7 @@ export function separateFromBuildings(
 ): { x: number; y: number } {
   const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
   const circles = nearbyZombieCircles(state, hash, x, y, radius, excludeZombieId);
+  appendResourceSolids(state, boxes, circles);
   return separateAgainst(x, y, radius, boxes, circles);
 }
 
@@ -35,6 +36,11 @@ export function separatePlayer(
 ): { x: number; y: number } {
   const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
   const circles = nearbyZombieCircles(state, hash, x, y, radius);
+  appendResourceSolids(state, boxes, circles);
+  return separateAgainst(x, y, radius, boxes, circles);
+}
+
+function appendResourceSolids(state: GameState, boxes: Aabb[], circles: Circle[]): void {
   for (const node of state.resources.values()) {
     if (node.type === ResourceType.WOOD) {
       circles.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS });
@@ -42,7 +48,6 @@ export function separatePlayer(
     }
     boxes.push(aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
   }
-  return separateAgainst(x, y, radius, boxes, circles);
 }
 
 function nearbyZombieCircles(

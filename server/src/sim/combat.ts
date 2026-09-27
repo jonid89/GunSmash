@@ -32,7 +32,7 @@ export function resolveHitscan(
 
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isShooting || input.isMelee || input.isHarvesting) {
+    if (!input?.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
@@ -145,7 +145,7 @@ export function resolveMelee(
 
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isMelee || input.isShooting || input.isHarvesting) {
+    if (!input?.isMelee || input.isShooting || input.isHarvesting || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {

@@ -94,7 +94,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit1") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("AXE");
+        setActiveTool("PICKAXE");
       } else {
         setSelectedBuilding(BuildingType.STASH);
       }
@@ -135,6 +135,11 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.code === "Digit7") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("STAFF");
+      }
+    }
+    if (event.code === "Digit8") {
+      if (getHotbarMode() === "WEAPONS") {
+        setActiveTool("POTION");
       }
     }
     if (event.code === "KeyB") {
@@ -220,9 +225,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       moveY,
       aim: aimAtPointer(room, world, pointerX, pointerY),
       isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
-      isHarvesting: usingTool && tool === "AXE",
+      isHarvesting: usingTool && tool === "PICKAXE",
       isMelee: usingTool && (tool === "SWORD" || tool === "MACE" || tool === "SPEAR"),
-      weapon: tool.toLowerCase() as PlayerInput["weapon"],
+      isUsingPotion: usingTool && tool === "POTION",
+      weapon: (tool === "POTION" ? "pickaxe" : tool.toLowerCase()) as PlayerInput["weapon"],
       bits: 0,
     };
     const nextBuild = paintQueue.shift();
@@ -343,6 +349,7 @@ function sameInput(a: PlayerInput, b: PlayerInput): boolean {
     a.isShooting === b.isShooting &&
     a.isHarvesting === b.isHarvesting &&
     a.isMelee === b.isMelee &&
+    a.isUsingPotion === b.isUsingPotion &&
     a.weapon === b.weapon &&
     a.bits === b.bits &&
     sameBuild(a.buildIntent, b.buildIntent) &&

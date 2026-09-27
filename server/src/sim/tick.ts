@@ -8,6 +8,7 @@ import { applyHealthRegen, type RegenContext } from "./regen.js";
 import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
+import { applyPotions } from "./potions.js";
 import type { SpatialHash } from "./spatialHash.js";
 import { resolveTowers } from "./towers.js";
 import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
@@ -30,6 +31,7 @@ export function stepSimulation(
   meleeCooldowns: Map<string, number>,
   zombieAttackCooldowns: Map<string, number>,
   harvestCooldowns: Map<string, number>,
+  potionCooldowns: Map<string, number>,
   buildings: BuildingContext,
   towerCooldowns: Map<string, number>,
   godMode: Set<string>,
@@ -40,6 +42,7 @@ export function stepSimulation(
 ): SimEvents {
   buildings.removals.length = 0;
   applyMovement(state, inputs, fastMove, hash);
+  applyPotions(state, inputs, potionCooldowns);
   const harvest = applyHarvest(state, inputs, harvestCooldowns, hash);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs, buildings);

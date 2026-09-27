@@ -26,6 +26,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly meleeCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();
   private readonly harvestCooldowns = new Map<string, number>();
+  private readonly potionCooldowns = new Map<string, number>();
   private readonly hash = new SpatialHash();
   private readonly buildings = {
     nextBuildingId: 0,
@@ -52,6 +53,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.meleeCooldowns,
         this.zombieAttackCooldowns,
         this.harvestCooldowns,
+        this.potionCooldowns,
         this.buildings,
         this.towerCooldowns,
         this.godMode,
@@ -166,6 +168,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.spearUnlocked = false;
     player.staffUnlocked = false;
     player.armorUnlocked = false;
+    player.potions = 0;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);
@@ -177,11 +180,13 @@ export class GameRoom extends Room<{ state: GameState }> {
       isShooting: false,
       isHarvesting: false,
       isMelee: false,
-      weapon: "axe",
+      isUsingPotion: false,
+      weapon: "pickaxe",
     });
     this.weaponCooldowns.set(client.sessionId, 0);
     this.meleeCooldowns.set(client.sessionId, 0);
     this.harvestCooldowns.set(client.sessionId, 0);
+    this.potionCooldowns.set(client.sessionId, 0);
   }
 
   onLeave(client: Client): void {
@@ -191,6 +196,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.weaponCooldowns.delete(client.sessionId);
     this.meleeCooldowns.delete(client.sessionId);
     this.harvestCooldowns.delete(client.sessionId);
+    this.potionCooldowns.delete(client.sessionId);
     this.godMode.delete(client.sessionId);
     this.fastMove.delete(client.sessionId);
     this.regen.lastHitRemaining.delete(client.sessionId);

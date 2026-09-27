@@ -78,6 +78,16 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
     player.armorUnlocked = true;
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
+    return;
+  }
+
+  if (item === "potion") {
+    const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
+    if (player.potions >= maxStack) {
+      return;
+    }
+    player.gold -= listing.gold;
+    player.potions = Math.min(maxStack, player.potions + 1);
   }
 }
 

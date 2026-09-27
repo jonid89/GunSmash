@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 
 export const WeaponType = {
-  AXE: "axe",
+  PICKAXE: "pickaxe",
   BOW: "bow",
   SWORD: "sword",
   MACE: "mace",

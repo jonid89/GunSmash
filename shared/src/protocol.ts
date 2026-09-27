@@ -51,6 +51,7 @@ export type PlayerInput = {
   isShooting: boolean;
   isHarvesting: boolean;
   isMelee: boolean;
+  isUsingPotion: boolean;
   weapon: WeaponType;
   bits: number;
   buildIntent?: BuildIntent;
@@ -88,7 +89,7 @@ export type SwordSwingEvent = {
   x: number;
   y: number;
   aim: number;
-  weapon: "axe" | "sword" | "mace" | "spear";
+  weapon: "pickaxe" | "sword" | "mace" | "spear";
 };
 
 export type CollectVfxEvent = {

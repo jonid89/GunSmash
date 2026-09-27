@@ -272,3 +272,8 @@
 - [ ] Sprites tint correctly using colors from `palette.ts`.
 - [ ] UI elements successfully read CSS variables derived from the palette.
 
+## 41. Resource Collisions, Repair, and Potions
+- [ ] Zombies collide with trees and rocks.
+- [ ] Pickaxe properly repairs owned buildings on hit.
+- [ ] Healing potion can be purchased, stacks to 10, and restores 100 HP.
+

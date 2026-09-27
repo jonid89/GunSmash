@@ -19,6 +19,7 @@ export const Player = schema(
     spearUnlocked: t.boolean(),
     staffUnlocked: t.boolean(),
     armorUnlocked: t.boolean(),
+    potions: t.uint8(),
     isAdmin: t.boolean(),
   },
   "Player",

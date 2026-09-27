@@ -42,6 +42,7 @@ export function bindWorld(
     let lastSpear = Boolean(player.spearUnlocked);
     let lastStaff = Boolean(player.staffUnlocked);
     let lastArmor = Boolean(player.armorUnlocked);
+    let lastPotions = player.potions ?? 0;
     events.onPlayerJoin(player, sessionId);
     layers.actors.addChild(view.root);
     playerViews.set(sessionId, view);
@@ -77,6 +78,9 @@ export function bindWorld(
         if (!lastArmor && player.armorUnlocked) {
           events.onShopBuy("armor", sessionId);
         }
+        if ((player.potions ?? 0) > lastPotions) {
+          events.onShopBuy("potion", sessionId);
+        }
         lastSword = Boolean(player.swordUnlocked);
         lastBow = Boolean(player.bowUnlocked);
         lastMace = Boolean(player.maceUnlocked);
@@ -84,6 +88,7 @@ export function bindWorld(
         lastSpear = Boolean(player.spearUnlocked);
         lastStaff = Boolean(player.staffUnlocked);
         lastArmor = Boolean(player.armorUnlocked);
+        lastPotions = player.potions ?? 0;
       }
     });
   };

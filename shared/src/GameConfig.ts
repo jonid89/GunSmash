@@ -37,7 +37,7 @@ export const GAME_CONFIG = {
 
   // `cone` is degrees (half-angle). Combat converts with weaponConeRad.
   WEAPONS: {
-    axe: { damage: 8, range: 60, cooldown: 500, cone: 45, amount: 5, visualId: "axe00" },
+    pickaxe: { damage: 8, range: 60, cooldown: 500, cone: 45, amount: 5, repair: 8, visualId: "pickaxe00" },
     bow: { damage: 25, range: 600, cooldown: 800, cone: 1, visualId: "bow00" },
     sword: { damage: 20, range: 65, cooldown: 400, cone: 60, visualId: "sword00" },
     mace: { damage: 24, range: 65, cooldown: 750, cone: 80, knockback: 120, visualId: "mace00" },
@@ -117,6 +117,10 @@ export const GAME_CONFIG = {
     ROCK_SIZE: 22,
   },
 
+  ITEMS: {
+    potion: { heal: 100, maxStack: 10, cooldown: 500, visualId: "potion00" },
+  },
+
   SHOP: {
     bow: { gold: 50 },
     sword: { gold: 100 },
@@ -125,6 +129,7 @@ export const GAME_CONFIG = {
     spear: { gold: 80 },
     staff: { gold: 150 },
     armor: { gold: 150, maxHp: 50 },
+    potion: { gold: 25 },
   },
 } as const;
 
