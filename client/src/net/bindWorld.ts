@@ -31,7 +31,7 @@ export function bindWorld(
     if (playerViews.has(sessionId)) {
       return;
     }
-    const view = createPlayerView(sessionId);
+    const view = createPlayerView(sessionId, sessionId === room.sessionId);
     syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;

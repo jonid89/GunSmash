@@ -21,7 +21,6 @@ const WEAPON_NUDGE_Y = 0;
 const REST_WEAPON = -(IDLE_WEAPON_ANGLE_DEG * Math.PI) / 180;
 const SWING_MS = 180;
 const WALK_STEP = 0.014;
-const WALK_TRAVEL = 2;
 const MOVE_EPS = 0.4;
 const HERO_SCALE = 0.75;
 
@@ -33,17 +32,26 @@ export type PlayerView = {
   leftLeg: Sprite;
   rightLeg: Sprite;
   weaponMount: Container;
+  slash: Graphics;
   hpFill: Graphics;
   x: number;
   y: number;
   walkPhase: number;
   movingUntil: number;
   swingUntil: number;
+  swingFrom: number;
+  swingTo: number;
+  slashFrom: number;
+  slashTo: number;
+  slashRadius: number;
+  charging: boolean;
+  chargeAim: number;
+  local: boolean;
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
 };
 
-export function createPlayerView(sessionId: string): PlayerView {
+export function createPlayerView(sessionId: string, isLocal = false): PlayerView {
   const root = new Container();
   const figure = new Container();
   figure.scale.set(HERO_SCALE);
@@ -66,8 +74,8 @@ export function createPlayerView(sessionId: string): PlayerView {
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
   head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
-  const leftLegRest = { x: -3, y: bodyBottom - 6 };
-  const rightLegRest = { x: 3, y: bodyBottom - 6 };
+  const leftLegRest = { x: -5, y: bodyBottom - 6 };
+  const rightLegRest = { x: 5, y: bodyBottom - 6 };
   leftLeg.position.set(leftLegRest.x, leftLegRest.y);
   rightLeg.position.set(rightLegRest.x, rightLegRest.y);
 
@@ -82,6 +90,9 @@ export function createPlayerView(sessionId: string): PlayerView {
 
   figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
   root.addChild(figure);
+
+  const slash = new Graphics();
+  root.addChild(slash);
 
   const barY = head.y - head.height / 2 - 10;
   const hpBg = new Graphics();
@@ -98,12 +109,21 @@ export function createPlayerView(sessionId: string): PlayerView {
     leftLeg,
     rightLeg,
     weaponMount,
+    slash,
     hpFill,
     x: 0,
     y: 0,
     walkPhase: 0,
     movingUntil: 0,
     swingUntil: 0,
+    swingFrom: REST_WEAPON,
+    swingTo: REST_WEAPON,
+    slashFrom: REST_WEAPON,
+    slashTo: REST_WEAPON,
+    slashRadius: 0,
+    charging: false,
+    chargeAim: 0,
+    local: isLocal,
     leftLegRest,
     rightLegRest,
   };
@@ -133,7 +153,13 @@ export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: numbe
   }
 }
 
-export function playPlayerSwingAt(x: number, y: number): void {
+export function playPlayerSwingAt(
+  x: number,
+  y: number,
+  aim: number,
+  coneRad: number,
+  slashRadius = 0,
+): void {
   let closest: PlayerView | undefined;
   let closestDist = 24;
   for (const view of rigs) {
@@ -143,31 +169,71 @@ export function playPlayerSwingAt(x: number, y: number): void {
       closest = view;
     }
   }
-  if (closest) {
-    closest.swingUntil = performance.now() + SWING_MS;
+  if (!closest) {
+    return;
   }
+  startConeSwing(closest, aim, coneRad, slashRadius);
 }
 
 export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
     if (now < view.movingUntil) {
       view.walkPhase += deltaMS * WALK_STEP;
-      const stride = Math.sin(view.walkPhase) * WALK_TRAVEL;
-      view.leftLeg.position.set(view.leftLegRest.x + stride, view.leftLegRest.y);
-      view.rightLeg.position.set(view.rightLegRest.x - stride, view.rightLegRest.y);
+      const mid = (view.leftLegRest.x + view.rightLegRest.x) / 2;
+      const span = (view.rightLegRest.x - view.leftLegRest.x) / 2;
+      const stride = Math.sin(view.walkPhase) * span;
+      view.leftLeg.position.set(mid + stride, view.leftLegRest.y);
+      view.rightLeg.position.set(mid - stride, view.rightLegRest.y);
     } else {
       view.leftLeg.position.set(view.leftLegRest.x, view.leftLegRest.y);
       view.rightLeg.position.set(view.rightLegRest.x, view.rightLegRest.y);
     }
 
-    if (view.swingUntil > now) {
-      const t = 1 - (view.swingUntil - now) / SWING_MS;
-      const arc = Math.sin(t * Math.PI);
-      view.weaponMount.rotation = REST_WEAPON - arc * 1.1;
-    } else {
+    if (view.swingUntil <= 0) {
       view.weaponMount.rotation = REST_WEAPON;
+      view.slash.clear();
+      continue;
+    }
+    const t = Math.min(1, 1 - (view.swingUntil - now) / SWING_MS);
+    const u = Math.max(0, t);
+    view.weaponMount.rotation = view.swingFrom + (view.swingTo - view.swingFrom) * u;
+    drawSwingSlash(view, u);
+    if (t >= 1) {
+      view.weaponMount.rotation = view.swingTo;
+      view.swingUntil = 0;
+      view.slash.clear();
     }
   }
+}
+
+function mountRotationFromAim(aim: number, facing: number): number {
+  return facing < 0 ? Math.PI - aim : aim;
+}
+
+function startConeSwing(view: PlayerView, aim: number, coneRad: number, slashRadius: number): void {
+  const facing = view.figure.scale.x < 0 ? -1 : 1;
+  const center = mountRotationFromAim(aim, facing);
+  view.swingFrom = center - coneRad;
+  view.swingTo = center + coneRad;
+  view.slashFrom = aim - coneRad * facing;
+  view.slashTo = aim + coneRad * facing;
+  view.slashRadius = slashRadius;
+  view.swingUntil = performance.now() + SWING_MS;
+  view.weaponMount.rotation = view.swingFrom;
+  drawSwingSlash(view, 0);
+}
+
+function drawSwingSlash(view: PlayerView, t: number): void {
+  view.slash.clear();
+  if (view.slashRadius <= 0) {
+    return;
+  }
+  const current = view.slashFrom + (view.slashTo - view.slashFrom) * t;
+  view.slash.arc(0, 0, view.slashRadius, view.slashFrom, current, view.slashTo < view.slashFrom).stroke({
+    width: 3,
+    color: 0xffffff,
+    alpha: 0.9 * (1 - t * 0.35),
+  });
 }
 
 export function setPlayerHealthBar(

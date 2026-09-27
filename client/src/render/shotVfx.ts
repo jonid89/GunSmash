@@ -2,6 +2,7 @@ import {
   BuildingType,
   GAME_CONFIG,
   MESSAGE,
+  isWeaponType,
   weaponConeRad,
   type CollectVfxEvent,
   type ShotEvent,
@@ -34,7 +35,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
       return;
     }
     spawnPlayerShot(fx, payload);
-    playPlayerSwingAt(payload.x, payload.y);
+    playPlayerSwingAt(payload.x, payload.y, payload.aim, coneFromWeapon(payload.weapon));
     playShoot();
   });
 
@@ -68,7 +69,13 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnMeleeSwing(fx, payload);
-      playPlayerSwingAt(payload.x, payload.y);
+      playPlayerSwingAt(
+        payload.x,
+        payload.y,
+        payload.aim,
+        coneFromWeapon(payload.weapon),
+        slashRadiusFor(payload.weapon),
+      );
       playSwing();
     },
   );
@@ -90,6 +97,20 @@ export function listenForShots(room: Room, fx: Container): () => void {
     unbindSwing();
     unbindCollect();
   };
+}
+
+function coneFromWeapon(id: string | undefined): number {
+  if (!id || !isWeaponType(id)) {
+    return weaponConeRad(GAME_CONFIG.WEAPONS.sword.cone);
+  }
+  return weaponConeRad(GAME_CONFIG.WEAPONS[id].cone);
+}
+
+function slashRadiusFor(id: string | undefined): number {
+  if (!id || id === "spear" || !isWeaponType(id)) {
+    return 0;
+  }
+  return Math.max(18, GAME_CONFIG.WEAPONS[id].range * 0.55);
 }
 
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
@@ -220,32 +241,7 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
 function spawnMeleeSwing(fx: Container, swing: SwordSwingEvent): void {
   if (swing.weapon === "spear") {
     spawnSpearThrust(fx, swing);
-    return;
   }
-  const weapon = GAME_CONFIG.WEAPONS[swing.weapon ?? "sword"];
-  const half = weaponConeRad(weapon.cone);
-  const radius = Math.max(18, weapon.range * 0.55);
-  const slash = new Graphics();
-  slash.arc(swing.x, swing.y, radius, swing.aim - half, swing.aim + half).stroke({
-    width: 3,
-    color: 0xffffff,
-    alpha: 0.9,
-  });
-  fx.addChild(slash);
-  const started = performance.now();
-  const tick = (): void => {
-    if (slash.destroyed) {
-      return;
-    }
-    const t = Math.min(1, (performance.now() - started) / SWING_MS);
-    slash.alpha = 1 - t;
-    if (t < 1) {
-      window.requestAnimationFrame(tick);
-      return;
-    }
-    slash.destroy();
-  };
-  tick();
 }
 
 function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
