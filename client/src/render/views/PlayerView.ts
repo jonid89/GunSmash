@@ -7,15 +7,23 @@ export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
 const HIGHLIGHT_RADIUS = PLAYER_RADIUS + 6;
-const HEAD_OVERLAP = 15;
+const HEAD_OVERLAP = 5;
 const BODY_WIDTH = 36;
 const HEAD_WIDTH = 42;
 const LEG_WIDTH = 10;
-const REST_WEAPON = (Math.PI * 3) / 4;
+/** 0 = right of the shoulder. Positive = up, negative = down. Sprite tilts with this. */
+const IDLE_WEAPON_ANGLE_DEG = -45;
+/** 1 = sword center at the body-corner distance. Lower pulls in, higher pushes out. */
+const WEAPON_REACH = 1;
+/** Extra shift in the sword's local space after angle/reach. */
+const WEAPON_NUDGE_X = 0;
+const WEAPON_NUDGE_Y = 0;
+const REST_WEAPON = -(IDLE_WEAPON_ANGLE_DEG * Math.PI) / 180;
 const SWING_MS = 180;
-const WALK_STEP = 0.012;
-const WALK_ANGLE = 0.48;
+const WALK_STEP = 0.014;
+const WALK_TRAVEL = 2;
 const MOVE_EPS = 0.4;
+const HERO_SCALE = 0.75;
 
 const rigs = new Set<PlayerView>();
 
@@ -24,18 +32,21 @@ export type PlayerView = {
   figure: Container;
   leftLeg: Sprite;
   rightLeg: Sprite;
-  weapon: Sprite;
+  weaponMount: Container;
   hpFill: Graphics;
   x: number;
   y: number;
   walkPhase: number;
   movingUntil: number;
   swingUntil: number;
+  leftLegRest: { x: number; y: number };
+  rightLegRest: { x: number; y: number };
 };
 
 export function createPlayerView(sessionId: string): PlayerView {
   const root = new Container();
   const figure = new Container();
+  figure.scale.set(HERO_SCALE);
 
   const highlight = new Graphics();
   highlight.circle(0, 0, HIGHLIGHT_RADIUS).fill({ color: colorFromId(sessionId), alpha: 0.4 });
@@ -55,15 +66,18 @@ export function createPlayerView(sessionId: string): PlayerView {
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
   head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
-  leftLeg.position.set(-7, bodyBottom - 6);
-  rightLeg.position.set(7, bodyBottom - 6);
+  const leftLegRest = { x: -3, y: bodyBottom - 6 };
+  const rightLegRest = { x: 3, y: bodyBottom - 6 };
+  leftLeg.position.set(leftLegRest.x, leftLegRest.y);
+  rightLeg.position.set(rightLegRest.x, rightLegRest.y);
 
   const weaponMount = new Container();
-  weaponMount.position.set(10, bodyTop);
+  weaponMount.position.set(0, bodyTop);
   const weapon = partSprite("sword00.png", 19);
-  weapon.anchor.set(0.45, 0.88);
-  weapon.position.set(8, 4);
-  weapon.rotation = REST_WEAPON;
+  const reach = Math.hypot(body.width / 2, body.height / 2) * WEAPON_REACH;
+  weapon.anchor.set(0.5);
+  weapon.position.set(reach + WEAPON_NUDGE_X, WEAPON_NUDGE_Y);
+  weaponMount.rotation = REST_WEAPON;
   weaponMount.addChild(weapon);
 
   figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
@@ -83,13 +97,15 @@ export function createPlayerView(sessionId: string): PlayerView {
     figure,
     leftLeg,
     rightLeg,
-    weapon,
+    weaponMount,
     hpFill,
     x: 0,
     y: 0,
     walkPhase: 0,
     movingUntil: 0,
     swingUntil: 0,
+    leftLegRest,
+    rightLegRest,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
   rigs.add(view);
@@ -112,7 +128,8 @@ export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: numbe
   view.y = y;
   const side = Math.cos(aim);
   if (Math.abs(side) > 0.08) {
-    view.figure.scale.x = side < 0 ? -1 : 1;
+    const facing = side < 0 ? -1 : 1;
+    view.figure.scale.set(facing * HERO_SCALE, HERO_SCALE);
   }
 }
 
@@ -135,23 +152,20 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
     if (now < view.movingUntil) {
       view.walkPhase += deltaMS * WALK_STEP;
-      view.leftLeg.rotation = Math.sin(view.walkPhase) * WALK_ANGLE;
-      view.rightLeg.rotation = -Math.sin(view.walkPhase) * WALK_ANGLE;
+      const stride = Math.sin(view.walkPhase) * WALK_TRAVEL;
+      view.leftLeg.position.set(view.leftLegRest.x + stride, view.leftLegRest.y);
+      view.rightLeg.position.set(view.rightLegRest.x - stride, view.rightLegRest.y);
     } else {
-      view.leftLeg.rotation *= 0.7;
-      view.rightLeg.rotation *= 0.7;
-      if (Math.abs(view.leftLeg.rotation) < 0.01) {
-        view.leftLeg.rotation = 0;
-        view.rightLeg.rotation = 0;
-      }
+      view.leftLeg.position.set(view.leftLegRest.x, view.leftLegRest.y);
+      view.rightLeg.position.set(view.rightLegRest.x, view.rightLegRest.y);
     }
 
     if (view.swingUntil > now) {
       const t = 1 - (view.swingUntil - now) / SWING_MS;
       const arc = Math.sin(t * Math.PI);
-      view.weapon.rotation = REST_WEAPON - arc * 1.35;
+      view.weaponMount.rotation = REST_WEAPON - arc * 1.1;
     } else {
-      view.weapon.rotation = REST_WEAPON;
+      view.weaponMount.rotation = REST_WEAPON;
     }
   }
 }

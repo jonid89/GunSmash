@@ -223,30 +223,27 @@ function spawnMeleeSwing(fx: Container, swing: SwordSwingEvent): void {
     return;
   }
   const weapon = GAME_CONFIG.WEAPONS[swing.weapon ?? "sword"];
-  const visual = lookupWeaponVisual(weapon.visualId);
-  const sprite = new Sprite(atlasTexture(visual.frame));
   const half = weaponConeRad(weapon.cone);
-  const start = swing.aim - half;
-  const end = swing.aim + half;
-  sprite.anchor.set(0.15, 0.5);
-  sprite.width = visual.size;
-  sprite.height = visual.size;
-  sprite.position.set(swing.x, swing.y);
-  sprite.rotation = start;
-  fx.addChild(sprite);
+  const radius = Math.max(18, weapon.range * 0.55);
+  const slash = new Graphics();
+  slash.arc(swing.x, swing.y, radius, swing.aim - half, swing.aim + half).stroke({
+    width: 3,
+    color: 0xffffff,
+    alpha: 0.9,
+  });
+  fx.addChild(slash);
   const started = performance.now();
   const tick = (): void => {
-    if (sprite.destroyed) {
+    if (slash.destroyed) {
       return;
     }
     const t = Math.min(1, (performance.now() - started) / SWING_MS);
-    sprite.rotation = start + (end - start) * t;
-    sprite.alpha = 1 - t;
+    slash.alpha = 1 - t;
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
     }
-    sprite.destroy();
+    slash.destroy();
   };
   tick();
 }
