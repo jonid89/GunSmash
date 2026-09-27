@@ -31,8 +31,8 @@ const project = {
     height: 4096,
     fixedSize: false,
     powerOfTwo: false,
-    padding: 2,
-    extrude: 1,
+    padding: 8,
+    extrude: 0,
     allowRotation: false,
     detectIdentical: false,
     allowTrim: false,
@@ -51,7 +51,17 @@ const result = spawnSync(
   { cwd: root, stdio: "inherit", shell: true },
 );
 
-process.exit(result.status ?? 1);
+if ((result.status ?? 1) !== 0) {
+  process.exit(result.status ?? 1);
+}
+
+const atlasPng = path.join(outputDir, "atlas.png");
+const clean = spawnSync(
+  "powershell",
+  ["-NoProfile", "-File", path.join(root, "scripts", "clean-atlas-alpha.ps1"), atlasPng],
+  { cwd: root, stdio: "inherit" },
+);
+process.exit(clean.status ?? 1);
 
 function listPngs(dir) {
   const found = [];

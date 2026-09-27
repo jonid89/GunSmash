@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes } from "@zombs/shared";
+import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
@@ -435,9 +435,10 @@ async function paintLook(
   const app = await getPreviewApp();
   clearStage(app);
   if (look.kind === "zombie") {
-    const view = createZombieView(0, false);
+    const type = listZombieTypes().find((entry) => entry.visualId === look.visualId)?.type ?? 0;
+    const view = createZombieView(type, false);
     view.root.position.set(PREVIEW / 2, PREVIEW / 2 + 10);
-    view.root.scale.set(1.15);
+    view.root.scale.set(type === ZombieType.TANK ? 0.9 : 1.15);
     app.stage.addChild(view.root);
     app.render();
     const ctx = canvas.getContext("2d");

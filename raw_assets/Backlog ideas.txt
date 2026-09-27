@@ -1,0 +1,120 @@
+
+
+
+Axe will be called Pickaxe.
+Pickaxe also Repairs buildings.
+New Weapon: Healing Potion, restores 100 health. Can be purchased. Can have up to 10.(use placeholder sprite)
+Idea: Increase damage potion? Is it viable to add a multiplicator to all damage temporarily, or is it difficult to implement?
+
+
+Decorations on map.
+
+
+The name of the buildings should be determined in the gameconfig.
+I have a list of new Buildings. (use placeholder sprites)
+New Building: Door. Simply like a wall but it lets players go through. Looks more transparent.
+
+Later:
+New Building: Tar Pit. Makes Zombies slower when walking by it.
+New Building: Kinetic tower. It has a pushback effect similar to the mace, but on every direction. 
+New Building: Nomads tower. A tower that doesn't shoot, it's like a barrack from where up to 4 fighters come out to help. They stay outside. They stay within the Tower's range on random positions and attack any zombies that come within that range. They use melee attack. Zombies attack them but they can walk through anything (for simplicity). If they die, the tower regenerates them after a cooldown. 
+New Building: Dragon Tower. Has a dragon on top that shoots fire at zombies. Strongest tower, expensive. 
+
+
+Change name of Fast zombies to Skeleton. 
+New Zombie: Dog. Faster than player, mid damage, weak hp.
+New Zombie: Puker. Throughs vomit that makes damage.
+New Zombie: Boomer. Big and slow, and explodes with big area damage. Doesn't damage other zombies.
+New Zombie: Zombie Bird. It flies. Does a lot of damage. Can only be attacked by range weapons and range towers.
+Later:
+New Zombie: Zombie Spider. Similar to dogs but smaller.
+New Zombie: Spider Mom. On death, small spiders come out of it.
+New Zombie: Necromancer. Stops at a large range and makes Skeletons appear.
+Feel free to rename previous zombies.
+
+
+Zombie Bosses (every 10 Waves)
+New Zombie: Big Tank. Like tank but much stronger. Appears on Wave 10. Configurable on GameConfig.
+New Zombie: Warlock. Throws dark purple fireballs. Appears on Wave 20. Configurable on GameConfig.
+New Zombie: Big Dog. Like Dog but much stronger. Appears on Wave 30. Configurable on GameConfig.
+For the next waves (40, 50, 60, etc.) use a bossSpawnWeight to determine which and how many of these come up. 
+Later:
+New Zombie: Big Spider Mom. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 40. Configurable on GameConfig.
+New Zombie: Zombie Wyvern. It flies. Does a lot of damage. Can only be attacked by range weapons and towers. Appears on Wave 50.
+
+
+Weapons upgrades. Needs Stash level 5. Or Armory?
+Stash should be Castle.
+
+
+Gems > Unlock Weapons
+Gems > Can buy Gold and resources (gold collection must be slow).
+
+
+Quests > Give gems.
+Quests: 
+Kill X zombies.
+Reach X wave.
+Build X buildings.
+Collect X amount of Y resource.
+Unlock all weapons.
+Unlock all buildings.
+Upgrade a building.
+Upgrade buildings 10 times.
+Upgrade buildings 20 times.
+…
+Upgrade a weapon.
+Upgrade weapons 10 times.
+Upgrade weapons 20 times.
+…
+Play for X time.
+Sign Up.
+Log in X days in a row.
+Story Quests (Zombies Base appears on map and must destroy, Save a character surrounded by zombies in the map, retrieve Artifact, …)
+
+
+All Building Upgrades will cost resources and gold.
+All Weapons Upgrades will cost Gold.
+
+
+Animations.
+
+
+Aesthetics: Can purchase with Gems
+
+
+Start Menu: Name selection, Join Room, Join game ?
+
+
+Party. Party quests.
+Leave and when coming back join party. How does joining a room work? Can we have "worlds" instead like on terraria? I want players to be able to come back to their same room/world, and continue. Maybe rooms/worlds should be per party? What's best?
+
+
+
+Room chat. Party Chat
+
+
+Sounds: 
+- Zombie "euhhh" when they are close to player.
+- Zombie dies. (small "pluck" sound)
+- Cannot place building.
+- Clicked on button.
+- Clicked close button.
+
+
+Classes:
+Knight, Wizard, Monk, Ninja.
+
+
+Monetization: Can buy Gems.
+
+
+Ads
+
+
+Monetization: Can remove Ads.
+
+
+Emojis speech bubble.
+
+

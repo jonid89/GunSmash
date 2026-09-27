@@ -11,6 +11,7 @@ export const PALETTE = {
     zombie: {
       skin: 0x9be836, // Punchy, electric lime green for that friendly/goofy undead vibe
       shirt: 0xff6b35,
+      tankShirt: 0xe53935,
       legs: 0x5b3a29,
     },
     world: {
@@ -71,6 +72,7 @@ export function applyPaletteToDocument(): void {
     "--player-skin": PALETTE.player.skin,
     "--zombie-skin": PALETTE.zombie.skin,
     "--zombie-shirt": PALETTE.zombie.shirt,
+    "--zombie-tank-shirt": PALETTE.zombie.tankShirt,
     "--legs": PALETTE.player.legs,
     "--grass": PALETTE.world.grass,
     "--canvas": PALETTE.world.canvas,

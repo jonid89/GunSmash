@@ -7,6 +7,7 @@ export async function createPixiApp(): Promise<Application> {
     background: toCss(PALETTE.world.canvas),
     resizeTo: window,
     antialias: true,
+    roundPixels: true,
   });
   document.body.appendChild(app.canvas);
   return app;

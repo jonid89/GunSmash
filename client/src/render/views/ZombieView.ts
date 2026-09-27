@@ -1,3 +1,4 @@
+import { ZombieType } from "@zombs/shared";
 import { Container, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
 import { atlasTexture } from "../visualRegistry";
@@ -13,6 +14,7 @@ const BACK_LEG_TILT = (15 * Math.PI) / 180;
 const WALK_STEP = 0.0035;
 const MOVE_EPS = 0.4;
 const ZOMBIE_SCALE = 0.55;
+const TANK_SCALE = 0.88;
 const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
 
 const rigs = new Set<ZombieView>();
@@ -22,6 +24,7 @@ export type ZombieView = {
   figure: Container;
   leftLeg: Sprite;
   rightLeg: Sprite;
+  scale: number;
   x: number;
   y: number;
   walkPhase: number;
@@ -30,10 +33,11 @@ export type ZombieView = {
   rightLegRest: { x: number; y: number };
 };
 
-export function createZombieView(_type = 0, track = true): ZombieView {
+export function createZombieView(type = 0, track = true): ZombieView {
+  const look = lookForType(type);
   const root = new Container();
   const figure = new Container();
-  figure.scale.set(ZOMBIE_SCALE);
+  figure.scale.set(look.scale);
 
   const leftLeg = partSprite("hero_leg.png", LEG_WIDTH);
   const rightLeg = partSprite("hero_leg.png", LEG_WIDTH);
@@ -43,19 +47,19 @@ export function createZombieView(_type = 0, track = true): ZombieView {
   leftLeg.tint = PALETTE.zombie.legs;
   rightLeg.tint = PALETTE.zombie.legs;
 
-  const body = partSprite("zombie00_body.png", BODY_WIDTH);
+  const body = partSprite(look.body, BODY_WIDTH);
   body.anchor.set(0.5);
   body.tint = PALETTE.zombie.skin;
 
-  const shirt = scaledSprite("zombie00_shirt.png");
+  const shirt = scaledSprite(look.shirt);
   shirt.anchor.set(0.5, 0);
-  shirt.tint = PALETTE.zombie.shirt;
+  shirt.tint = look.shirtTint;
 
-  const head = partSprite("zombie00_head.png", HEAD_WIDTH);
+  const head = partSprite(look.head, HEAD_WIDTH);
   head.anchor.set(0.5);
   head.tint = PALETTE.zombie.skin;
 
-  const hand = scaledSprite("zombie00_hand.png");
+  const hand = scaledSprite(look.hand);
   hand.anchor.set(0, 0.5);
   hand.tint = PALETTE.zombie.skin;
 
@@ -78,6 +82,7 @@ export function createZombieView(_type = 0, track = true): ZombieView {
     figure,
     leftLeg,
     rightLeg,
+    scale: look.scale,
     x: 0,
     y: 0,
     walkPhase: 0,
@@ -106,7 +111,7 @@ export function syncZombieRig(view: ZombieView, x: number, y: number): void {
     view.movingUntil = performance.now() + 120;
     if (Math.abs(dx) > 0.08) {
       const facing = dx < 0 ? -1 : 1;
-      view.figure.scale.set(facing * ZOMBIE_SCALE, ZOMBIE_SCALE);
+      view.figure.scale.set(facing * view.scale, view.scale);
     }
   }
   view.x = x;
@@ -127,6 +132,34 @@ export function tickZombieRigs(now: number, deltaMS: number): void {
     view.leftLeg.position.set(view.leftLegRest.x, view.leftLegRest.y);
     view.rightLeg.position.set(view.rightLegRest.x, view.rightLegRest.y);
   }
+}
+
+function lookForType(type: number): {
+  body: string;
+  shirt: string;
+  head: string;
+  hand: string;
+  shirtTint: number;
+  scale: number;
+} {
+  if (type === ZombieType.TANK) {
+    return {
+      body: "zombie02_body.png",
+      shirt: "zombie02_shirt.png",
+      head: "zombie02_head.png",
+      hand: "zombie02_hand.png",
+      shirtTint: PALETTE.zombie.tankShirt,
+      scale: TANK_SCALE,
+    };
+  }
+  return {
+    body: "zombie00_body.png",
+    shirt: "zombie00_shirt.png",
+    head: "zombie00_head.png",
+    hand: "zombie00_hand.png",
+    shirtTint: PALETTE.zombie.shirt,
+    scale: ZOMBIE_SCALE,
+  };
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {

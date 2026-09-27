@@ -1,4 +1,4 @@
-import { Assets, Spritesheet, Texture } from "pixi.js";
+import { Assets, Rectangle, Spritesheet, Texture } from "pixi.js";
 import { GAME_CONFIG, ResourceType } from "@zombs/shared";
 import { PALETTE } from "./palette";
 
@@ -51,7 +51,7 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombie00: { size: 52, frame: "zombie00_body.png" },
   zombie01: { size: 40, frame: "zombie00_body.png" },
-  zombie02: { size: 60, frame: "zombie00_body.png" },
+  zombie02: { size: 60, frame: "zombie02_body.png" },
 };
 
 const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
@@ -69,7 +69,12 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
 };
 
 export async function loadAtlas(): Promise<void> {
-  const texture = await Assets.load<Texture>(ATLAS_IMAGE_URL);
+  const texture = await Assets.load<Texture>({
+    src: ATLAS_IMAGE_URL,
+    data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+  });
+  texture.source.autoGenerateMipmaps = false;
+  texture.source.scaleMode = "linear";
   const response = await fetch(ATLAS_URL);
   if (!response.ok) {
     throw new Error(`Failed to load ${ATLAS_URL} (${response.status})`);
@@ -77,8 +82,22 @@ export async function loadAtlas(): Promise<void> {
   const data = (await response.json()) as ConstructorParameters<typeof Spritesheet>[1];
   const sheet = new Spritesheet(texture, data);
   await sheet.parse();
+  insetSheetFrames(sheet, 1);
   atlasSheet = sheet;
   Assets.cache.set(ATLAS_URL, sheet);
+}
+
+function insetSheetFrames(sheet: Spritesheet, inset: number): void {
+  for (const [name, texture] of Object.entries(sheet.textures)) {
+    const frame = texture.frame;
+    if (frame.width <= inset * 2 || frame.height <= inset * 2) {
+      continue;
+    }
+    sheet.textures[name] = new Texture({
+      source: texture.source,
+      frame: new Rectangle(frame.x + inset, frame.y + inset, frame.width - inset * 2, frame.height - inset * 2),
+    });
+  }
 }
 
 export function atlasTexture(frame: string): Texture {
@@ -104,9 +123,10 @@ export function lookupWeaponVisual(visualId: string): WeaponVisual {
 export function lookupResourceVisual(type: string): ResourceVisual {
   if (type === ResourceType.WOOD) {
     return {
-      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
-      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
+      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6,
+      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6,
       tint: PALETTE.resource.wood,
+      frame: "tree.png",
     };
   }
   return {
