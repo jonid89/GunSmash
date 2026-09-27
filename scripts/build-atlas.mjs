@@ -1,0 +1,87 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const spritesDir = path.join(root, "raw_assets", "sprites");
+const outputDir = path.join(root, "client", "public");
+const projectPath = path.join(root, "raw_assets", "atlas.ftpp");
+const pngs = listPngs(spritesDir);
+
+if (pngs.length === 0) {
+  console.error(`No PNG files in ${path.relative(root, spritesDir)}. Add sprites there first.`);
+  process.exit(1);
+}
+
+mkdirSync(outputDir, { recursive: true });
+
+const project = {
+  savePath: toPosix(path.relative(root, outputDir)),
+  images: pngs.map((filePath) => ({
+    name: path.basename(filePath),
+    path: toPosix(path.relative(root, filePath)),
+  })),
+  folders: [],
+  packOptions: {
+    textureName: "atlas",
+    textureFormat: "png",
+    exporter: "Pixi",
+    width: 4096,
+    height: 4096,
+    fixedSize: false,
+    powerOfTwo: false,
+    padding: 2,
+    extrude: 1,
+    allowRotation: false,
+    detectIdentical: false,
+    allowTrim: false,
+    removeFileExtension: false,
+    prependFolderName: false,
+    tinify: false,
+    packer: "MaxRectsPacker",
+  },
+};
+
+writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`);
+
+const result = spawnSync(
+  "pnpm",
+  ["exec", "free-tex-packer-cli", "--project", path.relative(root, projectPath), "--output", path.relative(root, outputDir)],
+  { cwd: root, stdio: "inherit", shell: true },
+);
+
+process.exit(result.status ?? 1);
+
+function listPngs(dir) {
+  const found = [];
+  if (!existsDir(dir)) {
+    return found;
+  }
+  for (const entry of readdirSync(dir)) {
+    if (entry.startsWith(".") || entry === "__MACOSX") {
+      continue;
+    }
+    const full = path.join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      found.push(...listPngs(full));
+      continue;
+    }
+    if (entry.toLowerCase().endsWith(".png")) {
+      found.push(full);
+    }
+  }
+  return found;
+}
+
+function existsDir(dir) {
+  try {
+    return statSync(dir).isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function toPosix(value) {
+  return value.split(path.sep).join("/");
+}
