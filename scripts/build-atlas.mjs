@@ -59,7 +59,7 @@ function listPngs(dir) {
     return found;
   }
   for (const entry of readdirSync(dir)) {
-    if (entry.startsWith(".") || entry === "__MACOSX") {
+    if (entry.startsWith(".") || entry === "__MACOSX" || entry === "old") {
       continue;
     }
     const full = path.join(dir, entry);

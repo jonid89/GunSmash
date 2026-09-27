@@ -35,7 +35,7 @@ export type WeaponVisual = {
 
 const PLAYER_VISUAL: PlayerVisual = {
   size: GAME_CONFIG.PLAYER.RADIUS * 3,
-  frame: "hero.png",
+  frame: "hero_head.png",
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
@@ -55,11 +55,12 @@ const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
 
 const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
 const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombie00.png" };
-const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "hero.png" };
+const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword00.png" };
 
 const WEAPON_VISUALS: Record<string, WeaponVisual> = {
-  axe00: { size: 32, frame: "wall00.png" },
+  axe00: { size: 32, frame: "sword00.png" },
   bow00: { size: 32, frame: "tower00.png" },
+  sword00: { size: 36, frame: "sword00.png" },
   mace00: { size: 32, frame: "stash.png" },
   fireball00: { size: 32, frame: "tower01.png" },
   spear00: { size: 40, frame: "wall01.png" },

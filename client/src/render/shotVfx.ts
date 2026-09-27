@@ -13,6 +13,7 @@ import { Graphics, Sprite, type Container } from "pixi.js";
 import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
+import { playPlayerSwingAt } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -33,6 +34,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
       return;
     }
     spawnPlayerShot(fx, payload);
+    playPlayerSwingAt(payload.x, payload.y);
     playShoot();
   });
 
@@ -66,6 +68,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnMeleeSwing(fx, payload);
+      playPlayerSwingAt(payload.x, payload.y);
       playSwing();
     },
   );

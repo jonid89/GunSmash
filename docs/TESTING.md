@@ -256,3 +256,9 @@
 - [ ] Spear weapon functions with narrow thrust VFX.
 - [ ] Staff weapon hits and bounces to nearby zombies with lightning VFX.
 
+## 38. Modular 3/4 Hero Rig
+- [ ] Hero renders using separate head, body, leg, and weapon sprites.
+- [ ] Character flips horizontally based on aim direction (no 360-degree rotation).
+- [ ] Legs animate procedurally only when the character is moving.
+- [ ] Weapon rotates from a shoulder pivot during attacks without breaking VFX.
+

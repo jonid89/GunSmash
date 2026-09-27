@@ -4,7 +4,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { createPlayerView, setPlayerHealthBar, type PlayerView } from "../render/views/PlayerView";
+import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { createZombieView, setZombieAppearance, setZombieRotation } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView } from "../render/views/ResourceView";
@@ -32,8 +32,7 @@ export function bindWorld(
       return;
     }
     const view = createPlayerView(sessionId);
-    view.root.position.set(player.x, player.y);
-    view.body.rotation = player.aim ?? 0;
+    syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;
     let lastSword = Boolean(player.swordUnlocked);
@@ -48,8 +47,7 @@ export function bindWorld(
     playerViews.set(sessionId, view);
 
     callbacks(player).onChange(() => {
-      view.root.position.set(player.x, player.y);
-      view.body.rotation = player.aim ?? 0;
+      syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
       setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
       const hp = player.hp ?? 0;
       if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
@@ -96,7 +94,7 @@ export function bindWorld(
     if (!view) {
       return;
     }
-    view.root.destroy();
+    destroyPlayerView(view);
     playerViews.delete(sessionId);
   });
 
