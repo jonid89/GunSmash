@@ -2,6 +2,7 @@ import { GAME_CONFIG, buildingLevelStats, buildingVisualId } from "@zombs/shared
 import { Container, Graphics, Sprite } from "pixi.js";
 import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
+import { PALETTE } from "./palette";
 import { atlasTexture, lookupBuildingVisual } from "./visualRegistry";
 
 export function startBuildPreview(world: Container): () => void {
@@ -31,7 +32,7 @@ export function startBuildPreview(world: Container): () => void {
     root.position.set(cell.x, cell.y);
     range.clear();
     if (stats.range > 0) {
-      range.circle(0, 0, stats.range).stroke({ width: 2, color: 0xfacc15, alpha: 0.55 });
+      range.circle(0, 0, stats.range).stroke({ width: 2, color: PALETTE.accent.gold, alpha: 0.55 });
     }
     root.visible = true;
   };

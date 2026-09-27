@@ -12,6 +12,7 @@ import {
 import type { Room } from "@colyseus/sdk";
 import { Graphics, Sprite, type Container } from "pixi.js";
 import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
+import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
 import { playPlayerSwingAt } from "./views/PlayerView";
@@ -215,8 +216,8 @@ function spawnAoeBurst(fx: Container, x: number, y: number, radius: number): voi
     }
     const t = Math.min(1, (performance.now() - started) / AOE_MS);
     ring.clear();
-    ring.circle(x, y, 8 + t * radius).fill({ color: 0xf97316, alpha: 0.45 * (1 - t) });
-    ring.circle(x, y, 8 + t * radius).stroke({ width: 3, color: 0xfbbf24, alpha: 0.9 * (1 - t) });
+    ring.circle(x, y, 8 + t * radius).fill({ color: PALETTE.fx.fire, alpha: 0.45 * (1 - t) });
+    ring.circle(x, y, 8 + t * radius).stroke({ width: 3, color: PALETTE.fx.fireEdge, alpha: 0.9 * (1 - t) });
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
@@ -231,7 +232,7 @@ function spawnTowerLaser(fx: Container, shot: TowerShotEvent): void {
   line
     .moveTo(shot.startX, shot.startY)
     .lineTo(shot.endX, shot.endY)
-    .stroke({ width: 2, color: 0x60a5fa, alpha: 0.95 });
+    .stroke({ width: 2, color: PALETTE.fx.arrow, alpha: 0.95 });
   fx.addChild(line);
   window.setTimeout(() => {
     line.destroy();
@@ -276,7 +277,7 @@ function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
       .moveTo(swing.x + px * half * 0.15, swing.y + py * half * 0.15)
       .lineTo(swing.x + nx * reach, swing.y + ny * reach)
       .lineTo(swing.x - px * half * 0.15, swing.y - py * half * 0.15)
-      .stroke({ width: 2, color: 0xe2e8f0, alpha: 0.85 * (1 - t) });
+      .stroke({ width: 2, color: PALETTE.fx.spear, alpha: 0.85 * (1 - t) });
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
@@ -316,7 +317,7 @@ function spawnLightning(fx: Container, shot: ShotEvent): void {
         }
         bolt.lineTo(point.x, point.y);
       }
-      bolt.stroke({ width: 3, color: 0xbfdbfe, alpha: 0.95 * (1 - t) });
+      bolt.stroke({ width: 3, color: PALETTE.fx.lightning, alpha: 0.95 * (1 - t) });
       bolt.moveTo(origin.x, origin.y);
       for (let i = 1; i < jagged.length; i += 1) {
         const point = jagged[i];
@@ -325,7 +326,7 @@ function spawnLightning(fx: Container, shot: ShotEvent): void {
         }
         bolt.lineTo(point.x, point.y);
       }
-      bolt.stroke({ width: 1.4, color: 0xffffff, alpha: 0.8 * (1 - t) });
+      bolt.stroke({ width: 1.4, color: PALETTE.fx.lightningCore, alpha: 0.8 * (1 - t) });
     }
     if (t < 1) {
       window.requestAnimationFrame(tick);
@@ -379,7 +380,7 @@ function spawnCollectBurst(fx: Container, event: CollectVfxEvent): void {
     ring.clear();
     ring.circle(event.x, event.y, radius).stroke({
       width: 3,
-      color: 0xffffff,
+      color: PALETTE.fx.collect,
       alpha: 1 - t,
     });
     if (t < 1) {

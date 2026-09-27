@@ -1,9 +1,10 @@
 import { Application } from "pixi.js";
+import { PALETTE, toCss } from "./palette";
 
 export async function createPixiApp(): Promise<Application> {
   const app = new Application();
   await app.init({
-    background: "#141418",
+    background: toCss(PALETTE.world.canvas),
     resizeTo: window,
     antialias: true,
   });

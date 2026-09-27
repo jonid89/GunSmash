@@ -1,4 +1,5 @@
 import { BuildingType, GAME_CONFIG, listZombieTypes, zombieDef } from "@zombs/shared";
+import { PALETTE, toCss } from "../render/palette";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -39,7 +40,7 @@ export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP
   if (fill) {
     const ratio = Math.min(100, Math.max(0, (hp / max) * 100));
     fill.style.width = `${ratio}%`;
-    fill.style.background = ratio > 35 ? "#22c55e" : "#ef4444";
+    fill.style.background = toCss(ratio > 35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
   }
 }
 
@@ -114,7 +115,9 @@ export function paintCycleBar(wavePhase: number, phaseEndTime: number): void {
   const remaining = Math.max(0, phaseEndTime - Date.now());
   const ratio = Math.min(1, remaining / Math.max(1, duration));
   fill.style.width = `${ratio * 100}%`;
-  fill.style.background = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? "#38bdf8" : "#facc15";
+  fill.style.background = toCss(
+    wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? PALETTE.accent.nightHud : PALETTE.accent.day,
+  );
 }
 
 export function setWaveHud(

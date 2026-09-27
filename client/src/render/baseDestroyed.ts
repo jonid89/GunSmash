@@ -1,6 +1,7 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Text, type Container } from "pixi.js";
+import { PALETTE } from "./palette";
 
 const BANNER_MS = 4000;
 
@@ -13,12 +14,12 @@ export function listenForBaseDestroyed(
   const banner = new Text({
     text: "BASE DESTROYED!",
     style: {
-      fill: 0xff1f1f,
+      fill: PALETTE.ui.danger,
       fontFamily: "ui-sans-serif, system-ui, sans-serif",
       fontSize: 72,
       fontWeight: "700",
       align: "center",
-      stroke: { color: 0x3f0000, width: 6 },
+      stroke: { color: PALETTE.ui.dangerStroke, width: 6 },
     },
   });
   banner.anchor.set(0.5);

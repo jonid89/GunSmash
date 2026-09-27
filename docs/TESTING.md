@@ -268,3 +268,7 @@
 - [ ] Zombie scale is visibly smaller than the hero.
 - [ ] Zombie legs animate procedurally (slower than hero, back leg tilted).
 
+## 40. Centralized Color Palette
+- [ ] Sprites tint correctly using colors from `palette.ts`.
+- [ ] UI elements successfully read CSS variables derived from the palette.
+

@@ -17,12 +17,12 @@
   margin-top: 2px;
   overflow: hidden;
   border-radius: 4px;
-  background: #1f2937;
+  background: var(--hp-track, #1f2937);
 }
 #hp-fill {
   height: 100%;
   width: 100%;
-  background: #22c55e;
+  background: var(--hp-good, #22c55e);
 }
 #zombie-counts {
   margin-top: 6px;
@@ -56,7 +56,7 @@
 #cycle-fill {
   height: 100%;
   width: 100%;
-  background: #facc15;
+  background: var(--accent-gold, #facc15);
 }
 #audio-controls {
   position: fixed;
@@ -83,15 +83,15 @@
 #mute {
   margin: 0;
   padding: 4px 8px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 4px;
-  background: #27272a;
-  color: #e8e8ed;
+  background: var(--ui-panel, #27272a);
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 #mute.muted {
-  border-color: #ef4444;
-  color: #fca5a5;
+  border-color: var(--hp-bad, #ef4444);
+  color: var(--ui-danger-text, #fca5a5);
 }

@@ -1,4 +1,5 @@
 import "./styles/main.css";
+import { applyPaletteToDocument } from "./render/palette";
 import { loadAtlas } from "./render/visualRegistry";
 import { colyseusHost, colyseusUrl, connectGameRoom, waitForInitialState } from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
@@ -13,6 +14,8 @@ import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
+
+applyPaletteToDocument();
 
 async function boot(): Promise<void> {
   startEventLog();

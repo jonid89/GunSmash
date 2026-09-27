@@ -1,4 +1,5 @@
 import { Container, Sprite } from "pixi.js";
+import { PALETTE } from "../palette";
 import { atlasTexture } from "../visualRegistry";
 
 const HEAD_OVERLAP = 5;
@@ -9,7 +10,7 @@ const BODY_SRC_W = 122;
 const HAND_SRC_X = 22;
 const HAND_SRC_Y = 27;
 const BACK_LEG_TILT = (15 * Math.PI) / 180;
-const WALK_STEP = 0.007;
+const WALK_STEP = 0.0035;
 const MOVE_EPS = 0.4;
 const ZOMBIE_SCALE = 0.55;
 const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
@@ -39,18 +40,24 @@ export function createZombieView(_type = 0, track = true): ZombieView {
   leftLeg.anchor.set(0.5, 0);
   rightLeg.anchor.set(0.5, 0);
   leftLeg.rotation = BACK_LEG_TILT;
+  leftLeg.tint = PALETTE.zombie.legs;
+  rightLeg.tint = PALETTE.zombie.legs;
 
   const body = partSprite("zombie00_body.png", BODY_WIDTH);
   body.anchor.set(0.5);
+  body.tint = PALETTE.zombie.skin;
 
   const shirt = scaledSprite("zombie00_shirt.png");
   shirt.anchor.set(0.5, 0);
+  shirt.tint = PALETTE.zombie.shirt;
 
   const head = partSprite("zombie00_head.png", HEAD_WIDTH);
   head.anchor.set(0.5);
+  head.tint = PALETTE.zombie.skin;
 
   const hand = scaledSprite("zombie00_hand.png");
   hand.anchor.set(0, 0.5);
+  hand.tint = PALETTE.zombie.skin;
 
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;

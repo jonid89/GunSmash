@@ -5,17 +5,17 @@
   z-index: 5;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(15, 15, 18, 0.88);
-  color: #e8e8ed;
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
   pointer-events: auto;
 }
 #logs-toggle:hover {
-  background: #3f3f46;
+  background: var(--ui-border, #3f3f46);
 }
 #logs {
   position: fixed;
@@ -27,7 +27,7 @@
   width: 380px;
   max-height: 42vh;
   box-sizing: border-box;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(15, 15, 18, 0.94);
   pointer-events: auto;
@@ -47,10 +47,10 @@
 #logs-close {
   margin: 0;
   padding: 6px 8px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 4px;
-  background: #27272a;
-  color: #e8e8ed;
+  background: var(--ui-panel, #27272a);
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -70,14 +70,14 @@
 .logs-entry {
   margin-bottom: 0;
   padding: 6px 0;
-  border-bottom: 1px solid #3f3f46;
+  border-bottom: 1px solid var(--ui-border, #3f3f46);
   user-select: text;
 }
 .logs-entry:last-child {
   border-bottom: none;
 }
 .logs-error {
-  color: #fca5a5;
+  color: var(--ui-danger-text, #fca5a5);
 }
 #library-toggle {
   position: fixed;
@@ -87,10 +87,10 @@
   margin: 0;
   padding: 10px 12px;
   transform: translateY(-50%);
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(15, 15, 18, 0.88);
-  color: #e8e8ed;
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -103,10 +103,10 @@
   margin: 0;
   padding: 10px 12px;
   transform: translateY(calc(-50% - 48px));
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(15, 15, 18, 0.88);
-  color: #e8e8ed;
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 13px;
   cursor: pointer;
@@ -117,7 +117,7 @@
 }
 #library-toggle:hover,
 #shop-toggle:hover {
-  background: #3f3f46;
+  background: var(--ui-border, #3f3f46);
 }
 #library,
 #shop {
@@ -131,7 +131,7 @@
   height: 100%;
   box-sizing: border-box;
   background: rgba(15, 15, 18, 0.94);
-  border-left: 1px solid #3f3f46;
+  border-left: 1px solid var(--ui-border, #3f3f46);
   pointer-events: auto;
 }
 #library.open,
@@ -158,16 +158,16 @@
 .shop-buy {
   margin: 0;
   padding: 6px 8px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 4px;
-  background: #27272a;
-  color: #e8e8ed;
+  background: var(--ui-panel, #27272a);
+  color: var(--ui-text, #e8e8ed);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
 #library-tabs button.selected {
-  border-color: #facc15;
+  border-color: var(--accent-gold, #facc15);
   background: #3f3f22;
 }
 #library-content,
@@ -179,7 +179,7 @@
 .shop-card {
   margin-bottom: 8px;
   padding: 10px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(39, 39, 42, 0.7);
 }
@@ -203,7 +203,7 @@
   gap: 10px;
   margin-bottom: 8px;
   padding: 8px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(39, 39, 42, 0.7);
 }
@@ -212,7 +212,7 @@
   height: 52px;
   flex-shrink: 0;
   border-radius: 6px;
-  background: #18181b;
+  background: var(--ui-bg, #18181b);
 }
 .library-meta {
   min-width: 0;
@@ -236,7 +236,7 @@
 }
 .library-group {
   margin-bottom: 8px;
-  border: 1px solid #3f3f46;
+  border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(39, 39, 42, 0.7);
   overflow: hidden;
@@ -266,7 +266,7 @@
 .library-group-levels {
   display: none;
   padding: 0 8px 8px;
-  border-top: 1px solid #3f3f46;
+  border-top: 1px solid var(--ui-border, #3f3f46);
 }
 .library-group.expanded .library-group-levels {
   display: block;

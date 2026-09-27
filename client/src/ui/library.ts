@@ -2,6 +2,7 @@ import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
+import { PALETTE, toCss } from "../render/palette";
 import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { syncDockButtons } from "./dock";
@@ -484,7 +485,7 @@ function getPreviewApp(): Promise<Application> {
     await app.init({
       width: PREVIEW,
       height: PREVIEW,
-      background: "#18181b",
+      background: toCss(PALETTE.ui.bg),
       antialias: true,
       autoStart: false,
     });

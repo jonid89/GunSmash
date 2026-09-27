@@ -1,5 +1,6 @@
 import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import { Graphics, type Container } from "pixi.js";
+import { PALETTE } from "./palette";
 
 const SIZE = 200;
 const MARGIN = 12;
@@ -50,28 +51,28 @@ export function redrawMinimap(
   buildings: Iterable<[string, BuildingLike]>,
 ): void {
   map.clear();
-  map.rect(0, 0, SIZE, SIZE).fill({ color: 0x0c120c, alpha: 0.82 });
-  map.rect(0, 0, SIZE, SIZE).stroke({ width: 2, color: 0x3f5a3f, alpha: 0.9 });
+  map.rect(0, 0, SIZE, SIZE).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
+  map.rect(0, 0, SIZE, SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
 
   for (const [, building] of buildings) {
     if (building.type !== BuildingType.STASH || building.ownerId !== localId) {
       continue;
     }
-    drawDot(map, building.x, building.y, 0xfacc15, 4);
+    drawDot(map, building.x, building.y, PALETTE.minimap.stash, 4);
   }
 
   for (const [id, player] of players) {
     if (id === localId) {
       continue;
     }
-    drawDot(map, player.x, player.y, 0x9ca3af, DOT);
+    drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);
   }
 
   for (const [id, player] of players) {
     if (id !== localId) {
       continue;
     }
-    drawDot(map, player.x, player.y, 0xf8fafc, DOT);
+    drawDot(map, player.x, player.y, PALETTE.minimap.you, DOT);
   }
 }
 

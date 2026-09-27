@@ -1,5 +1,6 @@
 import { Assets, Spritesheet, Texture } from "pixi.js";
 import { GAME_CONFIG, ResourceType } from "@zombs/shared";
+import { PALETTE } from "./palette";
 
 export const ATLAS_URL = "atlas.json";
 export const ATLAS_IMAGE_URL = "atlas.png";
@@ -105,12 +106,12 @@ export function lookupResourceVisual(type: string): ResourceVisual {
     return {
       width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
       height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2,
-      tint: 0x22c55e,
+      tint: PALETTE.resource.wood,
     };
   }
   return {
     width: GAME_CONFIG.RESOURCES.ROCK_SIZE,
     height: GAME_CONFIG.RESOURCES.ROCK_SIZE,
-    tint: 0x9ca3af,
+      tint: PALETTE.resource.stone,
   };
 }

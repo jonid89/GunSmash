@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
+import { PALETTE } from "../palette";
 import { atlasTexture } from "../visualRegistry";
 
 export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
@@ -64,12 +65,16 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const rightLeg = partSprite("hero_leg.png", LEG_WIDTH);
   leftLeg.anchor.set(0.5, 0);
   rightLeg.anchor.set(0.5, 0);
+  leftLeg.tint = PALETTE.player.legs;
+  rightLeg.tint = PALETTE.player.legs;
 
   const body = partSprite("hero_body.png", BODY_WIDTH);
   body.anchor.set(0.5);
+  body.tint = PALETTE.player.skin;
 
   const head = partSprite("hero_head.png", HEAD_WIDTH);
   head.anchor.set(0.5);
+  head.tint = PALETTE.player.skin;
 
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
@@ -96,7 +101,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
 
   const barY = head.y - head.height / 2 - 10;
   const hpBg = new Graphics();
-  hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(0x1f2937);
+  hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);
 
   const hpFill = new Graphics();
@@ -231,7 +236,7 @@ function drawSwingSlash(view: PlayerView, t: number): void {
   const current = view.slashFrom + (view.slashTo - view.slashFrom) * t;
   view.slash.arc(0, 0, view.slashRadius, view.slashFrom, current, view.slashTo < view.slashFrom).stroke({
     width: 3,
-    color: 0xffffff,
+    color: PALETTE.fx.slash,
     alpha: 0.9 * (1 - t * 0.35),
   });
 }
@@ -248,7 +253,7 @@ export function setPlayerHealthBar(
   hpFill.clear();
   hpFill
     .rect(-BAR_WIDTH / 2, y, BAR_WIDTH * ratio, BAR_HEIGHT)
-    .fill(ratio > 0.35 ? 0x22c55e : 0xef4444);
+    .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {
