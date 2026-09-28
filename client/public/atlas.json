@@ -408,6 +408,30 @@
         "y": 0.5
       }
     },
+    "grass_deco.png": {
+      "frame": {
+        "x": 1546,
+        "y": 848,
+        "w": 95,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 95,
+        "h": 69
+      },
+      "sourceSize": {
+        "w": 95,
+        "h": 69
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
     "zombie00_hand.png": {
       "frame": {
         "x": 1588,

@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, buildingLimit, isBuildingType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLimit, isBuildingType } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { selectBuildingType } from "./hud";
 
@@ -229,16 +229,8 @@ export function startBuildHotbar(room: Room): () => void {
       return;
     }
     const build = target.dataset.build;
-    if (build === BuildingType.STASH) {
-      setSelectedBuilding(BuildingType.STASH);
-    } else if (build === BuildingType.WALL) {
-      setSelectedBuilding(BuildingType.WALL);
-    } else if (build === BuildingType.ARROW_TOWER) {
-      setSelectedBuilding(BuildingType.ARROW_TOWER);
-    } else if (build === BuildingType.MAGE_TOWER) {
-      setSelectedBuilding(BuildingType.MAGE_TOWER);
-    } else if (build === BuildingType.CANNON_TOWER) {
-      setSelectedBuilding(BuildingType.CANNON_TOWER);
+    if (build && isBuildingType(build)) {
+      setSelectedBuilding(build);
     }
   };
 
@@ -338,7 +330,7 @@ function syncHotbarChrome(): void {
     button.classList.toggle("locked", locked);
     button.disabled = locked;
     if (type && isBuildingType(type)) {
-      const label = BUILD_LABELS[type] ?? type;
+      const label = buildingDisplayName(type);
       const slot = BUILD_SLOTS[type] ?? "";
       button.textContent = `${slot} ${label} ${ownedBuildingCount(type)}/${buildingLimit(type)}`;
     }
@@ -346,18 +338,11 @@ function syncHotbarChrome(): void {
   }
 }
 
-const BUILD_LABELS: Record<string, string> = {
-  stash: "Stash",
-  wall: "Wall",
-  arrowTower: "Arrow Tower",
-  mageTower: "Mage Tower",
-  cannonTower: "Cannon Tower",
-};
-
 const BUILD_SLOTS: Record<string, string> = {
   stash: "1",
   wall: "2",
   arrowTower: "3",
   mageTower: "4",
   cannonTower: "5",
+  door: "6",
 };

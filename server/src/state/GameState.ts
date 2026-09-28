@@ -1,5 +1,6 @@
 import { schema, t, type SchemaType } from "@colyseus/schema";
 import { Building } from "./Building.js";
+import { Decoration } from "./Decoration.js";
 import { Player } from "./Player.js";
 import { ResourceNode } from "./ResourceNode.js";
 import { Zombie } from "./Zombie.js";
@@ -13,6 +14,7 @@ export const GameState = schema(
     zombies: t.map(Zombie),
     resources: t.map(ResourceNode),
     buildings: t.map(Building),
+    decorations: t.map(Decoration),
   },
   "GameState",
 );

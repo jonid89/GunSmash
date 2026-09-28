@@ -130,6 +130,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.code === "Digit6") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("SPEAR");
+      } else {
+        setSelectedBuilding(BuildingType.DOOR);
       }
     }
     if (event.code === "Digit7") {

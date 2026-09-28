@@ -41,7 +41,7 @@ export function applyHarvest(
       continue;
     }
 
-    const node = closestNodeInRange(state, player.x, player.y);
+    const node = closestNodeInHarvestCone(state, player.x, player.y, player.aim);
     if (node) {
       if (node.type === ResourceType.WOOD) {
         player.wood += pickaxe.amount;
@@ -97,15 +97,25 @@ function repairOwnedBuildingsInCone(
   }
 }
 
-function closestNodeInRange(state: GameState, x: number, y: number) {
+function closestNodeInHarvestCone(state: GameState, x: number, y: number, aim: number) {
+  const coneHalf = weaponConeRad(pickaxe.cone);
   let closest: { type: string; x: number; y: number } | undefined;
   let closestDist: number = pickaxe.range;
   for (const node of state.resources.values()) {
-    const dist = Math.hypot(node.x - x, node.y - y);
-    if (dist <= closestDist) {
-      closestDist = dist;
-      closest = node;
+    const dx = node.x - x;
+    const dy = node.y - y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > closestDist) {
+      continue;
     }
+    if (dist > 0.001) {
+      const angleTo = Math.atan2(dy, dx);
+      if (Math.abs(wrapAngle(angleTo - aim)) > coneHalf) {
+        continue;
+      }
+    }
+    closestDist = dist;
+    closest = node;
   }
   return closest;
 }

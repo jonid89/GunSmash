@@ -2,6 +2,7 @@ import {
   GAME_CONFIG,
   ResourceType,
   aabbFromCenter,
+  buildingWalkableForPlayers,
   resolveCircleAabb,
   resolveCircleCircle,
   type Aabb,
@@ -34,10 +35,31 @@ export function separatePlayer(
   y: number,
   radius: number,
 ): { x: number; y: number } {
-  const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
+  const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, radius);
   const circles = nearbyZombieCircles(state, hash, x, y, radius);
   appendResourceSolids(state, boxes, circles);
   return separateAgainst(x, y, radius, boxes, circles);
+}
+
+function nearbyPlayerBlockingBuildingAabbs(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  radius: number,
+): Aabb[] {
+  const boxes: Aabb[] = [];
+  for (const id of hash.nearbyBuildingIds(x, y, radius + BUILDING_QUERY_PAD)) {
+    const building = state.buildings.get(id);
+    if (!building || buildingWalkableForPlayers(building.type)) {
+      continue;
+    }
+    const box = hash.buildingAabbs.get(id);
+    if (box) {
+      boxes.push(box);
+    }
+  }
+  return boxes;
 }
 
 function appendResourceSolids(state: GameState, boxes: Aabb[], circles: Circle[]): void {

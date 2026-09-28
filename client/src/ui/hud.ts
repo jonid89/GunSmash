@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, listZombieTypes, zombieDef } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, listZombieTypes, zombieDef } from "@zombs/shared";
 import { PALETTE, toCss } from "../render/palette";
 
 export function setStatus(text: string): void {
@@ -92,14 +92,7 @@ export function syncHotbar(selectedType: string): void {
 export function selectBuildingType(
   type: (typeof BuildingType)[keyof typeof BuildingType],
 ): void {
-  const names: Record<string, string> = {
-    [BuildingType.STASH]: "Stash",
-    [BuildingType.WALL]: "Wall",
-    [BuildingType.ARROW_TOWER]: "Arrow Tower",
-    [BuildingType.MAGE_TOWER]: "Mage Tower",
-    [BuildingType.CANNON_TOWER]: "Cannon Tower",
-  };
-  setBuildSelection(names[type] ?? type);
+  setBuildSelection(buildingDisplayName(type));
   syncHotbar(type);
 }
 

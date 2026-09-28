@@ -8,6 +8,7 @@ import {
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
+import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { SpatialHash } from "../sim/spatialHash.js";
 import { stepSimulation } from "../sim/tick.js";
@@ -44,6 +45,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.waveIndex = 1;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     scatterResourceNodes(this.state);
+    scatterDecorations(this.state);
     this.setSimulationInterval(() => {
       const events = stepSimulation(
         this.state,

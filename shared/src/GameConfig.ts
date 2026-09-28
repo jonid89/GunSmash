@@ -49,6 +49,7 @@ export const GAME_CONFIG = {
   BUILDINGS: {
     SELL_REFUND: 0.5,
     stash: {
+      displayName: "Castle",
       limit: 1,
       goldPerSecond: 10,
       levels: {
@@ -56,6 +57,7 @@ export const GAME_CONFIG = {
       },
     },
     wall: {
+      displayName: "Wall",
       limit: 50,
       levels: {
         1: { wood: 10, stone: 0, maxHp: 100, damage: 0, cooldown: 0, range: 0, visualId: "wall00" },
@@ -63,6 +65,7 @@ export const GAME_CONFIG = {
       },
     },
     arrowTower: {
+      displayName: "Arrow Tower",
       limit: 8,
       levels: {
         1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
@@ -71,6 +74,7 @@ export const GAME_CONFIG = {
       },
     },
     mageTower: {
+      displayName: "Mage Tower",
       limit: 8,
       levels: {
         1: { wood: 300, stone: 10, maxHp: 150, damage: 10, cooldown: 500, range: 150, visualId: "tower00" },
@@ -79,11 +83,20 @@ export const GAME_CONFIG = {
       },
     },
     cannonTower: {
+      displayName: "Cannon Tower",
       limit: 8,
       levels: {
         1: { wood: 300, stone: 20, maxHp: 180, damage: 14, cooldown: 1400, range: 150, aoeRadius: 70, visualId: "tower00" },
         2: { wood: 40, stone: 30, maxHp: 220, damage: 18, cooldown: 1200, range: 160, aoeRadius: 80, visualId: "tower01" },
         3: { wood: 40, stone: 80, maxHp: 280, damage: 24, cooldown: 1000, range: 180, aoeRadius: 90, visualId: "tower02" },
+      },
+    },
+    door: {
+      displayName: "Door",
+      limit: 50,
+      walkable: true,
+      levels: {
+        1: { wood: 10, stone: 0, maxHp: 80, damage: 0, cooldown: 0, range: 0, visualId: "door00" },
       },
     },
   },
@@ -115,6 +128,12 @@ export const GAME_CONFIG = {
     ROCK_COUNT: 20,
     TREE_RADIUS: 16,
     ROCK_SIZE: 22,
+  },
+
+  DECORATIONS: {
+    GRASS_COUNT: 90,
+    GRASS_SIZE: 28,
+    GRASS_VISUAL_ID: "grass_deco",
   },
 
   ITEMS: {

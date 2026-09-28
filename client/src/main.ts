@@ -21,7 +21,7 @@ async function boot(): Promise<void> {
   startEventLog();
   const app = await createPixiApp();
   await loadAtlas();
-  const { world, ui, resources, buildings, actors, fx } = createWorldLayers();
+  const { world, ui, decorations, resources, buildings, actors, fx } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   const minimap = createMinimap(ui);
   layoutMinimap(minimap, app.renderer.width, app.renderer.height);
@@ -41,7 +41,7 @@ async function boot(): Promise<void> {
   await waitForInitialState(room);
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
 
-  bindWorld(room, { actors, resources, buildings });
+  bindWorld(room, { actors, resources, buildings, decorations });
   startSessionUi(room, app, world);
   bindRoomMessages(room, fx, ui, () => ({
     width: app.renderer.width,

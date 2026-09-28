@@ -6,6 +6,7 @@ export const BuildingType = {
   ARROW_TOWER: "arrowTower",
   MAGE_TOWER: "mageTower",
   CANNON_TOWER: "cannonTower",
+  DOOR: "door",
 } as const;
 
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
@@ -49,6 +50,21 @@ export function buildingDef(type: BuildingType) {
 
 export function buildingLimit(type: BuildingType): number {
   return GAME_CONFIG.BUILDINGS[type].limit;
+}
+
+export function buildingDisplayName(type: string): string {
+  if (!isBuildingType(type)) {
+    return type;
+  }
+  return GAME_CONFIG.BUILDINGS[type].displayName;
+}
+
+export function buildingWalkableForPlayers(type: string): boolean {
+  if (!isBuildingType(type)) {
+    return false;
+  }
+  const def = GAME_CONFIG.BUILDINGS[type];
+  return "walkable" in def && def.walkable === true;
 }
 
 export function buildingLevelAt(type: string, level: number): BuildingLevelStats | undefined {

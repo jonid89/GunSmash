@@ -2,9 +2,11 @@ export { GAME_CONFIG, type GameConfig } from "./GameConfig.js";
 export {
   BuildingType,
   buildingDef,
+  buildingDisplayName,
   buildingLimit,
   buildingLevelAt,
   buildingLevelStats,
+  buildingWalkableForPlayers,
   buildingVisualId,
   isBuildingType,
   isCombatTower,

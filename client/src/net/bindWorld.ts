@@ -7,23 +7,25 @@ import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { createZombieView, destroyZombieView, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
-import { createResourceView } from "../render/views/ResourceView";
+import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
 export function bindWorld(
   room: Room,
-  layers: { actors: Container; resources: Container; buildings: Container },
+  layers: { actors: Container; resources: Container; buildings: Container; decorations: Container },
 ): void {
   const events = createWorldEvents(room);
   const playerViews = new Map<string, PlayerView>();
   const zombieViews = new Map<string, ZombieView>();
   const resourceViews = new Map<string, Sprite>();
   const buildingViews = new Map<string, BuildingView>();
+  const decorationViews = new Map<string, Sprite>();
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
   const resources = callbacks(room.state).resources;
   const buildings = callbacks(room.state).buildings;
-  if (!players || !zombies || !resources || !buildings) {
+  const decorations = callbacks(room.state).decorations;
+  if (!players || !zombies || !resources || !buildings || !decorations) {
     throw new Error("GameState maps are missing");
   }
 
@@ -150,6 +152,26 @@ export function bindWorld(
     resourceViews.delete(id);
   });
 
+  const addDecoration = (deco: { visualId?: string; x: number; y: number }, id: string): void => {
+    if (decorationViews.has(id)) {
+      return;
+    }
+    const view = createDecorationView(deco.visualId ?? "grass_deco");
+    view.position.set(deco.x, deco.y);
+    layers.decorations.addChild(view);
+    decorationViews.set(id, view);
+  };
+
+  decorations.onAdd(addDecoration);
+  decorations.onRemove((_deco, id) => {
+    const view = decorationViews.get(id);
+    if (!view) {
+      return;
+    }
+    view.destroy();
+    decorationViews.delete(id);
+  });
+
   let buildingsReady = false;
   const addBuilding = (
     building: { type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string },
@@ -206,6 +228,7 @@ export function bindWorld(
   forEachMap(room.state.players, addPlayer);
   forEachMap(room.state.zombies, addZombie);
   forEachMap(room.state.resources, addResource);
+  forEachMap(room.state.decorations, addDecoration);
   forEachMap(room.state.buildings, addBuilding);
   events.refreshZombieCounts();
   buildingsReady = true;

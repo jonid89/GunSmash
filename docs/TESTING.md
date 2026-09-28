@@ -277,3 +277,8 @@
 - [ ] Pickaxe properly repairs owned buildings on hit.
 - [ ] Healing potion can be purchased, stacks to 10, and restores 100 HP.
 
+## 42. Decorations and Door Mechanics
+- [ ] Pickaxe gathering correctly respects the aim cone and range.
+- [ ] Building names render dynamically via `displayName` config.
+- [ ] Map decorations render on the background layer without collision.
+- [ ] Doors allow player passage but block zombies.

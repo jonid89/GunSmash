@@ -29,6 +29,7 @@ export function startBuildPreview(world: Container): () => void {
     ghost.texture = atlasTexture(visual.frame);
     ghost.width = size;
     ghost.height = size;
+    ghost.alpha = 0.5 * (visual.alpha ?? 1);
     root.position.set(cell.x, cell.y);
     range.clear();
     if (stats.range > 0) {

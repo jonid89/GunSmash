@@ -105,4 +105,5 @@ function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   body.anchor.set(0.5);
   body.width = size;
   body.height = size;
+  body.alpha = visual.alpha ?? 1;
 }

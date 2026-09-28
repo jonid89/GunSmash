@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, buildingLimit, isBuildingType, listZombieTypes, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
@@ -199,7 +199,10 @@ function renderBuildings(content: HTMLElement): void {
     if ("goldPerSecond" in def && typeof def.goldPerSecond === "number") {
       extra.push(`Gold/s ${def.goldPerSecond}`);
     }
-    extra.push(`${titleCase(type)}: ${ownedCount(type)}/${buildingLimit(type)}`);
+    extra.push(`${buildingDisplayName(type)}: ${ownedCount(type)}/${buildingLimit(type)}`);
+    if (buildingWalkableForPlayers(type)) {
+      extra.push("Players walk through");
+    }
     const levels = def.levels as Record<string, BuildingLevelRow>;
     const discovered = discoveredLevels.get(type) ?? 1;
     const entries = Object.entries(levels).filter(([level]) => Number(level) <= discovered);
@@ -240,8 +243,8 @@ function addBuildingGroup(
   const title = document.createElement("div");
   title.className = "library-name";
   title.textContent = isBuildingType(type)
-    ? `${titleCase(type)} (${ownedCount(type)}/${buildingLimit(type)})`
-    : titleCase(type);
+    ? `${buildingDisplayName(type)} (${ownedCount(type)}/${buildingLimit(type)})`
+    : type;
   const hint = document.createElement("div");
   hint.className = "library-stats";
   hint.textContent = `${entries.length} level${entries.length === 1 ? "" : "s"}`;
@@ -274,7 +277,7 @@ function addBuildingGroup(
       lines.push(`AoE ${stats.aoeRadius}`);
     }
     lines.push(...extra);
-    addCard(levels, `${titleCase(type)} Level ${level}`, lines, {
+    addCard(levels, `${buildingDisplayName(type)} Level ${level}`, lines, {
       kind: "building",
       visualId: stats.visualId,
     });
@@ -460,6 +463,7 @@ async function paintLook(
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = size;
     sprite.height = size;
+    sprite.alpha = visual.alpha ?? 1;
   } else {
     const visual = lookupWeaponVisual(look.visualId);
     sprite.texture = atlasTexture(visual.frame);

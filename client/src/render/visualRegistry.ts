@@ -10,6 +10,7 @@ let atlasSheet: Spritesheet | undefined;
 export type BuildingVisual = {
   sizeScale: number;
   frame: string;
+  alpha?: number;
 };
 
 export type ZombieVisual = {
@@ -46,6 +47,7 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   tower00: { sizeScale: 1.3, frame: "tower00.png" },
   tower01: { sizeScale: 1.3, frame: "tower01.png" },
   tower02: { sizeScale: 1.3, frame: "tower01.png" },
+  door00: { sizeScale: 1.2, frame: "wall00.png", alpha: 0.6 },
 };
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
@@ -133,6 +135,15 @@ export function lookupResourceVisual(type: string): ResourceVisual {
   return {
     width: GAME_CONFIG.RESOURCES.ROCK_SIZE,
     height: GAME_CONFIG.RESOURCES.ROCK_SIZE,
-      tint: PALETTE.resource.stone,
+    tint: PALETTE.resource.stone,
+  };
+}
+
+export function lookupDecorationVisual(visualId: string): ResourceVisual {
+  return {
+    width: GAME_CONFIG.DECORATIONS.GRASS_SIZE,
+    height: GAME_CONFIG.DECORATIONS.GRASS_SIZE,
+    tint: PALETTE.world.grass,
+    frame: `${visualId}.png`,
   };
 }
