@@ -13,6 +13,7 @@ export const PALETTE = {
       shirt: 0xff6b35,
       tankShirt: 0xe53935,
       legs: 0x5b3a29,
+      dogLegs: 0x1e1d1d,
     },
     world: {
       grass: 0x4b8b3b, // Grounded, easy-on-the-eyes meadow green for the large surface area

@@ -19,7 +19,7 @@ function firstZombieType(): number {
   return Number(keys[0] ?? 0);
 }
 
-/** Numeric ids keyed by config `id` (e.g. NORMAL, FAST, TANK). */
+/** Numeric ids keyed by config `id` (e.g. NORMAL, SKELETON, TANK, DOG). */
 export const ZombieType = Object.fromEntries(
   Object.entries(TYPES).map(([key, def]) => [def.id.toUpperCase(), Number(key)]),
 ) as Record<string, number>;
@@ -43,7 +43,7 @@ export function zombieDef(type: number): ZombieTypeDef {
     damage: 10,
     spawnWeight: 1,
     minWave: 0,
-    visualId: "zombie00",
+    visualId: "zombieNormal",
   };
 }
 

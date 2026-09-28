@@ -282,3 +282,9 @@
 - [ ] Building names render dynamically via `displayName` config.
 - [ ] Map decorations render on the background layer without collision.
 - [ ] Doors allow player passage but block zombies.
+
+## 43. Zombie Variations and New Sprites
+- [ ] Normal and Tank zombies render with updated sprite names.
+- [ ] Fast zombie is now Skeleton with specific modular art.
+- [ ] Dog zombie functions correctly with high speed, low HP, and four animated legs.
+

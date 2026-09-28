@@ -106,9 +106,10 @@ export const GAME_CONFIG = {
     ATTACK_RANGE: 40,
     ATTACK_COOLDOWN_MS: 1000,
     types: {
-      0: { id: "normal", speed: 100, maxHp: 32, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombie00" },
-      1: { id: "fast", speed: 160, maxHp: 15, damage: 5, spawnWeight: 0.3, minWave: 3, visualId: "zombie01" },
-      2: { id: "tank", speed: 50, maxHp: 100, damage: 25, spawnWeight: 0.15, minWave: 5, visualId: "zombie02" },
+      0: { id: "normal", speed: 100, maxHp: 32, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombieNormal" },
+      1: { id: "skeleton", speed: 160, maxHp: 15, damage: 5, spawnWeight: 0.3, minWave: 3, visualId: "zombieSkeleton" },
+      2: { id: "tank", speed: 50, maxHp: 100, damage: 25, spawnWeight: 0.15, minWave: 5, visualId: "zombieTank" },
+      3: { id: "dog", speed: 260, maxHp: 18, damage: 12, spawnWeight: 0.25, minWave: 2, visualId: "zombieDog" },
     },
   },
 

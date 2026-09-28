@@ -11,26 +11,50 @@ const BODY_SRC_W = 122;
 const HAND_SRC_X = 22;
 const HAND_SRC_Y = 27;
 const BACK_LEG_TILT = (15 * Math.PI) / 180;
-const WALK_STEP = 0.0035;
+const WALK_STEP = 0.0010;
+const DOG_WALK_STEP = 0.012;
 const MOVE_EPS = 0.4;
 const ZOMBIE_SCALE = 0.55;
 const TANK_SCALE = 0.88;
 const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
+const DOG_HEAD_OFFSET = { x: 97, y: 34 };
 
 const rigs = new Set<ZombieView>();
+
+type LegPair = {
+  left: Sprite;
+  right: Sprite;
+  leftRest: { x: number; y: number };
+  rightRest: { x: number; y: number };
+};
 
 export type ZombieView = {
   root: Container;
   figure: Container;
-  leftLeg: Sprite;
-  rightLeg: Sprite;
   scale: number;
   x: number;
   y: number;
   walkPhase: number;
+  walkStep: number;
   movingUntil: number;
-  leftLegRest: { x: number; y: number };
-  rightLegRest: { x: number; y: number };
+  legPairs: LegPair[];
+};
+
+type ZombieLook = {
+  body: string;
+  head: string;
+  shirt?: string;
+  hand?: string;
+  tintParts: boolean;
+  shirtTint?: number;
+  scale: number;
+  legTint: number;
+  sourceScaleBody: boolean;
+  extraLegPair: boolean;
+  tintLegs: boolean;
+  tiltBackLeg: boolean;
+  walkStep: number;
+  headOffsetSrc?: { x: number; y: number };
 };
 
 export function createZombieView(type = 0, track = true): ZombieView {
@@ -39,56 +63,62 @@ export function createZombieView(type = 0, track = true): ZombieView {
   const figure = new Container();
   figure.scale.set(look.scale);
 
-  const leftLeg = partSprite("hero_leg.png", LEG_WIDTH);
-  const rightLeg = partSprite("hero_leg.png", LEG_WIDTH);
-  leftLeg.anchor.set(0.5, 0);
-  rightLeg.anchor.set(0.5, 0);
-  leftLeg.rotation = BACK_LEG_TILT;
-  leftLeg.tint = PALETTE.zombie.legs;
-  rightLeg.tint = PALETTE.zombie.legs;
-
-  const body = partSprite(look.body, BODY_WIDTH);
+  const body = look.sourceScaleBody ? scaledSprite(look.body) : partSprite(look.body, BODY_WIDTH);
   body.anchor.set(0.5);
-  body.tint = PALETTE.zombie.skin;
+  if (look.tintParts) {
+    body.tint = PALETTE.zombie.skin;
+  }
 
-  const shirt = scaledSprite(look.shirt);
-  shirt.anchor.set(0.5, 0);
-  shirt.tint = look.shirtTint;
-
-  const head = partSprite(look.head, HEAD_WIDTH);
+  const head = look.sourceScaleBody ? scaledSprite(look.head) : partSprite(look.head, HEAD_WIDTH);
   head.anchor.set(0.5);
-  head.tint = PALETTE.zombie.skin;
-
-  const hand = scaledSprite(look.hand);
-  hand.anchor.set(0, 0.5);
-  hand.tint = PALETTE.zombie.skin;
+  if (look.tintParts) {
+    head.tint = PALETTE.zombie.skin;
+  }
 
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
-  shirt.position.set(0, bodyTop);
-  head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
-  hand.position.set(HAND_SRC_X * SRC_TO_DISPLAY, bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY);
+  if (look.headOffsetSrc) {
+    head.position.set(
+      look.headOffsetSrc.x * SRC_TO_DISPLAY,
+      -look.headOffsetSrc.y * SRC_TO_DISPLAY,
+    );
+  } else {
+    head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
+  }
 
-  const leftLegRest = { x: -5, y: bodyBottom - 6 };
-  const rightLegRest = { x: 5, y: bodyBottom - 6 };
-  leftLeg.position.set(leftLegRest.x, leftLegRest.y);
-  rightLeg.position.set(rightLegRest.x, rightLegRest.y);
+  const legPairs = makeLegPairs(look, bodyBottom);
+  figure.addChild(...legSprites(legPairs), body, head);
 
-  figure.addChild(leftLeg, rightLeg, body, head, shirt, hand);
+  if (look.shirt) {
+    const shirt = scaledSprite(look.shirt);
+    shirt.anchor.set(0.5, 0);
+    shirt.tint = look.shirtTint ?? PALETTE.zombie.shirt;
+    shirt.position.set(0, bodyTop);
+    figure.addChild(shirt);
+  }
+
+  if (look.hand) {
+    const hand = scaledSprite(look.hand);
+    hand.anchor.set(0, 0.5);
+    if (look.tintParts) {
+      hand.tint = PALETTE.zombie.skin;
+    }
+    hand.position.set(HAND_SRC_X * SRC_TO_DISPLAY, bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY);
+    figure.addChild(hand);
+  }
+
   root.addChild(figure);
 
   const view: ZombieView = {
     root,
     figure,
-    leftLeg,
-    rightLeg,
     scale: look.scale,
     x: 0,
     y: 0,
     walkPhase: 0,
+    walkStep: look.walkStep,
     movingUntil: 0,
-    leftLegRest,
-    rightLegRest,
+    legPairs,
   };
   if (track) {
     rigs.add(view);
@@ -121,45 +151,128 @@ export function syncZombieRig(view: ZombieView, x: number, y: number): void {
 export function tickZombieRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
     if (now < view.movingUntil) {
-      view.walkPhase += deltaMS * WALK_STEP;
-      const mid = (view.leftLegRest.x + view.rightLegRest.x) / 2;
-      const span = (view.rightLegRest.x - view.leftLegRest.x) / 2;
-      const stride = Math.sin(view.walkPhase) * span;
-      view.leftLeg.position.set(mid + stride, view.leftLegRest.y);
-      view.rightLeg.position.set(mid - stride, view.rightLegRest.y);
+      view.walkPhase += deltaMS * view.walkStep;
+      for (const pair of view.legPairs) {
+        const mid = (pair.leftRest.x + pair.rightRest.x) / 2;
+        const span = (pair.rightRest.x - pair.leftRest.x) / 2;
+        const stride = Math.sin(view.walkPhase) * span;
+        pair.left.position.set(mid + stride, pair.leftRest.y);
+        pair.right.position.set(mid - stride, pair.rightRest.y);
+      }
       continue;
     }
-    view.leftLeg.position.set(view.leftLegRest.x, view.leftLegRest.y);
-    view.rightLeg.position.set(view.rightLegRest.x, view.rightLegRest.y);
+    for (const pair of view.legPairs) {
+      pair.left.position.set(pair.leftRest.x, pair.leftRest.y);
+      pair.right.position.set(pair.rightRest.x, pair.rightRest.y);
+    }
   }
 }
 
-function lookForType(type: number): {
-  body: string;
-  shirt: string;
-  head: string;
-  hand: string;
-  shirtTint: number;
-  scale: number;
-} {
+function lookForType(type: number): ZombieLook {
   if (type === ZombieType.TANK) {
     return {
-      body: "zombie02_body.png",
-      shirt: "zombie02_shirt.png",
-      head: "zombie02_head.png",
-      hand: "zombie02_hand.png",
+      body: "zombieTank_body.png",
+      shirt: "zombieTank_shirt.png",
+      head: "zombieTank_head.png",
+      hand: "zombieTank_hand.png",
+      tintParts: true,
       shirtTint: PALETTE.zombie.tankShirt,
       scale: TANK_SCALE,
+      legTint: PALETTE.zombie.legs,
+      sourceScaleBody: false,
+      extraLegPair: false,
+      tintLegs: true,
+      tiltBackLeg: true,
+      walkStep: WALK_STEP,
+    };
+  }
+  if (type === ZombieType.SKELETON) {
+    return {
+      body: "zombieSkeleton_body.png",
+      head: "zombieSkeleton_head.png",
+      hand: "zombieSkeleton_hand.png",
+      tintParts: false,
+      scale: ZOMBIE_SCALE,
+      legTint: PALETTE.zombie.legs,
+      sourceScaleBody: false,
+      extraLegPair: false,
+      tintLegs: false,
+      tiltBackLeg: false,
+      walkStep: WALK_STEP,
+    };
+  }
+  if (type === ZombieType.DOG) {
+    return {
+      body: "zombieDog_body.png",
+      head: "zombieDog_head.png",
+      tintParts: false,
+      scale: ZOMBIE_SCALE,
+      legTint: PALETTE.zombie.dogLegs,
+      sourceScaleBody: true,
+      extraLegPair: true,
+      tintLegs: true,
+      tiltBackLeg: true,
+      walkStep: DOG_WALK_STEP,
+      headOffsetSrc: DOG_HEAD_OFFSET,
     };
   }
   return {
-    body: "zombie00_body.png",
-    shirt: "zombie00_shirt.png",
-    head: "zombie00_head.png",
-    hand: "zombie00_hand.png",
+    body: "zombieNormal_body.png",
+    shirt: "zombieNormal_shirt.png",
+    head: "zombieNormal_head.png",
+    hand: "zombieNormal_hand.png",
+    tintParts: true,
     shirtTint: PALETTE.zombie.shirt,
     scale: ZOMBIE_SCALE,
+    legTint: PALETTE.zombie.legs,
+    sourceScaleBody: false,
+    extraLegPair: false,
+    tintLegs: true,
+    tiltBackLeg: true,
+    walkStep: WALK_STEP,
   };
+}
+
+function makeLegPairs(look: ZombieLook, bodyBottom: number): LegPair[] {
+  const y = bodyBottom - 6;
+  const pairs: LegPair[] = [];
+  if (look.extraLegPair) {
+    pairs.push(legPair(-12, y, look));
+    pairs.push(legPair(10, y, look));
+    return pairs;
+  }
+  pairs.push(legPair(0, y, look));
+  return pairs;
+}
+
+function legPair(midX: number, y: number, look: ZombieLook): LegPair {
+  const left = makeLeg(look, look.tiltBackLeg);
+  const right = makeLeg(look, false);
+  const leftRest = { x: midX - 5, y };
+  const rightRest = { x: midX + 5, y };
+  left.position.set(leftRest.x, leftRest.y);
+  right.position.set(rightRest.x, rightRest.y);
+  return { left, right, leftRest, rightRest };
+}
+
+function makeLeg(look: ZombieLook, tilt: boolean): Sprite {
+  const leg = partSprite("hero_leg.png", LEG_WIDTH);
+  leg.anchor.set(0.5, 0);
+  if (tilt) {
+    leg.rotation = BACK_LEG_TILT;
+  }
+  if (look.tintLegs) {
+    leg.tint = look.legTint;
+  }
+  return leg;
+}
+
+function legSprites(pairs: LegPair[]): Sprite[] {
+  const sprites: Sprite[] = [];
+  for (const pair of pairs) {
+    sprites.push(pair.left, pair.right);
+  }
+  return sprites;
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {

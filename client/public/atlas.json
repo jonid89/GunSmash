@@ -96,58 +96,10 @@
         "y": 0.5
       }
     },
-    "zombie01.png": {
+    "stash.png": {
       "frame": {
         "x": 708,
         "y": 708,
-        "w": 684,
-        "h": 682
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 684,
-        "h": 682
-      },
-      "sourceSize": {
-        "w": 684,
-        "h": 682
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    "stash.png": {
-      "frame": {
-        "x": 8,
-        "y": 1406,
-        "w": 682,
-        "h": 682
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 682,
-        "h": 682
-      },
-      "sourceSize": {
-        "w": 682,
-        "h": 682
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    "zombie00.png": {
-      "frame": {
-        "x": 706,
-        "y": 1406,
         "w": 682,
         "h": 682
       },
@@ -170,8 +122,8 @@
     },
     "tree.png": {
       "frame": {
-        "x": 1404,
-        "y": 1406,
+        "x": 1406,
+        "y": 708,
         "w": 251,
         "h": 254
       },
@@ -186,6 +138,54 @@
       "sourceSize": {
         "w": 251,
         "h": 254
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieDog_body.png": {
+      "frame": {
+        "x": 1673,
+        "y": 708,
+        "w": 176,
+        "h": 112
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 112
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 112
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieSkeleton_head.png": {
+      "frame": {
+        "x": 1865,
+        "y": 708,
+        "w": 175,
+        "h": 121
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 175,
+        "h": 121
+      },
+      "sourceSize": {
+        "w": 175,
+        "h": 121
       },
       "pivot": {
         "x": 0.5,
@@ -194,8 +194,8 @@
     },
     "hero_head.png": {
       "frame": {
-        "x": 1671,
-        "y": 708,
+        "x": 1673,
+        "y": 836,
         "w": 164,
         "h": 124
       },
@@ -216,10 +216,10 @@
         "y": 0.5
       }
     },
-    "zombie00_head.png": {
+    "zombieNormal_head.png": {
       "frame": {
-        "x": 1851,
-        "y": 708,
+        "x": 1853,
+        "y": 845,
         "w": 164,
         "h": 124
       },
@@ -240,10 +240,10 @@
         "y": 0.5
       }
     },
-    "zombie02_head.png": {
+    "zombieTank_head.png": {
       "frame": {
-        "x": 1408,
-        "y": 708,
+        "x": 1673,
+        "y": 976,
         "w": 164,
         "h": 124
       },
@@ -266,8 +266,8 @@
     },
     "hero_body.png": {
       "frame": {
-        "x": 1671,
-        "y": 848,
+        "x": 1853,
+        "y": 985,
         "w": 122,
         "h": 91
       },
@@ -288,10 +288,10 @@
         "y": 0.5
       }
     },
-    "zombie00_body.png": {
+    "zombieNormal_body.png": {
       "frame": {
-        "x": 1408,
-        "y": 848,
+        "x": 1853,
+        "y": 1092,
         "w": 122,
         "h": 91
       },
@@ -312,10 +312,34 @@
         "y": 0.5
       }
     },
-    "zombie02_body.png": {
+    "zombieSkeleton_body.png": {
       "frame": {
-        "x": 1809,
-        "y": 848,
+        "x": 1406,
+        "y": 1199,
+        "w": 122,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 122,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 122,
+        "h": 88
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieTank_body.png": {
+      "frame": {
+        "x": 1544,
+        "y": 1199,
         "w": 122,
         "h": 91
       },
@@ -336,10 +360,10 @@
         "y": 0.5
       }
     },
-    "zombie02_shirt.png": {
+    "zombieTank_shirt.png": {
       "frame": {
-        "x": 1947,
-        "y": 848,
+        "x": 1406,
+        "y": 1303,
         "w": 122,
         "h": 79
       },
@@ -360,10 +384,10 @@
         "y": 0.5
       }
     },
-    "zombie00_shirt.png": {
+    "zombieNormal_shirt.png": {
       "frame": {
-        "x": 1947,
-        "y": 943,
+        "x": 1544,
+        "y": 1306,
         "w": 114,
         "h": 68
       },
@@ -386,8 +410,8 @@
     },
     "sword00.png": {
       "frame": {
-        "x": 2031,
-        "y": 708,
+        "x": 2033,
+        "y": 845,
         "w": 50,
         "h": 101
       },
@@ -402,6 +426,54 @@
       "sourceSize": {
         "w": 50,
         "h": 101
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieDog_head.png": {
+      "frame": {
+        "x": 1991,
+        "y": 985,
+        "w": 93,
+        "h": 77
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 93,
+        "h": 77
+      },
+      "sourceSize": {
+        "w": 93,
+        "h": 77
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieSkeleton_hand.png": {
+      "frame": {
+        "x": 1674,
+        "y": 1306,
+        "w": 66,
+        "h": 83
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 66,
+        "h": 83
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 83
       },
       "pivot": {
         "x": 0.5,
@@ -410,32 +482,32 @@
     },
     "grass_deco.png": {
       "frame": {
-        "x": 1546,
-        "y": 848,
-        "w": 95,
-        "h": 69
+        "x": 1756,
+        "y": 1116,
+        "w": 58,
+        "h": 42
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 95,
-        "h": 69
+        "w": 58,
+        "h": 42
       },
       "sourceSize": {
-        "w": 95,
-        "h": 69
+        "w": 58,
+        "h": 42
       },
       "pivot": {
         "x": 0.5,
         "y": 0.5
       }
     },
-    "zombie00_hand.png": {
+    "zombieNormal_hand.png": {
       "frame": {
-        "x": 1588,
-        "y": 708,
+        "x": 1682,
+        "y": 1116,
         "w": 38,
         "h": 21
       },
@@ -456,10 +528,10 @@
         "y": 0.5
       }
     },
-    "zombie02_hand.png": {
+    "zombieTank_hand.png": {
       "frame": {
-        "x": 1588,
-        "y": 745,
+        "x": 1406,
+        "y": 1153,
         "w": 38,
         "h": 21
       },
@@ -482,8 +554,8 @@
     },
     "hero_leg.png": {
       "frame": {
-        "x": 1588,
-        "y": 782,
+        "x": 1460,
+        "y": 1153,
         "w": 16,
         "h": 24
       },
@@ -512,7 +584,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 2096,
-      "h": 2096
+      "h": 1398
     },
     "scale": 1
   }
