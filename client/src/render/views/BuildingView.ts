@@ -1,7 +1,7 @@
 import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
-import { atlasTexture, lookupBuildingVisual, lookupPlayerVisual } from "../visualRegistry";
+import { atlasTexture, lookupBuildingVisual, lookupPlayerVisual, offsetToPlantBottom } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
@@ -38,10 +38,11 @@ export function createBuildingView(
     shooter.tint = PALETTE.player.skin;
     shooter.width = size * 0.42;
     shooter.height = size * 0.42;
+    shooter.position.set(0, body.y);
     root.addChild(shooter);
   }
 
-  const barY = -size / 2 - 10;
+  const barY = body.y - size / 2 - 10;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);
@@ -106,4 +107,5 @@ function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   body.width = size;
   body.height = size;
   body.alpha = visual.alpha ?? 1;
+  body.position.set(0, offsetToPlantBottom(size / 2, 1, GAME_CONFIG.WORLD.GRID_SIZE / 2));
 }

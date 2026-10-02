@@ -82,7 +82,7 @@ export const GAME_CONFIG = {
   PLAYER: {
     SPEED: 200,
     MAX_HP: 100,
-    RADIUS: 18,
+    RADIUS: 28,
     REGEN_PER_SECOND: 2,
     REGEN_DELAY_MS: 5000,
   },
@@ -163,14 +163,14 @@ export const GAME_CONFIG = {
   },
 
   ZOMBIES: {
-    RADIUS: 18,
+    RADIUS: 20,
     ATTACK_RANGE: 40,
     ATTACK_COOLDOWN_MS: 1000,
     types: {
-      0: { id: "normal", speed: 100, maxHp: 32, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombieNormal" },
-      1: { id: "skeleton", speed: 160, maxHp: 15, damage: 5, spawnWeight: 0.3, minWave: 3, visualId: "zombieSkeleton" },
-      2: { id: "tank", speed: 50, maxHp: 100, damage: 25, spawnWeight: 0.15, minWave: 5, visualId: "zombieTank" },
-      3: { id: "dog", speed: 260, maxHp: 18, damage: 12, spawnWeight: 0.25, minWave: 2, visualId: "zombieDog" },
+      0: { id: "normal", speed: 100, maxHp: 32, damage: 10, spawnWeight: 1, minWave: 0, visualId: "zombieNormal", visualScale: 0.55, radius: 20 },
+      1: { id: "skeleton", speed: 160, maxHp: 15, damage: 5, spawnWeight: 0.3, minWave: 3, visualId: "zombieSkeleton", visualScale: 0.55, radius: 20 },
+      2: { id: "tank", speed: 50, maxHp: 100, damage: 25, spawnWeight: 0.15, minWave: 5, visualId: "zombieTank", visualScale: 0.88, radius: 32 },
+      3: { id: "dog", speed: 260, maxHp: 18, damage: 12, spawnWeight: 0.25, minWave: 2, visualId: "zombieDog", visualScale: 0.55, radius: 22 },
       4: {
         id: "puker",
         speed: 85,
@@ -179,6 +179,8 @@ export const GAME_CONFIG = {
         spawnWeight: 0.22,
         minWave: 4,
         visualId: "zombiePuker",
+        visualScale: 0.45,
+        radius: 16,
         attackRange: 240,
         attackCooldownMs: 1400,
         ranged: true,
@@ -191,6 +193,8 @@ export const GAME_CONFIG = {
         spawnWeight: 0.12,
         minWave: 6,
         visualId: "zombieBoomer",
+        visualScale: 0.65,
+        radius: 24,
         attackRange: 52,
         aoeRadius: 120,
         explodes: true,

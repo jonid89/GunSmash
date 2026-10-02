@@ -23,16 +23,18 @@ export function applyMovement(
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
     }
+    const tryingToMove = Boolean(input && (input.moveX !== 0 || input.moveY !== 0));
     const separated = separatePlayer(
       state,
       hash,
       player.x,
       player.y,
       GAME_CONFIG.PLAYER.RADIUS,
+      tryingToMove,
     );
     player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertPlayer(sessionId, player.x, player.y);
+    hash.upsertPlayer(sessionId, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS);
   }
 }
 

@@ -3,6 +3,7 @@ import {
   WeaponType,
   clampToMap,
   weaponConeRad,
+  zombieRadius,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -358,12 +359,12 @@ function knockbackZombie(
     hash,
     pushed.x,
     pushed.y,
-    GAME_CONFIG.ZOMBIES.RADIUS,
+    zombieRadius(zombie.type),
     zombieId,
   );
   zombie.x = separated.x;
   zombie.y = separated.y;
-  hash.upsertZombie(zombieId, zombie.x, zombie.y);
+  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieRadius(zombie.type));
 }
 
 function damageZombie(
@@ -400,25 +401,31 @@ function firstZombieInAim(
   originY: number,
   aim: number,
   range: number,
-  cone: number,
+  _cone: number,
 ): { id: string; x: number; y: number } | undefined {
+  const dirX = Math.cos(aim);
+  const dirY = Math.sin(aim);
   let closest: { id: string; x: number; y: number } | undefined;
-  let closestDist: number = range;
+  let closestT = range + 1;
 
   for (const [id, zombie] of state.zombies) {
-    const dx = zombie.x - originX;
-    const dy = zombie.y - originY;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= 0 || dist > range) {
+    const radius = zombieRadius(zombie.type);
+    const fx = zombie.x - originX;
+    const fy = zombie.y - originY;
+    let t = fx * dirX + fy * dirY;
+    if (t < 0) {
+      t = 0;
+    } else if (t > range) {
+      t = range;
+    }
+    const qx = originX + dirX * t - zombie.x;
+    const qy = originY + dirY * t - zombie.y;
+    if (qx * qx + qy * qy > radius * radius) {
       continue;
     }
-    const angleTo = Math.atan2(dy, dx);
-    if (Math.abs(wrapAngle(angleTo - aim)) > cone) {
-      continue;
-    }
-    if (dist < closestDist) {
-      closestDist = dist;
-      closest = { id, x: zombie.x, y: zombie.y };
+    if (t < closestT) {
+      closestT = t;
+      closest = { id, x: originX + dirX * t, y: originY + dirY * t };
     }
   }
 
@@ -442,3 +449,4 @@ function wrapAngle(radians: number): number {
   }
   return value;
 }
+

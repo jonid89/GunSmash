@@ -3,6 +3,7 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
+  zombieRadius,
   type Aabb,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
@@ -53,7 +54,7 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
       drawCircle(gfx, node.x, node.y, GAME_CONFIG.RESOURCES.TREE_RADIUS, 0x22c55e);
       return;
     }
-    drawBox(gfx, aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE), 0x94a3b8);
+    drawBox(gfx, aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE), 0xf472b6, 2);
   });
 
   forEachMap(room.state.players, (player: { x?: number; y?: number }) => {
@@ -63,19 +64,19 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     drawCircle(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, 0xfde047);
   });
 
-  forEachMap(room.state.zombies, (zombie: { x?: number; y?: number }) => {
+  forEachMap(room.state.zombies, (zombie: { x?: number; y?: number; type?: number }) => {
     if (typeof zombie.x !== "number" || typeof zombie.y !== "number") {
       return;
     }
-    drawCircle(gfx, zombie.x, zombie.y, GAME_CONFIG.ZOMBIES.RADIUS, 0xef4444);
+    drawCircle(gfx, zombie.x, zombie.y, zombieRadius(zombie.type ?? 0), 0xef4444);
   });
 }
 
-function drawBox(gfx: Graphics, box: Aabb, color: number): void {
+function drawBox(gfx: Graphics, box: Aabb, color: number, strokeWidth = 1): void {
   gfx
     .rect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY)
     .fill({ color, alpha: FILL })
-    .stroke({ width: 1, color, alpha: STROKE });
+    .stroke({ width: strokeWidth, color, alpha: STROKE });
 }
 
 function drawCircle(gfx: Graphics, x: number, y: number, radius: number, color: number): void {

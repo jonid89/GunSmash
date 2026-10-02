@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
-import { atlasTexture } from "../visualRegistry";
+import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 
 export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
 
@@ -94,12 +94,14 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   weaponMount.addChild(weapon);
 
   figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
+  const footLocal = Math.max(leftLeg.y + leftLeg.height, rightLeg.y + rightLeg.height);
+  figure.position.set(0, offsetToPlantBottom(footLocal, HERO_SCALE, PLAYER_RADIUS));
   root.addChild(figure);
 
   const slash = new Graphics();
   root.addChild(slash);
 
-  const barY = head.y - head.height / 2 - 10;
+  const barY = figure.y + (head.y - head.height / 2) * HERO_SCALE - 10;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);

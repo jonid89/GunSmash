@@ -5,6 +5,11 @@ import { PALETTE } from "./palette";
 export const ATLAS_URL = "atlas.json";
 export const ATLAS_IMAGE_URL = "atlas.png";
 
+/** Y so a local-space bottom, after scale, sits on the collision bottom. */
+export function offsetToPlantBottom(localBottom: number, scale: number, collisionBottom: number): number {
+  return collisionBottom - localBottom * scale;
+}
+
 let atlasSheet: Spritesheet | undefined;
 
 export type BuildingVisual = {
@@ -36,7 +41,7 @@ export type WeaponVisual = {
 };
 
 const PLAYER_VISUAL: PlayerVisual = {
-  size: GAME_CONFIG.PLAYER.RADIUS * 3,
+  size: 54,
   frame: "hero_head.png",
 };
 

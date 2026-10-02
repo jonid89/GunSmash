@@ -28,9 +28,12 @@ export {
   zombieAttackCooldownSec,
   zombieAttackRange,
   zombieDef,
+  zombieRadius,
+  zombieRadiusMax,
   zombieStats,
   zombieTypeById,
   zombieVisualId,
+  zombieVisualScale,
 } from "./catalogs/zombies.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
 export {

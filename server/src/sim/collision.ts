@@ -5,6 +5,8 @@ import {
   buildingWalkableForPlayers,
   resolveCircleAabb,
   resolveCircleCircle,
+  zombieRadius,
+  zombieRadiusMax,
   type Aabb,
   type Circle,
 } from "@zombs/shared";
@@ -24,6 +26,7 @@ export function separateFromBuildings(
 ): { x: number; y: number } {
   const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
   const circles = nearbyZombieCircles(state, hash, x, y, radius, excludeZombieId);
+  appendPlayerCircles(state, hash, x, y, radius, circles);
   appendResourceSolids(state, boxes, circles);
   return separateAgainst(x, y, radius, boxes, circles);
 }
@@ -34,9 +37,10 @@ export function separatePlayer(
   x: number,
   y: number,
   radius: number,
+  collideWithZombies: boolean,
 ): { x: number; y: number } {
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, radius);
-  const circles = nearbyZombieCircles(state, hash, x, y, radius);
+  const circles = collideWithZombies ? nearbyZombieCircles(state, hash, x, y, radius) : [];
   appendResourceSolids(state, boxes, circles);
   return separateAgainst(x, y, radius, boxes, circles);
 }
@@ -72,6 +76,24 @@ function appendResourceSolids(state: GameState, boxes: Aabb[], circles: Circle[]
   }
 }
 
+function appendPlayerCircles(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  radius: number,
+  circles: Circle[],
+): void {
+  const queryR = radius + GAME_CONFIG.PLAYER.RADIUS;
+  for (const id of hash.nearbyPlayerIds(x, y, queryR)) {
+    const player = state.players.get(id);
+    if (!player) {
+      continue;
+    }
+    circles.push({ x: player.x, y: player.y, radius: GAME_CONFIG.PLAYER.RADIUS });
+  }
+}
+
 function nearbyZombieCircles(
   state: GameState,
   hash: SpatialHash,
@@ -80,9 +102,9 @@ function nearbyZombieCircles(
   radius: number,
   excludeZombieId?: string,
 ): Circle[] {
-  const zombieRadius = GAME_CONFIG.ZOMBIES.RADIUS;
+  const queryR = radius + zombieRadiusMax();
   const circles: Circle[] = [];
-  for (const id of hash.nearbyZombieIds(x, y, radius + zombieRadius)) {
+  for (const id of hash.nearbyZombieIds(x, y, queryR)) {
     if (id === excludeZombieId) {
       continue;
     }
@@ -90,7 +112,7 @@ function nearbyZombieCircles(
     if (!zombie) {
       continue;
     }
-    circles.push({ x: zombie.x, y: zombie.y, radius: zombieRadius });
+    circles.push({ x: zombie.x, y: zombie.y, radius: zombieRadius(zombie.type) });
   }
   return circles;
 }

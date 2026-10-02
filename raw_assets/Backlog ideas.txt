@@ -1,26 +1,23 @@
 
-
-New Zombie: Puker. Throughs vomit that makes damage.
-New Zombie: Boomer. Big and slow, and explodes with big area damage. Doesn't damage other zombies.
-
-
-Fireballs sprite
+All Building Upgrades will cost resources and gold.
 
 
 Zombie Bosses (every 10 Waves)
-New Zombie: Big Tank. Like tank but much stronger. Appears on Wave 10. Configurable on GameConfig.
-New Zombie: Warlock. Throws dark purple fireballs. Appears on Wave 20. Configurable on GameConfig.
-New Zombie: Big Dog. Like Dog but much stronger. Appears on Wave 30. Configurable on GameConfig.
+New Zombie: Big Tank. Like tank but much stronger and bigger. Appears on Wave 10. Configurable on GameConfig.
+New Zombie: Warlock. Sprites below. Throws dark purple fireballs. Appears on Wave 20. Configurable on GameConfig. 
+New Zombie: Big Dog. Like Dog but much stronger and bigger. Appears on Wave 30. Configurable on GameConfig.
 For the next waves (40, 50, 60, etc.) use a bossSpawnWeight to determine which and how many of these come up. 
 
 
+zombieWarlock_head.png
+zombieWarlock_tunic.png -> color 1b0e3d
+zombieWarlock_hood.png -> color 1b0e3d
 
-Weapons upgrades. Needs Stash level 5. Or Armory?
-Stash should be Castle.
 
 
 Gems > Unlock Weapons
 Gems > Can buy Gold and resources (gold collection must be slow).
+
 
 
 Quests > Give gems.
@@ -45,11 +42,14 @@ Log in X days in a row.
 Story Quests (Zombies Base appears on map and must destroy, Save a character surrounded by zombies in the map, retrieve Artifact, …)
 
 
-All Building Upgrades will cost resources and gold.
+
 All Weapons Upgrades will cost Gold.
+Weapons upgrades. Needs Stash level 5. 
+
 
 
 Animations.
+
 
 
 Aesthetics: Can purchase with Gems

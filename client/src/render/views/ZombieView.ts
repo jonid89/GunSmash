@@ -1,7 +1,7 @@
-import { ZombieType } from "@zombs/shared";
+import { ZombieType, zombieRadius, zombieVisualScale } from "@zombs/shared";
 import { Container, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
-import { atlasTexture } from "../visualRegistry";
+import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 
 const HEAD_OVERLAP = 5;
 const BODY_WIDTH = 36;
@@ -14,10 +14,7 @@ const BACK_LEG_TILT = (15 * Math.PI) / 180;
 const WALK_STEP = 0.0010;
 const DOG_WALK_STEP = 0.012;
 const MOVE_EPS = 0.4;
-const ZOMBIE_SCALE = 0.55;
 export const PUKER_SCALE = 0.45;
-const BOOMER_SCALE = 0.65;
-const TANK_SCALE = 0.88;
 const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
 const DOG_HEAD_OFFSET = { x: 97, y: 34 };
 // Cap center vs body center, in the same local space as the 36-wide body.
@@ -146,6 +143,14 @@ export function createZombieView(type = 0, track = true): ZombieView {
     figure.addChild(cap);
   }
 
+  let footLocal = 0;
+  for (const pair of legPairs) {
+    footLocal = Math.max(footLocal, pair.left.y + pair.left.height, pair.right.y + pair.right.height);
+  }
+  figure.position.set(
+    0,
+    offsetToPlantBottom(footLocal, look.scale, zombieRadius(type)),
+  );
   root.addChild(figure);
 
   const view: ZombieView = {
@@ -187,7 +192,7 @@ export function pukeOriginWorld(id: string): { x: number; y: number } | undefine
     const sy = view.figure.scale.y;
     return {
       x: view.root.x + (view.head.x + view.head.width * 0.5) * sx,
-      y: view.root.y + view.head.y * sy,
+      y: view.root.y + view.figure.y + view.head.y * sy,
     };
   }
   return undefined;
@@ -306,7 +311,7 @@ function lookForType(type: number): ZombieLook {
       hand: "zombieTank_hand.png",
       tintParts: true,
       shirtTint: PALETTE.zombie.tankShirt,
-      scale: TANK_SCALE,
+      scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.legs,
       sourceScaleBody: false,
       extraLegPair: false,
@@ -324,7 +329,7 @@ function lookForType(type: number): ZombieLook {
       tintParts: true,
       skinTint: PALETTE.zombie.pukerSkin,
       shirtTint: PALETTE.zombie.pukerShirt,
-      scale: PUKER_SCALE,
+      scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.pukerSkin,
       sourceScaleBody: false,
       extraLegPair: false,
@@ -344,7 +349,7 @@ function lookForType(type: number): ZombieLook {
       shirtTint: PALETTE.zombie.boomerCap,
       tintParts: true,
       skinTint: PALETTE.zombie.skin,
-      scale: BOOMER_SCALE,
+      scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.skin,
       sourceScaleBody: true,
       extraLegPair: false,
@@ -360,7 +365,7 @@ function lookForType(type: number): ZombieLook {
       head: "zombieSkeleton_head.png",
       hand: "zombieSkeleton_hand.png",
       tintParts: false,
-      scale: ZOMBIE_SCALE,
+      scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.legs,
       sourceScaleBody: false,
       extraLegPair: false,
@@ -374,7 +379,7 @@ function lookForType(type: number): ZombieLook {
       body: "zombieDog_body.png",
       head: "zombieDog_head.png",
       tintParts: false,
-      scale: ZOMBIE_SCALE,
+      scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.dogLegs,
       sourceScaleBody: true,
       extraLegPair: true,
@@ -391,7 +396,7 @@ function lookForType(type: number): ZombieLook {
     hand: "zombieNormal_hand.png",
     tintParts: true,
     shirtTint: PALETTE.zombie.shirt,
-    scale: ZOMBIE_SCALE,
+    scale: zombieVisualScale(type),
     legTint: PALETTE.zombie.legs,
     sourceScaleBody: false,
     extraLegPair: false,

@@ -1,6 +1,6 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, ResourceType } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
@@ -151,7 +151,11 @@ export function bindWorld(
       return;
     }
     const view = createResourceView(node.type);
-    view.position.set(node.x, node.y);
+    const ground =
+      node.type === ResourceType.WOOD
+        ? GAME_CONFIG.RESOURCES.TREE_RADIUS
+        : GAME_CONFIG.RESOURCES.ROCK_SIZE / 2;
+    view.position.set(node.x, node.y + ground - view.height / 2);
     layers.resources.addChild(view);
     resourceViews.set(id, view);
   };

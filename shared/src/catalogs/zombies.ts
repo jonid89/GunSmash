@@ -8,6 +8,8 @@ export type ZombieTypeDef = {
   spawnWeight: number;
   minWave: number;
   visualId: string;
+  visualScale?: number;
+  radius?: number;
   attackRange?: number;
   attackCooldownMs?: number;
   aoeRadius?: number;
@@ -98,6 +100,18 @@ export function zombieAoeRadius(type: number): number {
 
 export function zombieVisualId(type: number): string {
   return zombieDef(type).visualId;
+}
+
+export function zombieRadius(type: number): number {
+  return zombieDef(type).radius ?? GAME_CONFIG.ZOMBIES.RADIUS;
+}
+
+export function zombieVisualScale(type: number): number {
+  return zombieDef(type).visualScale ?? 0.55;
+}
+
+export function zombieRadiusMax(): number {
+  return Math.max(...listZombieTypes().map((entry) => zombieRadius(entry.type)), GAME_CONFIG.ZOMBIES.RADIUS);
 }
 
 export function pickZombieType(waveIndex: number): number {

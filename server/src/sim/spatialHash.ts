@@ -27,12 +27,12 @@ export class SpatialHash {
     this.upsert("building", id, x, y, this.keysForAabb(aabb));
   }
 
-  upsertPlayer(id: string, x: number, y: number): void {
-    this.upsert("player", id, x, y, this.keysForCircle(x, y, GAME_CONFIG.PLAYER.RADIUS));
+  upsertPlayer(id: string, x: number, y: number, radius: number = GAME_CONFIG.PLAYER.RADIUS): void {
+    this.upsert("player", id, x, y, this.keysForCircle(x, y, radius));
   }
 
-  upsertZombie(id: string, x: number, y: number): void {
-    this.upsert("zombie", id, x, y, this.keysForCircle(x, y, GAME_CONFIG.ZOMBIES.RADIUS));
+  upsertZombie(id: string, x: number, y: number, radius: number = GAME_CONFIG.ZOMBIES.RADIUS): void {
+    this.upsert("zombie", id, x, y, this.keysForCircle(x, y, radius));
   }
 
   remove(id: string): void {

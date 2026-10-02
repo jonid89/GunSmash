@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, MESSAGE, buildingDisplayName, buildingLevelStats, buildingWalkableForPlayers, isBuildingType } from "@zombs/shared";
+import { GAME_CONFIG, MESSAGE } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { syncDockButtons } from "./dock";
 
@@ -166,22 +166,6 @@ export function startShop(room: Room): () => void {
       gold,
       cost: GAME_CONFIG.SHOP.potion.gold,
     });
-    for (const [type, def] of Object.entries(GAME_CONFIG.BUILDINGS)) {
-      if (!isBuildingType(type) || typeof def !== "object" || def === null || !("levels" in def)) {
-        continue;
-      }
-      const stats = buildingLevelStats(type, 1);
-      const lines = [
-        `Cost ${stats.wood} wood / ${stats.stone} stone / ${stats.gold} gold`,
-        `HP ${stats.maxHp}`,
-        `Limit ${def.limit}`,
-        "Place from the building hotbar",
-      ];
-      if (buildingWalkableForPlayers(type)) {
-        lines.push("Players walk through; zombies cannot");
-      }
-      addBuildingInfo(content, buildingDisplayName(type), lines);
-    }
   };
 
   const setOpen = (next: boolean): void => {
@@ -280,22 +264,5 @@ function addItem(
     buy.disabled = item.gold < item.cost;
   }
   card.append(title, stats, buy);
-  content.appendChild(card);
-}
-
-function addBuildingInfo(content: HTMLElement, name: string, lines: string[]): void {
-  const card = document.createElement("div");
-  card.className = "shop-card";
-  const title = document.createElement("div");
-  title.className = "shop-name";
-  title.textContent = name;
-  const stats = document.createElement("div");
-  stats.className = "shop-stats";
-  for (const line of lines) {
-    const row = document.createElement("div");
-    row.textContent = line;
-    stats.appendChild(row);
-  }
-  card.append(title, stats);
   content.appendChild(card);
 }

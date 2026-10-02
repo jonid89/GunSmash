@@ -4,6 +4,7 @@ import {
   zombieAttackCooldownSec,
   zombieAttackRange,
   zombieDef,
+  zombieRadius,
   zombieStats,
   aabbFromCenter,
   closestPointOnAabb,
@@ -116,12 +117,12 @@ export function chaseNearestPlayer(
       hash,
       zombie.x,
       zombie.y,
-      GAME_CONFIG.ZOMBIES.RADIUS,
+      zombieRadius(zombie.type),
       id,
     );
     zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertZombie(id, zombie.x, zombie.y);
+    hash.upsertZombie(id, zombie.x, zombie.y, zombieRadius(zombie.type));
 
     const moved = Math.hypot(zombie.x - beforeX, zombie.y - beforeY);
     if (moved >= step * BLOCKED_MOVE_RATIO) {
@@ -132,7 +133,7 @@ export function chaseNearestPlayer(
     if (blocking) {
       zombie.x = beforeX;
       zombie.y = beforeY;
-      hash.upsertZombie(id, zombie.x, zombie.y);
+      hash.upsertZombie(id, zombie.x, zombie.y, zombieRadius(zombie.type));
       if (def.explodes) {
         const fuseMs = def.fuseMs ?? 800;
         boomerFuses.set(id, fuseMs / 1000);
@@ -165,7 +166,7 @@ export function respawnDeadPlayers(state: GameState, godMode: Set<string>, hash:
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     player.x = GAME_CONFIG.WORLD.MAP.width / 2;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
-    hash.upsertPlayer(sessionId, player.x, player.y);
+    hash.upsertPlayer(sessionId, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS);
   }
 }
 
