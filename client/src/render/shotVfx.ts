@@ -15,7 +15,7 @@ import {
   type TowerShotEvent,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { Graphics, Sprite, type Container } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Sprite } from "pixi.js";
 import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
@@ -31,6 +31,7 @@ const COLLECT_MS = 220;
 const LIGHTNING_MS = 180;
 const PUKE_MS = 220;
 const PUKE_SPLAT_MS = 420;
+const FIREBALL_SIZE = 22 * (2 / 3);
 
 export function listenForShots(room: Room, fx: Container): () => void {
   const unbindPlayer = room.onMessage(MESSAGE.SHOT, (payload: ShotEvent) => {
@@ -219,23 +220,30 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
     spawnLightning(fx, shot);
     return;
   }
-  spawnArrow(fx, shot, () => {
-    if (shot.weapon === "fireball") {
-      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
-    }
-  });
+  if (shot.weapon === "fireball") {
+    spawnFirebolt(
+      fx,
+      shot.x,
+      shot.y,
+      shot.endX,
+      shot.endY,
+      PALETTE.fx.fireballBall,
+      PALETTE.fx.fireballFire,
+      () => {
+        spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
+      },
+    );
+    return;
+  }
+  spawnArrow(fx, shot);
 }
 
-function spawnArrow(fx: Container, shot: ShotEvent, onArrive?: () => void): void {
-  const visual = lookupWeaponVisual(
-    shot.weapon === "fireball"
-      ? GAME_CONFIG.WEAPONS.fireball.visualId
-      : GAME_CONFIG.WEAPONS.bow.visualId,
-  );
+function spawnArrow(fx: Container, shot: ShotEvent): void {
+  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
   const sprite = new Sprite(atlasTexture(visual.frame));
   sprite.anchor.set(0.5);
-  sprite.width = shot.weapon === "fireball" ? 22 : 18;
-  sprite.height = shot.weapon === "fireball" ? 22 : 18;
+  sprite.width = 18;
+  sprite.height = 18;
   sprite.rotation = shot.aim;
   sprite.position.set(shot.x, shot.y);
   fx.addChild(sprite);
@@ -255,7 +263,6 @@ function spawnArrow(fx: Container, shot: ShotEvent, onArrive?: () => void): void
       return;
     }
     sprite.destroy();
-    onArrive?.();
   };
   tick();
 }
@@ -265,24 +272,34 @@ function spawnTowerShot(fx: Container, shot: TowerShotEvent): void {
     spawnTowerLaser(fx, shot);
     return;
   }
-  spawnTowerProjectile(fx, shot, () => {
-    if (shot.type === BuildingType.CANNON_TOWER) {
-      spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius);
-    }
-  });
+  if (shot.type === BuildingType.CANNON_TOWER) {
+    spawnFirebolt(
+      fx,
+      shot.startX,
+      shot.startY,
+      shot.endX,
+      shot.endY,
+      PALETTE.fx.cannonBall,
+      PALETTE.fx.fireballFire,
+      () => {
+        spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius);
+      },
+    );
+    return;
+  }
+  spawnTowerProjectile(fx, shot);
 }
 
 function spawnTowerProjectile(
   fx: Container,
   shot: TowerShotEvent,
-  onArrive?: () => void,
 ): void {
   const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
   const sprite = new Sprite(atlasTexture(visual.frame));
   const aim = Math.atan2(shot.endY - shot.startY, shot.endX - shot.startX);
   sprite.anchor.set(0.5);
-  sprite.width = shot.type === BuildingType.CANNON_TOWER ? 22 : 16;
-  sprite.height = shot.type === BuildingType.CANNON_TOWER ? 22 : 16;
+  sprite.width = 16;
+  sprite.height = 16;
   sprite.rotation = aim;
   sprite.position.set(shot.startX, shot.startY);
   fx.addChild(sprite);
@@ -301,9 +318,59 @@ function spawnTowerProjectile(
       return;
     }
     sprite.destroy();
+  };
+  tick();
+}
+
+function spawnFirebolt(
+  fx: Container,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+  ballTint: number,
+  fireTint: number,
+  onArrive?: () => void,
+): void {
+  const bolt = new Container();
+  const fire = new Sprite(atlasTexture("fireball_fire.png"));
+  const ball = new Sprite(atlasTexture("fireball_ball.png"));
+  const scale = FIREBALL_SIZE / Math.max(1, ball.texture.width);
+  fire.anchor.set(1, 0.5);
+  ball.anchor.set(1, 0.5);
+  fire.width = fire.texture.width * scale;
+  fire.height = fire.texture.height * scale;
+  ball.width = ball.texture.width * scale;
+  ball.height = ball.texture.height * scale;
+  tintGrayscaleSprite(fire, fireTint);
+  tintGrayscaleSprite(ball, ballTint);
+  bolt.addChild(fire, ball);
+  const aim = Math.atan2(endY - startY, endX - startX);
+  bolt.rotation = aim;
+  bolt.position.set(startX, startY);
+  fx.addChild(bolt);
+  const started = performance.now();
+  const tick = (): void => {
+    if (bolt.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / ARROW_MS);
+    bolt.position.set(startX + (endX - startX) * t, startY + (endY - startY) * t);
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    bolt.destroy();
     onArrive?.();
   };
   tick();
+}
+
+function tintGrayscaleSprite(sprite: Sprite, color: number): void {
+  sprite.tint = color;
+  const filter = new ColorMatrixFilter();
+  filter.tint(color);
+  sprite.filters = [filter];
 }
 
 function spawnAoeBurst(fx: Container, x: number, y: number, radius: number): void {

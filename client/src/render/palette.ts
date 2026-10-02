@@ -49,6 +49,9 @@ export const PALETTE = {
       lightningCore: 0xffffff,
       collect: 0xfef08a,
       puke: 0x6e7a32,
+      fireballBall: 0xffd000,
+      fireballFire: 0xff5a00,
+      cannonBall: 0x3f3f46,
     },
     minimap: {
       fill: 0x1e3a1e,

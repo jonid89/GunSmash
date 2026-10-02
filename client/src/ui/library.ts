@@ -469,6 +469,9 @@ async function paintLook(
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = visual.size;
     sprite.height = visual.size;
+    if (look.visualId === "fireball00") {
+      sprite.tint = PALETTE.fx.fireballBall;
+    }
   }
   sprite.position.set(PREVIEW / 2, PREVIEW / 2);
   app.stage.addChild(sprite);

@@ -294,3 +294,8 @@
 - [ ] Boomer explodes both on reaching a target and upon death.
 - [ ] Spawn cheats `/spawnpuker` and `/spawnboomer` function correctly.
 
+## 45. Projectile and Resource Sprites
+- [ ] Fireball weapon renders with layered, tinted sprites.
+- [ ] Cannon tower shots use the new composite sprites.
+- [ ] Map rocks render using the new rock sprite.
+

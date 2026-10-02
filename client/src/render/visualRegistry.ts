@@ -68,7 +68,7 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   bow00: { size: 32, frame: "tower00.png" },
   sword00: { size: 36, frame: "sword00.png" },
   mace00: { size: 32, frame: "stash.png" },
-  fireball00: { size: 32, frame: "tower01.png" },
+  fireball00: { size: 32, frame: "fireball_ball.png" },
   spear00: { size: 40, frame: "wall01.png" },
   staff00: { size: 32, frame: "tower00.png" },
   potion00: { size: 28, frame: "stash.png" },
@@ -129,16 +129,17 @@ export function lookupWeaponVisual(visualId: string): WeaponVisual {
 export function lookupResourceVisual(type: string): ResourceVisual {
   if (type === ResourceType.WOOD) {
     return {
-      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6,
-      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6,
+      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6 * 1.5,
+      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6 * 1.5,
       tint: PALETTE.resource.wood,
       frame: "tree.png",
     };
   }
   return {
-    width: GAME_CONFIG.RESOURCES.ROCK_SIZE,
-    height: GAME_CONFIG.RESOURCES.ROCK_SIZE,
+    width: GAME_CONFIG.RESOURCES.ROCK_SIZE * 2,
+    height: GAME_CONFIG.RESOURCES.ROCK_SIZE * 2,
     tint: PALETTE.resource.stone,
+    frame: "rock.png",
   };
 }
 
