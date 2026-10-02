@@ -14,6 +14,7 @@ import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { hitZombiesInCone } from "./combat.js";
 import type { SpatialHash } from "./spatialHash.js";
+import type { ZombieKillCtx } from "./zombieSpecial.js";
 
 const pickaxe = GAME_CONFIG.WEAPONS.pickaxe;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -24,6 +25,7 @@ export function applyHarvest(
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
   hash: SpatialHash,
+  killCtx: ZombieKillCtx,
 ): { collectVfx: CollectVfxEvent[]; swings: SwordSwingEvent[] } {
   for (const sessionId of cooldowns.keys()) {
     const remaining = cooldowns.get(sessionId) ?? 0;
@@ -52,7 +54,7 @@ export function applyHarvest(
     }
 
     repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair);
-    hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash);
+    hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash, killCtx);
     cooldowns.set(sessionId, COOLDOWN_SEC);
     swings.push({
       x: player.x,

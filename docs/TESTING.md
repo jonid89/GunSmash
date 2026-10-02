@@ -288,3 +288,9 @@
 - [ ] Fast zombie is now Skeleton with specific modular art.
 - [ ] Dog zombie functions correctly with high speed, low HP, and four animated legs.
 
+## 44. Puker and Boomer Zombies
+- [ ] Puker attacks from a distance with visual projectile effect.
+- [ ] Boomer inflates, blinks red, and deals AoE damage to players and buildings on explosion.
+- [ ] Boomer explodes both on reaching a target and upon death.
+- [ ] Spawn cheats `/spawnpuker` and `/spawnboomer` function correctly.
+

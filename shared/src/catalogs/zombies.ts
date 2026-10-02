@@ -8,6 +8,12 @@ export type ZombieTypeDef = {
   spawnWeight: number;
   minWave: number;
   visualId: string;
+  attackRange?: number;
+  attackCooldownMs?: number;
+  aoeRadius?: number;
+  ranged?: boolean;
+  explodes?: boolean;
+  fuseMs?: number;
 };
 
 export type ZombieTypeEntry = ZombieTypeDef & { type: number };
@@ -75,6 +81,19 @@ export function parseZombieTypeToken(value: string | undefined): number | undefi
     return isZombieType(parsed) ? parsed : undefined;
   }
   return zombieTypeById(trimmed);
+}
+
+export function zombieAttackRange(type: number): number {
+  return zombieDef(type).attackRange ?? GAME_CONFIG.ZOMBIES.ATTACK_RANGE;
+}
+
+export function zombieAttackCooldownSec(type: number): number {
+  const ms = zombieDef(type).attackCooldownMs ?? GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS;
+  return ms / 1000;
+}
+
+export function zombieAoeRadius(type: number): number {
+  return zombieDef(type).aoeRadius ?? 0;
 }
 
 export function zombieVisualId(type: number): string {

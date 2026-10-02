@@ -9,6 +9,9 @@ export const MESSAGE = {
   TOWER_SHOT: "tower_shot",
   SWORD_SWING: "sword_swing",
   COLLECT_VFX: "collect_vfx",
+  PUKE_SHOT: "puke_shot",
+  BOOMER_FUSE: "boomer_fuse",
+  BOOMER_EXPLODE: "boomer_explode",
   BASE_DESTROYED: "base_destroyed",
   PLAYER_DEAD: "player_dead",
   BUILDING_REMOVED: "building_removed",
@@ -95,6 +98,27 @@ export type SwordSwingEvent = {
 export type CollectVfxEvent = {
   x: number;
   y: number;
+};
+
+export type PukeShotEvent = {
+  x: number;
+  y: number;
+  endX: number;
+  endY: number;
+  aim: number;
+  zombieId: string;
+};
+
+export type BoomerFuseEvent = {
+  id: string;
+  x: number;
+  y: number;
+};
+
+export type BoomerExplodeEvent = {
+  x: number;
+  y: number;
+  radius: number;
 };
 
 export type PlayerDeadEvent = {

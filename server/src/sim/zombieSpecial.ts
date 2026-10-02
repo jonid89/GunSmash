@@ -1,0 +1,116 @@
+import {
+  zombieAoeRadius,
+  zombieDef,
+  zombieStats,
+  type BoomerExplodeEvent,
+  type BoomerFuseEvent,
+  type PukeShotEvent,
+} from "@zombs/shared";
+import type { GameState } from "../state/GameState.js";
+import type { Player } from "../state/Player.js";
+import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
+import type { RegenContext } from "./regen.js";
+import { markPlayerDamaged } from "./regen.js";
+import type { SpatialHash } from "./spatialHash.js";
+
+export type SpecialZombieEvents = {
+  pukeShots: PukeShotEvent[];
+  boomerFuses: BoomerFuseEvent[];
+  boomerExplosions: BoomerExplodeEvent[];
+};
+
+export type ZombieKillCtx = {
+  special: SpecialZombieEvents;
+  buildings: BuildingContext;
+  godMode: Set<string>;
+  regen: RegenContext;
+};
+
+export function emptySpecialZombieEvents(): SpecialZombieEvents {
+  return { pukeShots: [], boomerFuses: [], boomerExplosions: [] };
+}
+
+export function destroyZombie(
+  state: GameState,
+  hash: SpatialHash,
+  zombieId: string,
+  events: SpecialZombieEvents,
+  buildings: BuildingContext,
+  godMode: Set<string>,
+  regen: RegenContext,
+  killer?: Player,
+): void {
+  const zombie = state.zombies.get(zombieId);
+  if (!zombie) {
+    return;
+  }
+  const x = zombie.x;
+  const y = zombie.y;
+  const type = zombie.type;
+  if (killer) {
+    killer.zombiesKilled = (killer.zombiesKilled ?? 0) + 1;
+  }
+  state.zombies.delete(zombieId);
+  hash.remove(zombieId);
+  if (zombieDef(type).explodes) {
+    detonateBoomer(state, x, y, type, events, buildings, godMode, regen);
+  }
+}
+
+export function detonateBoomer(
+  state: GameState,
+  x: number,
+  y: number,
+  type: number,
+  events: SpecialZombieEvents,
+  buildings: BuildingContext,
+  godMode: Set<string>,
+  regen: RegenContext,
+): void {
+  const radius = zombieAoeRadius(type);
+  const damage = zombieStats(type).damage;
+  events.boomerExplosions.push({ x, y, radius });
+  if (radius <= 0 || damage <= 0) {
+    return;
+  }
+
+  for (const player of state.players.values()) {
+    if (player.hp <= 0 || godMode.has(player.id)) {
+      continue;
+    }
+    if (Math.hypot(player.x - x, player.y - y) > radius) {
+      continue;
+    }
+    player.hp = Math.max(0, player.hp - damage);
+    markPlayerDamaged(regen, player.id);
+  }
+
+  for (const [id, building] of [...state.buildings.entries()]) {
+    if (Math.hypot(building.x - x, building.y - y) > radius) {
+      continue;
+    }
+    building.hp = Math.max(0, building.hp - damage);
+    if (building.hp <= 0) {
+      destroyDeadBuilding(state, id, buildings);
+    }
+  }
+}
+
+export function tryPukeAt(
+  zombieId: string,
+  originX: number,
+  originY: number,
+  endX: number,
+  endY: number,
+  events: SpecialZombieEvents,
+): void {
+  const aim = Math.atan2(endY - originY, endX - originX);
+  events.pukeShots.push({
+    x: originX,
+    y: originY,
+    endX,
+    endY,
+    aim,
+    zombieId,
+  });
+}

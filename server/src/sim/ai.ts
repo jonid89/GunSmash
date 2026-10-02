@@ -1,6 +1,9 @@
 import {
   BuildingType,
   GAME_CONFIG,
+  zombieAttackCooldownSec,
+  zombieAttackRange,
+  zombieDef,
   zombieStats,
   aabbFromCenter,
   closestPointOnAabb,
@@ -12,14 +15,18 @@ import { separateFromBuildings } from "./collision.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import { markPlayerDamaged, type RegenContext } from "./regen.js";
 import type { SpatialHash } from "./spatialHash.js";
+import {
+  destroyZombie,
+  tryPukeAt,
+  type SpecialZombieEvents,
+} from "./zombieSpecial.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
-const ATTACK_COOLDOWN_SEC = GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS / 1000;
 const BLOCKED_MOVE_RATIO = 0.2;
 
 type SiegeTarget =
-  | { kind: "player"; player: Player; dist: number }
-  | { kind: "stash"; id: string; building: Building; dist: number };
+  | { kind: "player"; player: Player; dist: number; x: number; y: number }
+  | { kind: "stash"; id: string; building: Building; dist: number; x: number; y: number };
 
 export function chaseNearestPlayer(
   state: GameState,
@@ -28,25 +35,55 @@ export function chaseNearestPlayer(
   regen: RegenContext,
   buildings: BuildingContext,
   hash: SpatialHash,
+  special: SpecialZombieEvents,
+  boomerFuses: Map<string, number>,
 ): string[] {
-  pruneMissing(state, attackCooldowns);
+  pruneMissing(state, attackCooldowns, boomerFuses);
   const stashOwners: string[] = [];
 
-  for (const [id, zombie] of state.zombies) {
+  for (const [id, zombie] of [...state.zombies.entries()]) {
     const remaining = attackCooldowns.get(id) ?? 0;
     attackCooldowns.set(id, Math.max(0, remaining - DT));
+
+    const fuseLeft = boomerFuses.get(id);
+    if (fuseLeft !== undefined) {
+      const next = fuseLeft - DT;
+      if (next > 0) {
+        boomerFuses.set(id, next);
+        continue;
+      }
+      boomerFuses.delete(id);
+      destroyZombie(state, hash, id, special, buildings, godMode, regen);
+      continue;
+    }
 
     const target = nearestSiegeTarget(state, zombie.x, zombie.y);
     if (!target) {
       continue;
     }
 
-    if (target.kind === "player" && target.dist <= GAME_CONFIG.ZOMBIES.ATTACK_RANGE) {
+    const def = zombieDef(zombie.type);
+    const range = zombieAttackRange(zombie.type);
+    const inRange = target.dist <= range;
+
+    if (def.explodes && inRange) {
+      const fuseMs = def.fuseMs ?? 800;
+      boomerFuses.set(id, fuseMs / 1000);
+      special.boomerFuses.push({ id, x: zombie.x, y: zombie.y });
+      continue;
+    }
+
+    if (def.ranged && inRange) {
+      tryRangedAttack(state, zombie.x, zombie.y, id, zombie.type, target, attackCooldowns, godMode, regen, buildings, special);
+      continue;
+    }
+
+    if (target.kind === "player" && target.dist <= range) {
       tryAttackPlayer(target.player, attackCooldowns, id, godMode, zombie.type, regen);
       continue;
     }
 
-    if (target.kind === "stash" && inMeleeOfBuilding(zombie.x, zombie.y, target.building)) {
+    if (target.kind === "stash" && inRange) {
       const ownerId = tryAttackBuilding(
         state,
         target.id,
@@ -62,8 +99,8 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    const dx = target.kind === "player" ? target.player.x - zombie.x : target.building.x - zombie.x;
-    const dy = target.kind === "player" ? target.player.y - zombie.y : target.building.y - zombie.y;
+    const dx = target.x - zombie.x;
+    const dy = target.y - zombie.y;
     const length = Math.hypot(dx, dy);
     if (length === 0) {
       continue;
@@ -91,11 +128,17 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    const blocking = blockingBuilding(state, hash, beforeX, beforeY, dx, dy);
+    const blocking = blockingBuilding(state, hash, beforeX, beforeY, dx, dy, range);
     if (blocking) {
       zombie.x = beforeX;
       zombie.y = beforeY;
       hash.upsertZombie(id, zombie.x, zombie.y);
+      if (def.explodes) {
+        const fuseMs = def.fuseMs ?? 800;
+        boomerFuses.set(id, fuseMs / 1000);
+        special.boomerFuses.push({ id, x: zombie.x, y: zombie.y });
+        continue;
+      }
       const ownerId = tryAttackBuilding(
         state,
         blocking.id,
@@ -137,6 +180,38 @@ export function applyGodMode(state: GameState, godMode: Set<string>): void {
   }
 }
 
+function tryRangedAttack(
+  state: GameState,
+  zx: number,
+  zy: number,
+  zombieId: string,
+  zombieType: number,
+  target: SiegeTarget,
+  attackCooldowns: Map<string, number>,
+  godMode: Set<string>,
+  regen: RegenContext,
+  buildings: BuildingContext,
+  special: SpecialZombieEvents,
+): void {
+  if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
+    return;
+  }
+  const damage = zombieStats(zombieType).damage;
+  tryPukeAt(zombieId, zx, zy, target.x, target.y, special);
+  if (target.kind === "player") {
+    if (!godMode.has(target.player.id)) {
+      target.player.hp = Math.max(0, target.player.hp - damage);
+      markPlayerDamaged(regen, target.player.id);
+    }
+  } else if (state.buildings.has(target.id)) {
+    target.building.hp = Math.max(0, target.building.hp - damage);
+    if (target.building.hp <= 0) {
+      destroyDeadBuilding(state, target.id, buildings);
+    }
+  }
+  attackCooldowns.set(zombieId, zombieAttackCooldownSec(zombieType));
+}
+
 function tryAttackPlayer(
   player: Player,
   attackCooldowns: Map<string, number>,
@@ -152,7 +227,7 @@ function tryAttackPlayer(
     player.hp = Math.max(0, player.hp - zombieStats(zombieType).damage);
     markPlayerDamaged(regen, player.id);
   }
-  attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
+  attackCooldowns.set(zombieId, zombieAttackCooldownSec(zombieType));
 }
 
 function tryAttackBuilding(
@@ -171,7 +246,7 @@ function tryAttackBuilding(
     return undefined;
   }
   building.hp = Math.max(0, building.hp - zombieStats(zombieType).damage);
-  attackCooldowns.set(zombieId, ATTACK_COOLDOWN_SEC);
+  attackCooldowns.set(zombieId, zombieAttackCooldownSec(zombieType));
   if (building.hp > 0) {
     return undefined;
   }
@@ -186,7 +261,7 @@ function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget
     const dist = Math.hypot(player.x - x, player.y - y);
     if (dist < bestDist) {
       bestDist = dist;
-      best = { kind: "player", player, dist };
+      best = { kind: "player", player, dist, x: player.x, y: player.y };
     }
   }
 
@@ -194,20 +269,16 @@ function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget
     if (building.type !== BuildingType.STASH) {
       continue;
     }
-    const dist = Math.hypot(building.x - x, building.y - y);
+    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const closest = closestPointOnAabb(x, y, box);
+    const dist = Math.hypot(closest.x - x, closest.y - y);
     if (dist < bestDist) {
       bestDist = dist;
-      best = { kind: "stash", id, building, dist };
+      best = { kind: "stash", id, building, dist, x: building.x, y: building.y };
     }
   }
 
   return best;
-}
-
-function inMeleeOfBuilding(x: number, y: number, building: Building): boolean {
-  const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
-  const closest = closestPointOnAabb(x, y, box);
-  return Math.hypot(closest.x - x, closest.y - y) <= GAME_CONFIG.ZOMBIES.ATTACK_RANGE;
 }
 
 function blockingBuilding(
@@ -217,17 +288,24 @@ function blockingBuilding(
   y: number,
   dirX: number,
   dirY: number,
+  attackRange: number,
 ): { id: string; building: Building } | undefined {
   let best: { id: string; building: Building } | undefined;
-  let bestDist: number = GAME_CONFIG.ZOMBIES.ATTACK_RANGE;
+  let bestDist = attackRange;
   const dirLen = Math.hypot(dirX, dirY);
   const nx = dirLen === 0 ? 0 : dirX / dirLen;
   const ny = dirLen === 0 ? 0 : dirY / dirLen;
-  const reach = GAME_CONFIG.ZOMBIES.ATTACK_RANGE + GAME_CONFIG.WORLD.GRID_SIZE;
+  const reach = attackRange + GAME_CONFIG.WORLD.GRID_SIZE;
 
   for (const id of hash.nearbyBuildingIds(x, y, reach)) {
     const building = state.buildings.get(id);
-    if (!building || !inMeleeOfBuilding(x, y, building)) {
+    if (!building) {
+      continue;
+    }
+    const box = hash.buildingAabbs.get(id) ?? aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const closest = closestPointOnAabb(x, y, box);
+    const dist = Math.hypot(closest.x - x, closest.y - y);
+    if (dist > attackRange) {
       continue;
     }
     const toX = building.x - x;
@@ -235,9 +313,6 @@ function blockingBuilding(
     if (toX * nx + toY * ny < 0) {
       continue;
     }
-    const box = hash.buildingAabbs.get(id) ?? aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
-    const closest = closestPointOnAabb(x, y, box);
-    const dist = Math.hypot(closest.x - x, closest.y - y);
     if (dist <= bestDist) {
       bestDist = dist;
       best = { id, building };
@@ -246,10 +321,19 @@ function blockingBuilding(
   return best;
 }
 
-function pruneMissing(state: GameState, attackCooldowns: Map<string, number>): void {
+function pruneMissing(
+  state: GameState,
+  attackCooldowns: Map<string, number>,
+  boomerFuses: Map<string, number>,
+): void {
   for (const cooldownId of attackCooldowns.keys()) {
     if (!state.zombies.has(cooldownId)) {
       attackCooldowns.delete(cooldownId);
+    }
+  }
+  for (const fuseId of boomerFuses.keys()) {
+    if (!state.zombies.has(fuseId)) {
+      boomerFuses.delete(fuseId);
     }
   }
 }

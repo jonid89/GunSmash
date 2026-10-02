@@ -11,6 +11,9 @@ import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separateFromBuildings } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
+import type { BuildingContext } from "./buildings.js";
+import type { RegenContext } from "./regen.js";
+import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
 
 const { bow, fireball, sword, mace, spear, staff } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -26,9 +29,14 @@ export function resolveHitscan(
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
   hash: SpatialHash,
+  special: SpecialZombieEvents,
+  buildings: BuildingContext,
+  godMode: Set<string>,
+  regen: RegenContext,
 ): ShotEvent[] {
   tickCooldowns(cooldowns);
   const shots: ShotEvent[] = [];
+  const killCtx: ZombieKillCtx = { special, buildings, godMode, regen };
 
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
@@ -54,9 +62,9 @@ export function resolveHitscan(
       const endX = hit ? hit.x : player.x + Math.cos(player.aim) * fireball.range;
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * fireball.range;
       if (hit) {
-        damageZombie(state, player, hit.id, fireball.damage, hash);
+        damageZombie(state, player, hit.id, fireball.damage, hash, killCtx);
       }
-      applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius, fireball.damage);
+      applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius, fireball.damage, killCtx);
       cooldowns.set(sessionId, FIREBALL_COOLDOWN_SEC);
       shots.push({
         x: player.x,
@@ -85,8 +93,8 @@ export function resolveHitscan(
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * staff.range;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
-        damageZombie(state, player, hit.id, staff.damage, hash);
-        chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount, staff.chainRange, staff.damage));
+        damageZombie(state, player, hit.id, staff.damage, hash, killCtx);
+        chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount, staff.chainRange, staff.damage, killCtx));
       }
       cooldowns.set(sessionId, STAFF_COOLDOWN_SEC);
       const shot: ShotEvent = {
@@ -116,7 +124,7 @@ export function resolveHitscan(
       weaponConeRad(bow.cone),
     );
     if (hit) {
-      damageZombie(state, player, hit.id, bow.damage, hash);
+      damageZombie(state, player, hit.id, bow.damage, hash, killCtx);
     }
     const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
     const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
@@ -139,6 +147,7 @@ export function resolveMelee(
   inputs: Map<string, StoredInput>,
   cooldowns: Map<string, number>,
   hash: SpatialHash,
+  killCtx: ZombieKillCtx,
 ): SwordSwingEvent[] {
   tickCooldowns(cooldowns);
   const swings: SwordSwingEvent[] = [];
@@ -163,6 +172,7 @@ export function resolveMelee(
         weaponConeRad(mace.cone),
         mace.damage,
         hash,
+        killCtx,
       );
       for (const id of hits) {
         knockbackZombie(state, hash, player.x, player.y, id, mace.knockback);
@@ -181,7 +191,7 @@ export function resolveMelee(
       if (!player.spearUnlocked) {
         continue;
       }
-      hitZombiesInCone(state, player, spear.range, weaponConeRad(spear.cone), spear.damage, hash);
+      hitZombiesInCone(state, player, spear.range, weaponConeRad(spear.cone), spear.damage, hash, killCtx);
       cooldowns.set(sessionId, SPEAR_COOLDOWN_SEC);
       swings.push({
         x: player.x,
@@ -195,7 +205,7 @@ export function resolveMelee(
     if (!player.swordUnlocked) {
       continue;
     }
-    hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash);
+    hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
     cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
     swings.push({
       x: player.x,
@@ -215,6 +225,7 @@ export function hitZombiesInCone(
   coneHalf: number,
   damage: number,
   hash: SpatialHash,
+  killCtx: ZombieKillCtx,
 ): string[] {
   const hits: string[] = [];
   for (const [id, zombie] of state.zombies) {
@@ -232,7 +243,7 @@ export function hitZombiesInCone(
   }
   const living: string[] = [];
   for (const id of hits) {
-    damageZombie(state, player, id, damage, hash);
+    damageZombie(state, player, id, damage, hash, killCtx);
     if (state.zombies.has(id)) {
       living.push(id);
     }
@@ -250,6 +261,7 @@ function chainLightning(
   hops: number,
   range: number,
   damage: number,
+  killCtx: ZombieKillCtx,
 ): { x: number; y: number }[] {
   const visited = new Set<string>([originId]);
   const chain: { x: number; y: number }[] = [];
@@ -262,7 +274,7 @@ function chainLightning(
     }
     visited.add(next.id);
     chain.push({ x: next.x, y: next.y });
-    damageZombie(state, player, next.id, damage, hash);
+    damageZombie(state, player, next.id, damage, hash, killCtx);
     x = next.x;
     y = next.y;
   }
@@ -306,6 +318,7 @@ function applyAoe(
   y: number,
   radius: number,
   damage: number,
+  killCtx: ZombieKillCtx,
 ): void {
   for (const id of hash.nearbyZombieIds(x, y, radius)) {
     if (id === primaryId) {
@@ -318,7 +331,7 @@ function applyAoe(
     if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
       continue;
     }
-    damageZombie(state, player, id, damage, hash);
+    damageZombie(state, player, id, damage, hash, killCtx);
   }
 }
 
@@ -359,6 +372,7 @@ function damageZombie(
   zombieId: string,
   damage: number,
   hash: SpatialHash,
+  killCtx: ZombieKillCtx,
 ): void {
   const zombie = state.zombies.get(zombieId);
   if (!zombie) {
@@ -368,9 +382,16 @@ function damageZombie(
   if (zombie.hp > 0) {
     return;
   }
-  player.zombiesKilled = (player.zombiesKilled ?? 0) + 1;
-  state.zombies.delete(zombieId);
-  hash.remove(zombieId);
+  destroyZombie(
+    state,
+    hash,
+    zombieId,
+    killCtx.special,
+    killCtx.buildings,
+    killCtx.godMode,
+    killCtx.regen,
+    player,
+  );
 }
 
 function firstZombieInAim(

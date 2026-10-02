@@ -5,7 +5,7 @@ import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
-import { createZombieView, destroyZombieView, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
+import { createZombieView, destroyZombieView, playBoomerDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
@@ -110,6 +110,7 @@ export function bindWorld(
       return;
     }
     const view = createZombieView(zombie.type ?? 0);
+    setZombieViewId(view, id);
     syncZombieRig(view, zombie.x, zombie.y);
     layers.actors.addChild(view.root);
     zombieViews.set(id, view);
@@ -127,9 +128,22 @@ export function bindWorld(
     if (!view) {
       return;
     }
-    destroyZombieView(view);
     zombieViews.delete(id);
     events.refreshZombieCounts();
+    if (view.explodes) {
+      if (view.fuseUntil === 0) {
+        playBoomerDeath(view);
+        return;
+      }
+      const remain = Math.max(0, view.fuseUntil - performance.now());
+      window.setTimeout(() => {
+        if (!view.root.destroyed) {
+          destroyZombieView(view);
+        }
+      }, remain + 280);
+      return;
+    }
+    destroyZombieView(view);
   });
 
   const addResource = (node: { type: string; x: number; y: number }, id: string): void => {

@@ -14,6 +14,10 @@ export const PALETTE = {
       tankShirt: 0xe53935,
       legs: 0x5b3a29,
       dogLegs: 0x1e1d1d,
+      pukerSkin: 0xcde836,
+      pukerShirt: 0xff6ea9,
+      boomerCap: 0x3a6ea5,
+      boomerBlink: 0xe53935,
     },
     world: {
       grass: 0x4b8b3b, // Grounded, easy-on-the-eyes meadow green for the large surface area
@@ -44,6 +48,7 @@ export const PALETTE = {
       lightning: 0x93c5fd,
       lightningCore: 0xffffff,
       collect: 0xfef08a,
+      puke: 0x6e7a32,
     },
     minimap: {
       fill: 0x1e3a1e,

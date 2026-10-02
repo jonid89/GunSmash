@@ -39,6 +39,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly fastMove = new Set<string>();
   private readonly gold = { accumulator: 0 };
   private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
+  private readonly boomerFuses = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
@@ -63,6 +64,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.gold,
         this.regen,
         this.hash,
+        this.boomerFuses,
       );
       this.simTick += 1;
       for (const shot of events.playerShots) {
@@ -76,6 +78,15 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       for (const collect of events.collectVfx) {
         this.broadcast(MESSAGE.COLLECT_VFX, collect);
+      }
+      for (const puke of events.pukeShots) {
+        this.broadcast(MESSAGE.PUKE_SHOT, puke);
+      }
+      for (const fuse of events.boomerFuses) {
+        this.broadcast(MESSAGE.BOOMER_FUSE, fuse);
+      }
+      for (const boom of events.boomerExplosions) {
+        this.broadcast(MESSAGE.BOOMER_EXPLODE, boom);
       }
       for (const ownerId of events.baseDestroyed) {
         for (const client of this.clients) {

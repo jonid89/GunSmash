@@ -1,4 +1,4 @@
-import type { BuildingRemovedEvent, CollectVfxEvent, PlayerDeadEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
+import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
@@ -12,12 +12,16 @@ import { applyPotions } from "./potions.js";
 import type { SpatialHash } from "./spatialHash.js";
 import { resolveTowers } from "./towers.js";
 import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
+import { emptySpecialZombieEvents } from "./zombieSpecial.js";
 
 export type SimEvents = {
   playerShots: ShotEvent[];
   towerShots: TowerShotEvent[];
   swordSwings: SwordSwingEvent[];
   collectVfx: CollectVfxEvent[];
+  pukeShots: PukeShotEvent[];
+  boomerFuses: BoomerFuseEvent[];
+  boomerExplosions: BoomerExplodeEvent[];
   baseDestroyed: string[];
   playerDeaths: PlayerDeadEvent[];
   buildingRemovals: BuildingRemovedEvent[];
@@ -39,24 +43,45 @@ export function stepSimulation(
   gold: GoldContext,
   regen: RegenContext,
   hash: SpatialHash,
+  boomerFuses: Map<string, number>,
 ): SimEvents {
   buildings.removals.length = 0;
+  const special = emptySpecialZombieEvents();
+  const killCtx = { special, buildings, godMode, regen };
   applyMovement(state, inputs, fastMove, hash);
   applyPotions(state, inputs, potionCooldowns);
-  const harvest = applyHarvest(state, inputs, harvestCooldowns, hash);
+  const harvest = applyHarvest(state, inputs, harvestCooldowns, hash, killCtx);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs, buildings);
   applyBuildingUpgrade(state, inputs, buildings);
   applyGoldIncome(state, gold);
   advanceWavePhase(state);
   spawnZombies(state, spawn, hash);
-  const baseDestroyed = chaseNearestPlayer(state, zombieAttackCooldowns, godMode, regen, buildings, hash);
-  const playerShots = resolveHitscan(state, inputs, weaponCooldowns, hash);
+  const baseDestroyed = chaseNearestPlayer(
+    state,
+    zombieAttackCooldowns,
+    godMode,
+    regen,
+    buildings,
+    hash,
+    special,
+    boomerFuses,
+  );
+  const playerShots = resolveHitscan(
+    state,
+    inputs,
+    weaponCooldowns,
+    hash,
+    special,
+    buildings,
+    godMode,
+    regen,
+  );
   const swordSwings = [
     ...harvest.swings,
-    ...resolveMelee(state, inputs, meleeCooldowns, hash),
+    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx),
   ];
-  const towerShots = resolveTowers(state, towerCooldowns, hash);
+  const towerShots = resolveTowers(state, towerCooldowns, hash, killCtx);
   applyHealthRegen(state, regen);
   const playerDeaths = collectPlayerDeaths(state, godMode);
   respawnDeadPlayers(state, godMode, hash);
@@ -66,6 +91,9 @@ export function stepSimulation(
     towerShots,
     swordSwings,
     collectVfx: harvest.collectVfx,
+    pukeShots: special.pukeShots,
+    boomerFuses: special.boomerFuses,
+    boomerExplosions: special.boomerExplosions,
     baseDestroyed,
     playerDeaths,
     buildingRemovals: buildings.removals.slice(),

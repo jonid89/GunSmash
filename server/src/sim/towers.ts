@@ -1,6 +1,7 @@
 import { BuildingType, buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
+import { destroyZombie, type ZombieKillCtx } from "./zombieSpecial.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
@@ -8,6 +9,7 @@ export function resolveTowers(
   state: GameState,
   cooldowns: Map<string, number>,
   hash: SpatialHash,
+  killCtx: ZombieKillCtx,
 ): TowerShotEvent[] {
   pruneMissingTowers(state, cooldowns);
   const shots: TowerShotEvent[] = [];
@@ -36,9 +38,9 @@ export function resolveTowers(
 
     const impactX = target.zombie.x;
     const impactY = target.zombie.y;
-    damageZombie(state, hash, target.id, combat.damage);
+    damageZombie(state, hash, target.id, combat.damage, killCtx);
     if (building.type === BuildingType.CANNON_TOWER && (combat.aoeRadius ?? 0) > 0) {
-      applyAoe(state, hash, target.id, impactX, impactY, combat.aoeRadius ?? 0, combat.damage);
+      applyAoe(state, hash, target.id, impactX, impactY, combat.aoeRadius ?? 0, combat.damage, killCtx);
     }
 
     cooldowns.set(id, combat.cooldown / 1000);
@@ -63,6 +65,7 @@ function applyAoe(
   y: number,
   radius: number,
   damage: number,
+  killCtx: ZombieKillCtx,
 ): void {
   const ids = hash.nearbyZombieIds(x, y, radius);
   for (const id of ids) {
@@ -76,7 +79,7 @@ function applyAoe(
     if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
       continue;
     }
-    damageZombie(state, hash, id, damage);
+    damageZombie(state, hash, id, damage, killCtx);
   }
 }
 
@@ -85,6 +88,7 @@ function damageZombie(
   hash: SpatialHash,
   zombieId: string,
   damage: number,
+  killCtx: ZombieKillCtx,
 ): void {
   const zombie = state.zombies.get(zombieId);
   if (!zombie) {
@@ -94,8 +98,7 @@ function damageZombie(
   if (zombie.hp > 0) {
     return;
   }
-  state.zombies.delete(zombieId);
-  hash.remove(zombieId);
+  destroyZombie(state, hash, zombieId, killCtx.special, killCtx.buildings, killCtx.godMode, killCtx.regen);
 }
 
 function closestZombieInRange(

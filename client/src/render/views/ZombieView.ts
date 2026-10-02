@@ -15,9 +15,14 @@ const WALK_STEP = 0.0010;
 const DOG_WALK_STEP = 0.012;
 const MOVE_EPS = 0.4;
 const ZOMBIE_SCALE = 0.55;
+export const PUKER_SCALE = 0.45;
+const BOOMER_SCALE = 0.65;
 const TANK_SCALE = 0.88;
 const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
 const DOG_HEAD_OFFSET = { x: 97, y: 34 };
+// Cap center vs body center, in the same local space as the 36-wide body.
+const BOOMER_CAP_OFFSET = { x: 6, y: 42 };
+const FUSE_INFLATE = 0.42;
 
 const rigs = new Set<ZombieView>();
 
@@ -31,12 +36,21 @@ type LegPair = {
 export type ZombieView = {
   root: Container;
   figure: Container;
+  body: Sprite;
+  head: Sprite;
+  shirt?: Sprite | undefined;
   scale: number;
+  skinTint: number;
+  explodes: boolean;
+  id: string;
   x: number;
   y: number;
   walkPhase: number;
   walkStep: number;
   movingUntil: number;
+  fuseUntil: number;
+  fuseDuration: number;
+  facing: number;
   legPairs: LegPair[];
 };
 
@@ -54,6 +68,10 @@ type ZombieLook = {
   tintLegs: boolean;
   tiltBackLeg: boolean;
   walkStep: number;
+  skinTint?: number;
+  explodes?: boolean;
+  cap?: string;
+  capTint?: number;
   headOffsetSrc?: { x: number; y: number };
 };
 
@@ -65,13 +83,17 @@ export function createZombieView(type = 0, track = true): ZombieView {
 
   const body = look.sourceScaleBody ? scaledSprite(look.body) : partSprite(look.body, BODY_WIDTH);
   body.anchor.set(0.5);
-  if (look.tintParts) {
+  if (look.skinTint !== undefined) {
+    body.tint = look.skinTint;
+  } else if (look.tintParts) {
     body.tint = PALETTE.zombie.skin;
   }
 
   const head = look.sourceScaleBody ? scaledSprite(look.head) : partSprite(look.head, HEAD_WIDTH);
   head.anchor.set(0.5);
-  if (look.tintParts) {
+  if (look.skinTint !== undefined) {
+    head.tint = look.skinTint;
+  } else if (look.tintParts) {
     head.tint = PALETTE.zombie.skin;
   }
 
@@ -87,12 +109,15 @@ export function createZombieView(type = 0, track = true): ZombieView {
   }
 
   const legPairs = makeLegPairs(look, bodyBottom);
-  figure.addChild(...legSprites(legPairs), body, head);
+  figure.addChild(...legSprites(legPairs), body);
 
+  let shirt: Sprite | undefined;
   if (look.shirt) {
-    const shirt = scaledSprite(look.shirt);
+    shirt = scaledSprite(look.shirt);
     shirt.anchor.set(0.5, 0);
-    shirt.tint = look.shirtTint ?? PALETTE.zombie.shirt;
+    if (look.shirtTint !== undefined) {
+      shirt.tint = look.shirtTint;
+    }
     shirt.position.set(0, bodyTop);
     figure.addChild(shirt);
   }
@@ -100,11 +125,25 @@ export function createZombieView(type = 0, track = true): ZombieView {
   if (look.hand) {
     const hand = scaledSprite(look.hand);
     hand.anchor.set(0, 0.5);
-    if (look.tintParts) {
+    if (look.skinTint !== undefined) {
+      hand.tint = look.skinTint;
+    } else if (look.tintParts) {
       hand.tint = PALETTE.zombie.skin;
     }
     hand.position.set(HAND_SRC_X * SRC_TO_DISPLAY, bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY);
     figure.addChild(hand);
+  }
+
+  figure.addChild(head);
+
+  if (look.cap) {
+    const cap = scaledSprite(look.cap);
+    cap.anchor.set(0.5);
+    if (look.capTint !== undefined) {
+      cap.tint = look.capTint;
+    }
+    cap.position.set(body.x + BOOMER_CAP_OFFSET.x, body.y - BOOMER_CAP_OFFSET.y);
+    figure.addChild(cap);
   }
 
   root.addChild(figure);
@@ -112,12 +151,21 @@ export function createZombieView(type = 0, track = true): ZombieView {
   const view: ZombieView = {
     root,
     figure,
+    body,
+    head,
+    shirt,
     scale: look.scale,
+    skinTint: look.skinTint ?? (look.tintParts ? PALETTE.zombie.skin : 0xffffff),
+    explodes: Boolean(look.explodes),
+    id: "",
     x: 0,
     y: 0,
     walkPhase: 0,
     walkStep: look.walkStep,
     movingUntil: 0,
+    fuseUntil: 0,
+    fuseDuration: 800,
+    facing: 1,
     legPairs,
   };
   if (track) {
@@ -126,13 +174,79 @@ export function createZombieView(type = 0, track = true): ZombieView {
   return view;
 }
 
+export function setZombieViewId(view: ZombieView, id: string): void {
+  view.id = id;
+}
+
+export function pukeOriginWorld(id: string): { x: number; y: number } | undefined {
+  for (const view of rigs) {
+    if (view.id !== id) {
+      continue;
+    }
+    const sx = view.figure.scale.x;
+    const sy = view.figure.scale.y;
+    return {
+      x: view.root.x + (view.head.x + view.head.width * 0.5) * sx,
+      y: view.root.y + view.head.y * sy,
+    };
+  }
+  return undefined;
+}
+
+export function faceZombieToward(id: string, x: number, y: number): void {
+  for (const view of rigs) {
+    if (view.id !== id) {
+      continue;
+    }
+    const dx = x - view.x;
+    if (Math.abs(dx) > 0.08) {
+      const facing = dx < 0 ? -1 : 1;
+      view.facing = facing;
+      view.figure.scale.set(facing * view.scale, view.scale);
+    }
+    return;
+  }
+}
+
+export function beginBoomerFuse(id: string, durationMs = 800): void {
+  for (const view of rigs) {
+    if (view.id !== id) {
+      continue;
+    }
+    startFuse(view, durationMs);
+    return;
+  }
+}
+
+export function playBoomerDeath(view: ZombieView, durationMs = 800): void {
+  startFuse(view, durationMs);
+  window.setTimeout(() => {
+    if (!view.root.destroyed) {
+      destroyZombieView(view);
+    }
+  }, durationMs);
+}
+
+function startFuse(view: ZombieView, durationMs: number): void {
+  view.fuseDuration = durationMs;
+  view.fuseUntil = performance.now() + durationMs;
+  view.movingUntil = 0;
+}
+
 export function destroyZombieView(view: ZombieView): void {
   rigs.delete(view);
-  view.root.destroy();
+  if (!view.root.destroyed) {
+    view.root.destroy();
+  }
 }
 
 export function syncZombieRig(view: ZombieView, x: number, y: number): void {
   view.root.position.set(x, y);
+  if (view.fuseUntil > 0) {
+    view.x = x;
+    view.y = y;
+    return;
+  }
   const placed = view.x !== 0 || view.y !== 0;
   const dx = x - view.x;
   const dy = y - view.y;
@@ -141,6 +255,7 @@ export function syncZombieRig(view: ZombieView, x: number, y: number): void {
     view.movingUntil = performance.now() + 120;
     if (Math.abs(dx) > 0.08) {
       const facing = dx < 0 ? -1 : 1;
+      view.facing = facing;
       view.figure.scale.set(facing * view.scale, view.scale);
     }
   }
@@ -150,6 +265,20 @@ export function syncZombieRig(view: ZombieView, x: number, y: number): void {
 
 export function tickZombieRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
+    if (view.fuseUntil > 0) {
+      const elapsed = view.fuseDuration - Math.max(0, view.fuseUntil - now);
+      const t = Math.min(1, Math.max(0, elapsed / Math.max(1, view.fuseDuration)));
+      const inflateT = Math.min(1, t / 0.6);
+      const extra = 1 + FUSE_INFLATE * inflateT;
+      view.figure.scale.set(view.facing * view.scale * extra, view.scale * extra);
+      if (t > 0.55) {
+        const blink = t >= 1 || Math.sin(elapsed * 0.04) > 0;
+        const tint = blink ? PALETTE.zombie.boomerBlink : view.skinTint;
+        view.body.tint = tint;
+        view.head.tint = tint;
+      }
+      continue;
+    }
     if (now < view.movingUntil) {
       view.walkPhase += deltaMS * view.walkStep;
       for (const pair of view.legPairs) {
@@ -184,6 +313,45 @@ function lookForType(type: number): ZombieLook {
       tintLegs: true,
       tiltBackLeg: true,
       walkStep: WALK_STEP,
+    };
+  }
+  if (type === ZombieType.PUKER) {
+    return {
+      body: "zombieNormal_body.png",
+      shirt: "zombiePuker_shirt.png",
+      head: "zombiePuker_head.png",
+      hand: "zombieNormal_hand.png",
+      tintParts: true,
+      skinTint: PALETTE.zombie.pukerSkin,
+      shirtTint: PALETTE.zombie.pukerShirt,
+      scale: PUKER_SCALE,
+      legTint: PALETTE.zombie.pukerSkin,
+      sourceScaleBody: false,
+      extraLegPair: false,
+      tintLegs: true,
+      tiltBackLeg: true,
+      walkStep: WALK_STEP,
+    };
+  }
+  if (type === ZombieType.BOOMER) {
+    return {
+      body: "zombieBoomer_body.png",
+      shirt: "zombieBoomer_shirt.png",
+      head: "zombieBoomer_head.png",
+      hand: "zombieNormal_hand.png",
+      cap: "zombieBoomer_cap.png",
+      capTint: PALETTE.zombie.boomerCap,
+      shirtTint: PALETTE.zombie.boomerCap,
+      tintParts: true,
+      skinTint: PALETTE.zombie.skin,
+      scale: BOOMER_SCALE,
+      legTint: PALETTE.zombie.skin,
+      sourceScaleBody: true,
+      extraLegPair: false,
+      tintLegs: true,
+      tiltBackLeg: true,
+      walkStep: WALK_STEP,
+      explodes: true,
     };
   }
   if (type === ZombieType.SKELETON) {

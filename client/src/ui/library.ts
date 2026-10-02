@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
@@ -378,8 +378,8 @@ function renderEnemies(content: HTMLElement): void {
         `HP ${entry.maxHp}`,
         `Damage ${entry.damage}`,
         `Speed ${entry.speed}`,
-        `Attack range ${GAME_CONFIG.ZOMBIES.ATTACK_RANGE}`,
-        `Attack cooldown ${GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS} ms`,
+        `Attack range ${zombieAttackRange(entry.type)}`,
+        `Attack cooldown ${entry.attackCooldownMs ?? GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS} ms`,
         `Spawn weight ${entry.spawnWeight}`,
         `Min wave ${entry.minWave}`,
       ],
@@ -444,7 +444,7 @@ async function paintLook(
     const type = listZombieTypes().find((entry) => entry.visualId === look.visualId)?.type ?? 0;
     const view = createZombieView(type, false);
     view.root.position.set(PREVIEW / 2, PREVIEW / 2 + 10);
-    view.root.scale.set(type === ZombieType.TANK ? 0.9 : 1.15);
+    view.root.scale.set(type === ZombieType.TANK || type === ZombieType.BOOMER ? 0.9 : 1.15);
     app.stage.addChild(view.root);
     app.render();
     const ctx = canvas.getContext("2d");

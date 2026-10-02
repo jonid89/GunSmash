@@ -4,7 +4,12 @@ import {
   MESSAGE,
   isWeaponType,
   weaponConeRad,
+  zombieDef,
+  ZombieType,
+  type BoomerExplodeEvent,
+  type BoomerFuseEvent,
   type CollectVfxEvent,
+  type PukeShotEvent,
   type ShotEvent,
   type SwordSwingEvent,
   type TowerShotEvent,
@@ -16,6 +21,7 @@ import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
 import { playPlayerSwingAt } from "./views/PlayerView";
+import { beginBoomerFuse, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -23,6 +29,8 @@ const ARROW_MS = 140;
 const AOE_MS = 220;
 const COLLECT_MS = 220;
 const LIGHTNING_MS = 180;
+const PUKE_MS = 220;
+const PUKE_SPLAT_MS = 420;
 
 export function listenForShots(room: Room, fx: Container): () => void {
   const unbindPlayer = room.onMessage(MESSAGE.SHOT, (payload: ShotEvent) => {
@@ -92,11 +100,48 @@ export function listenForShots(room: Room, fx: Container): () => void {
     },
   );
 
+  const unbindPuke = room.onMessage(MESSAGE.PUKE_SHOT, (payload: PukeShotEvent) => {
+    if (
+      typeof payload?.x !== "number" ||
+      typeof payload?.y !== "number" ||
+      typeof payload?.endX !== "number" ||
+      typeof payload?.endY !== "number" ||
+      typeof payload?.aim !== "number"
+    ) {
+      return;
+    }
+    if (payload.zombieId) {
+      faceZombieToward(payload.zombieId, payload.endX, payload.endY);
+    }
+    spawnPuke(fx, payload);
+  });
+
+  const unbindFuse = room.onMessage(MESSAGE.BOOMER_FUSE, (payload: BoomerFuseEvent) => {
+    if (!payload?.id) {
+      return;
+    }
+    const boomerType = ZombieType.BOOMER;
+    if (boomerType === undefined) {
+      return;
+    }
+    beginBoomerFuse(payload.id, zombieDef(boomerType).fuseMs ?? 800);
+  });
+
+  const unbindBoom = room.onMessage(MESSAGE.BOOMER_EXPLODE, (payload: BoomerExplodeEvent) => {
+    if (typeof payload?.x !== "number" || typeof payload?.y !== "number") {
+      return;
+    }
+    spawnAoeBurst(fx, payload.x, payload.y, payload.radius ?? 120);
+  });
+
   return () => {
     unbindPlayer();
     unbindTower();
     unbindSwing();
     unbindCollect();
+    unbindPuke();
+    unbindFuse();
+    unbindBoom();
   };
 }
 
@@ -112,6 +157,61 @@ function slashRadiusFor(id: string | undefined): number {
     return 0;
   }
   return Math.max(18, GAME_CONFIG.WEAPONS[id].range * 0.55);
+}
+
+function spawnPuke(fx: Container, shot: PukeShotEvent): void {
+  const sprite = new Sprite(atlasTexture("zombiePuker_puke.png"));
+  sprite.anchor.set(0.5);
+  const texW = Math.max(1, sprite.texture.width);
+  const texH = Math.max(1, sprite.texture.height);
+  const unit = 0.25 * PUKER_SCALE;
+  const halfW = texW * unit;
+  const halfH = texH * unit;
+  const origin = pukeOriginWorld(shot.zombieId) ?? { x: shot.x, y: shot.y };
+  const aim = Math.atan2(shot.endY - origin.y, shot.endX - origin.x);
+  sprite.tint = PALETTE.fx.puke;
+  sprite.width = halfW * 4;
+  sprite.height = halfH;
+  sprite.anchor.set(0, 0.5);
+  sprite.rotation = aim;
+  sprite.position.set(origin.x, origin.y);
+  fx.addChild(sprite);
+  const started = performance.now();
+  const fly = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / PUKE_MS);
+    sprite.position.set(
+      origin.x + (shot.endX - origin.x) * t,
+      origin.y + (shot.endY - origin.y) * t,
+    );
+    if (t < 1) {
+      window.requestAnimationFrame(fly);
+      return;
+    }
+    sprite.anchor.set(0.5);
+    sprite.rotation = 0;
+    sprite.width = halfW;
+    sprite.height = halfH;
+    const splatStart = performance.now();
+    const splatY = shot.endY;
+    const splat = (): void => {
+      if (sprite.destroyed) {
+        return;
+      }
+      const u = Math.min(1, (performance.now() - splatStart) / PUKE_SPLAT_MS);
+      sprite.alpha = 1 - u;
+      sprite.position.set(shot.endX, splatY + u * 36);
+      if (u < 1) {
+        window.requestAnimationFrame(splat);
+        return;
+      }
+      sprite.destroy();
+    };
+    splat();
+  };
+  fly();
 }
 
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
