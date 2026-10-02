@@ -4,6 +4,18 @@ export type Circle = {
   radius: number;
 };
 
+/** Vertical stadium: circle of `radius` swept along a segment of length `2 * halfLen`. */
+export type Capsule = {
+  x: number;
+  y: number;
+  radius: number;
+  halfLen: number;
+};
+
+export function capsuleExtent(radius: number, halfLen: number): number {
+  return radius + halfLen;
+}
+
 export type Aabb = {
   minX: number;
   minY: number;
@@ -143,4 +155,132 @@ export function resolveCircleCircles(
     }
   }
   return { x, y };
+}
+
+export function capsuleOverlapsAabb(capsule: Capsule, box: Aabb): boolean {
+  const testY = closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box);
+  return circleOverlapsAabb({ x: capsule.x, y: testY, radius: capsule.radius }, box);
+}
+
+export function resolveCapsuleAabb(capsule: Capsule, box: Aabb): { x: number; y: number } {
+  const testY = closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box);
+  const resolved = resolveCircleAabb({ x: capsule.x, y: testY, radius: capsule.radius }, box);
+  return {
+    x: resolved.x,
+    y: capsule.y + (resolved.y - testY),
+  };
+}
+
+export function resolveCapsuleCapsule(moving: Capsule, solid: Capsule): { x: number; y: number } {
+  const a0 = moving.y - moving.halfLen;
+  const a1 = moving.y + moving.halfLen;
+  const b0 = solid.y - solid.halfLen;
+  const b1 = solid.y + solid.halfLen;
+  const dx = moving.x - solid.x;
+  let dy = 0;
+  if (a1 < b0) {
+    dy = a1 - b0;
+  } else if (b1 < a0) {
+    dy = a0 - b1;
+  }
+  const minDist = moving.radius + solid.radius;
+  const distSq = dx * dx + dy * dy;
+  if (distSq >= minDist * minDist && distSq > 0) {
+    return { x: moving.x, y: moving.y };
+  }
+  if (distSq === 0) {
+    return { x: moving.x, y: moving.y - minDist };
+  }
+  const dist = Math.sqrt(distSq);
+  const push = minDist - dist;
+  return {
+    x: moving.x + (dx / dist) * push,
+    y: moving.y + (dy / dist) * push,
+  };
+}
+
+export function distSqPointToVerticalCapsule(px: number, py: number, capsule: Capsule): number {
+  const qy = clampNum(py, capsule.y - capsule.halfLen, capsule.y + capsule.halfLen);
+  const dx = px - capsule.x;
+  const dy = py - qy;
+  return dx * dx + dy * dy;
+}
+
+/** Distance along a unit-dir ray to the closest point on the capsule, or undefined. */
+export function rayHitsVerticalCapsule(
+  originX: number,
+  originY: number,
+  dirX: number,
+  dirY: number,
+  range: number,
+  capsule: Capsule,
+): number | undefined {
+  const y0 = capsule.y - capsule.halfLen;
+  const y1 = capsule.y + capsule.halfLen;
+  const cx = capsule.x;
+  const r2 = capsule.radius * capsule.radius;
+  let bestT = 0;
+  let bestDistSq = Infinity;
+
+  const considerRayT = (t: number): void => {
+    if (t < 0 || t > range) {
+      return;
+    }
+    const py = originY + dirY * t;
+    const qy = py < y0 ? y0 : py > y1 ? y1 : py;
+    const dx = originX + dirX * t - cx;
+    const dy = originY + dirY * t - qy;
+    const distSq = dx * dx + dy * dy;
+    if (distSq < bestDistSq - 1e-9 || (distSq <= bestDistSq + 1e-9 && t < bestT)) {
+      bestDistSq = distSq;
+      bestT = t;
+    }
+  };
+
+  const considerSpineY = (qy: number): void => {
+    const wx = cx - originX;
+    const wy = qy - originY;
+    let t = wx * dirX + wy * dirY;
+    if (t < 0) {
+      t = 0;
+    } else if (t > range) {
+      t = range;
+    }
+    considerRayT(t);
+  };
+
+  considerSpineY(y0);
+  considerSpineY(y1);
+  considerRayT(0);
+  considerRayT(range);
+  if (Math.abs(dirX) > 1e-8) {
+    considerRayT((cx - originX) / dirX);
+  }
+  if (Math.abs(dirY) > 1e-8) {
+    considerRayT((y0 - originY) / dirY);
+    considerRayT((y1 - originY) / dirY);
+  }
+
+  if (bestDistSq > r2) {
+    return undefined;
+  }
+  return bestT;
+}
+
+function closestVerticalSegYToAabb(cy: number, halfLen: number, box: Aabb): number {
+  const y0 = cy - halfLen;
+  const y1 = cy + halfLen;
+  if (y1 < box.minY) {
+    return y1;
+  }
+  if (y0 > box.maxY) {
+    return y0;
+  }
+  const lo = Math.max(y0, box.minY);
+  const hi = Math.min(y1, box.maxY);
+  return clampNum(cy, lo, hi);
+}
+
+function clampNum(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }

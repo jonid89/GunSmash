@@ -3,6 +3,7 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
+  zombieHalfLen,
   zombieRadius,
   type Aabb,
 } from "@zombs/shared";
@@ -61,14 +62,15 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     if (typeof player.x !== "number" || typeof player.y !== "number") {
       return;
     }
-    drawCircle(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, 0xfde047);
+    drawCapsule(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN, 0xfde047);
   });
 
   forEachMap(room.state.zombies, (zombie: { x?: number; y?: number; type?: number }) => {
     if (typeof zombie.x !== "number" || typeof zombie.y !== "number") {
       return;
     }
-    drawCircle(gfx, zombie.x, zombie.y, zombieRadius(zombie.type ?? 0), 0xef4444);
+    const type = zombie.type ?? 0;
+    drawCapsule(gfx, zombie.x, zombie.y, zombieRadius(type), zombieHalfLen(type), 0xef4444);
   });
 }
 
@@ -81,4 +83,19 @@ function drawBox(gfx: Graphics, box: Aabb, color: number, strokeWidth = 1): void
 
 function drawCircle(gfx: Graphics, x: number, y: number, radius: number, color: number): void {
   gfx.circle(x, y, radius).fill({ color, alpha: FILL }).stroke({ width: 1, color, alpha: STROKE });
+}
+
+function drawCapsule(
+  gfx: Graphics,
+  x: number,
+  y: number,
+  radius: number,
+  halfLen: number,
+  color: number,
+): void {
+  const height = 2 * halfLen + 2 * radius;
+  gfx
+    .roundRect(x - radius, y - halfLen - radius, radius * 2, height, radius)
+    .fill({ color, alpha: FILL })
+    .stroke({ width: 1, color, alpha: STROKE });
 }

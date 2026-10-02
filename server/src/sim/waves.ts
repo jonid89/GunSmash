@@ -2,7 +2,7 @@ import {
   GAME_CONFIG,
   defaultZombieType,
   pickZombieType,
-  zombieRadius,
+  zombieExtent,
   zombieStats,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
@@ -81,7 +81,7 @@ export function spawnZombieAt(
   zombie.type = type;
   zombie.hp = stats.maxHp;
   state.zombies.set(id, zombie);
-  hash?.upsertZombie(id, x, y, zombieRadius(type));
+  hash?.upsertZombie(id, x, y, zombieExtent(type));
 }
 
 function randomInRange(min: number, max: number): number {

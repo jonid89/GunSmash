@@ -7,9 +7,12 @@ import {
   buildingDef,
   buildingLevelAt,
   buildingLevelStats,
+  capsuleOverlapsAabb,
   circleOverlapsAabb,
+  playerExtent,
+  zombieExtentMax,
+  zombieHalfLen,
   zombieRadius,
-  zombieRadiusMax,
   clampToMap,
   isBuildingType,
   nextBuildingLevel,
@@ -236,14 +239,23 @@ function cellOccupied(state: GameState, hash: SpatialHash, x: number, y: number)
 
 function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
   const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
-  const playerR = GAME_CONFIG.PLAYER.RADIUS;
-  const reach = GAME_CONFIG.WORLD.GRID_SIZE + zombieRadiusMax();
+  const reach = GAME_CONFIG.WORLD.GRID_SIZE + Math.max(playerExtent(), zombieExtentMax());
   for (const id of hash.nearbyPlayerIds(x, y, reach)) {
     const player = state.players.get(id);
     if (!player || player.hp <= 0) {
       continue;
     }
-    if (circleOverlapsAabb({ x: player.x, y: player.y, radius: playerR }, cell)) {
+    if (
+      capsuleOverlapsAabb(
+        {
+          x: player.x,
+          y: player.y,
+          radius: GAME_CONFIG.PLAYER.RADIUS,
+          halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+        },
+        cell,
+      )
+    ) {
       return true;
     }
   }
@@ -252,7 +264,17 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
     if (!zombie) {
       continue;
     }
-    if (circleOverlapsAabb({ x: zombie.x, y: zombie.y, radius: zombieRadius(zombie.type) }, cell)) {
+    if (
+      capsuleOverlapsAabb(
+        {
+          x: zombie.x,
+          y: zombie.y,
+          radius: zombieRadius(zombie.type),
+          halfLen: zombieHalfLen(zombie.type),
+        },
+        cell,
+      )
+    ) {
       return true;
     }
   }

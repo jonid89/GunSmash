@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG, playerExtent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
@@ -24,17 +24,10 @@ export function applyMovement(
       player.y += input.moveY * speed * DT;
     }
     const tryingToMove = Boolean(input && (input.moveX !== 0 || input.moveY !== 0));
-    const separated = separatePlayer(
-      state,
-      hash,
-      player.x,
-      player.y,
-      GAME_CONFIG.PLAYER.RADIUS,
-      tryingToMove,
-    );
+    const separated = separatePlayer(state, hash, player.x, player.y, tryingToMove);
     player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertPlayer(sessionId, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS);
+    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent());
   }
 }
 

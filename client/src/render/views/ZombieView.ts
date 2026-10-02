@@ -1,4 +1,4 @@
-import { ZombieType, zombieRadius, zombieVisualScale } from "@zombs/shared";
+import { ZombieType, zombieExtent, zombieVisualScale } from "@zombs/shared";
 import { Container, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
@@ -149,7 +149,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
   }
   figure.position.set(
     0,
-    offsetToPlantBottom(footLocal, look.scale, zombieRadius(type)),
+    offsetToPlantBottom(footLocal, look.scale, zombieExtent(type)),
   );
   root.addChild(figure);
 

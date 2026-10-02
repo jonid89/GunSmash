@@ -2,7 +2,12 @@ import {
   GAME_CONFIG,
   WeaponType,
   clampToMap,
+  distSqPointToVerticalCapsule,
+  rayHitsVerticalCapsule,
   weaponConeRad,
+  zombieExtent,
+  zombieExtentMax,
+  zombieHalfLen,
   zombieRadius,
   type ShotEvent,
   type SwordSwingEvent,
@@ -231,7 +236,12 @@ export function hitZombiesInCone(
   const hits: string[] = [];
   for (const [id, zombie] of state.zombies) {
     const dx = zombie.x - player.x;
-    const dy = zombie.y - player.y;
+    const qy = clamp(
+      player.y,
+      zombie.y - zombieHalfLen(zombie.type),
+      zombie.y + zombieHalfLen(zombie.type),
+    );
+    const dy = qy - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist <= 0 || dist > range) {
       continue;
@@ -321,7 +331,7 @@ function applyAoe(
   damage: number,
   killCtx: ZombieKillCtx,
 ): void {
-  for (const id of hash.nearbyZombieIds(x, y, radius)) {
+  for (const id of hash.nearbyZombieIds(x, y, radius + zombieExtentMax())) {
     if (id === primaryId) {
       continue;
     }
@@ -329,7 +339,13 @@ function applyAoe(
     if (!zombie) {
       continue;
     }
-    if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
+    const cap = {
+      x: zombie.x,
+      y: zombie.y,
+      radius: zombieRadius(zombie.type),
+      halfLen: zombieHalfLen(zombie.type),
+    };
+    if (distSqPointToVerticalCapsule(x, y, cap) > radius * radius) {
       continue;
     }
     damageZombie(state, player, id, damage, hash, killCtx);
@@ -360,11 +376,12 @@ function knockbackZombie(
     pushed.x,
     pushed.y,
     zombieRadius(zombie.type),
+    zombieHalfLen(zombie.type),
     zombieId,
   );
   zombie.x = separated.x;
   zombie.y = separated.y;
-  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieRadius(zombie.type));
+  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieExtent(zombie.type));
 }
 
 function damageZombie(
@@ -409,24 +426,18 @@ function firstZombieInAim(
   let closestT = range + 1;
 
   for (const [id, zombie] of state.zombies) {
-    const radius = zombieRadius(zombie.type);
-    const fx = zombie.x - originX;
-    const fy = zombie.y - originY;
-    let t = fx * dirX + fy * dirY;
-    if (t < 0) {
-      t = 0;
-    } else if (t > range) {
-      t = range;
-    }
-    const qx = originX + dirX * t - zombie.x;
-    const qy = originY + dirY * t - zombie.y;
-    if (qx * qx + qy * qy > radius * radius) {
+    const cap = {
+      x: zombie.x,
+      y: zombie.y,
+      radius: zombieRadius(zombie.type),
+      halfLen: zombieHalfLen(zombie.type),
+    };
+    const t = rayHitsVerticalCapsule(originX, originY, dirX, dirY, range, cap);
+    if (t === undefined || t >= closestT) {
       continue;
     }
-    if (t < closestT) {
-      closestT = t;
-      closest = { id, x: originX + dirX * t, y: originY + dirY * t };
-    }
+    closestT = t;
+    closest = { id, x: originX + dirX * t, y: originY + dirY * t };
   }
 
   return closest;
@@ -448,5 +459,9 @@ function wrapAngle(radians: number): number {
     value += Math.PI * 2;
   }
   return value;
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
 }
 

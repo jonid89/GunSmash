@@ -1,9 +1,9 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG, playerExtent } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 
-export const PLAYER_RADIUS = GAME_CONFIG.PLAYER.RADIUS;
+export const PLAYER_RADIUS = playerExtent();
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;

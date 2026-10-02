@@ -3,12 +3,15 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
-  resolveCircleAabb,
-  resolveCircleCircle,
+  capsuleExtent,
+  playerExtent,
+  resolveCapsuleAabb,
+  resolveCapsuleCapsule,
+  zombieExtentMax,
+  zombieHalfLen,
   zombieRadius,
-  zombieRadiusMax,
   type Aabb,
-  type Circle,
+  type Capsule,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
@@ -22,13 +25,15 @@ export function separateFromBuildings(
   x: number,
   y: number,
   radius: number,
+  halfLen: number,
   excludeZombieId?: string,
 ): { x: number; y: number } {
-  const boxes = hash.nearbyBuildingAabbs(x, y, radius + BUILDING_QUERY_PAD);
-  const circles = nearbyZombieCircles(state, hash, x, y, radius, excludeZombieId);
-  appendPlayerCircles(state, hash, x, y, radius, circles);
-  appendResourceSolids(state, boxes, circles);
-  return separateAgainst(x, y, radius, boxes, circles);
+  const extent = capsuleExtent(radius, halfLen);
+  const boxes = hash.nearbyBuildingAabbs(x, y, extent + BUILDING_QUERY_PAD);
+  const capsules = nearbyZombieCapsules(state, hash, x, y, extent, excludeZombieId);
+  appendPlayerCapsules(state, hash, x, y, extent, capsules);
+  appendResourceSolids(state, boxes, capsules);
+  return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
 }
 
 export function separatePlayer(
@@ -36,13 +41,15 @@ export function separatePlayer(
   hash: SpatialHash,
   x: number,
   y: number,
-  radius: number,
   collideWithZombies: boolean,
 ): { x: number; y: number } {
-  const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, radius);
-  const circles = collideWithZombies ? nearbyZombieCircles(state, hash, x, y, radius) : [];
-  appendResourceSolids(state, boxes, circles);
-  return separateAgainst(x, y, radius, boxes, circles);
+  const radius = GAME_CONFIG.PLAYER.RADIUS;
+  const halfLen = GAME_CONFIG.PLAYER.HALF_LEN;
+  const extent = playerExtent();
+  const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
+  const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
+  appendResourceSolids(state, boxes, capsules);
+  return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
 }
 
 function nearbyPlayerBlockingBuildingAabbs(
@@ -50,10 +57,10 @@ function nearbyPlayerBlockingBuildingAabbs(
   hash: SpatialHash,
   x: number,
   y: number,
-  radius: number,
+  extent: number,
 ): Aabb[] {
   const boxes: Aabb[] = [];
-  for (const id of hash.nearbyBuildingIds(x, y, radius + BUILDING_QUERY_PAD)) {
+  for (const id of hash.nearbyBuildingIds(x, y, extent + BUILDING_QUERY_PAD)) {
     const building = state.buildings.get(id);
     if (!building || buildingWalkableForPlayers(building.type)) {
       continue;
@@ -66,44 +73,49 @@ function nearbyPlayerBlockingBuildingAabbs(
   return boxes;
 }
 
-function appendResourceSolids(state: GameState, boxes: Aabb[], circles: Circle[]): void {
+function appendResourceSolids(state: GameState, boxes: Aabb[], capsules: Capsule[]): void {
   for (const node of state.resources.values()) {
     if (node.type === ResourceType.WOOD) {
-      circles.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS });
+      capsules.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS, halfLen: 0 });
       continue;
     }
     boxes.push(aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
   }
 }
 
-function appendPlayerCircles(
+function appendPlayerCapsules(
   state: GameState,
   hash: SpatialHash,
   x: number,
   y: number,
-  radius: number,
-  circles: Circle[],
+  extent: number,
+  capsules: Capsule[],
 ): void {
-  const queryR = radius + GAME_CONFIG.PLAYER.RADIUS;
+  const queryR = extent + playerExtent();
   for (const id of hash.nearbyPlayerIds(x, y, queryR)) {
     const player = state.players.get(id);
     if (!player) {
       continue;
     }
-    circles.push({ x: player.x, y: player.y, radius: GAME_CONFIG.PLAYER.RADIUS });
+    capsules.push({
+      x: player.x,
+      y: player.y,
+      radius: GAME_CONFIG.PLAYER.RADIUS,
+      halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+    });
   }
 }
 
-function nearbyZombieCircles(
+function nearbyZombieCapsules(
   state: GameState,
   hash: SpatialHash,
   x: number,
   y: number,
-  radius: number,
+  extent: number,
   excludeZombieId?: string,
-): Circle[] {
-  const queryR = radius + zombieRadiusMax();
-  const circles: Circle[] = [];
+): Capsule[] {
+  const queryR = extent + zombieExtentMax();
+  const capsules: Capsule[] = [];
   for (const id of hash.nearbyZombieIds(x, y, queryR)) {
     if (id === excludeZombieId) {
       continue;
@@ -112,28 +124,33 @@ function nearbyZombieCircles(
     if (!zombie) {
       continue;
     }
-    circles.push({ x: zombie.x, y: zombie.y, radius: zombieRadius(zombie.type) });
+    capsules.push({
+      x: zombie.x,
+      y: zombie.y,
+      radius: zombieRadius(zombie.type),
+      halfLen: zombieHalfLen(zombie.type),
+    });
   }
-  return circles;
+  return capsules;
 }
 
 function separateAgainst(
-  startX: number,
-  startY: number,
-  radius: number,
+  moving: Capsule,
   boxes: Aabb[],
-  circles: Circle[],
+  capsules: Capsule[],
 ): { x: number; y: number } {
-  let x = startX;
-  let y = startY;
+  let x = moving.x;
+  let y = moving.y;
+  const radius = moving.radius;
+  const halfLen = moving.halfLen;
   for (let pass = 0; pass < SEPARATION_PASSES; pass += 1) {
     for (const box of boxes) {
-      const resolved = resolveCircleAabb({ x, y, radius }, box);
+      const resolved = resolveCapsuleAabb({ x, y, radius, halfLen }, box);
       x = resolved.x;
       y = resolved.y;
     }
-    for (const solid of circles) {
-      const resolved = resolveCircleCircle({ x, y, radius }, solid);
+    for (const solid of capsules) {
+      const resolved = resolveCapsuleCapsule({ x, y, radius, halfLen }, solid);
       x = resolved.x;
       y = resolved.y;
     }
