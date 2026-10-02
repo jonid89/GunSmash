@@ -1,5 +1,6 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
+import { toggleCollisionDebug } from "../render/collisionDebug";
 import { addLog } from "./eventLog";
 
 function localIsAdmin(room: Room): boolean {
@@ -34,6 +35,10 @@ export function startCheatPanel(room: Room): () => void {
       const input = document.getElementById("admin-secret");
       const secret = input instanceof HTMLInputElement ? input.value : "";
       room.send(MESSAGE.AUTH_ADMIN, { secret });
+      return;
+    }
+    if (target.id === "cheat-collisions") {
+      target.classList.toggle("selected", toggleCollisionDebug());
       return;
     }
     if (target.id === "cheat-heal") {

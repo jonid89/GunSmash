@@ -6,11 +6,13 @@ export {
   buildingLimit,
   buildingLevelAt,
   buildingLevelStats,
+  buildingMaxLevel,
   buildingWalkableForPlayers,
   buildingVisualId,
   isBuildingType,
   isCombatTower,
   nextBuildingLevel,
+  stashGoldPerSecond,
   towerCombatStats,
 } from "./catalogs/buildings.js";
 export { WeaponType, isWeaponType, weaponConeRad, weaponDef, weaponVisualId } from "./catalogs/weapons.js";

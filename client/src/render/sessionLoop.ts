@@ -1,7 +1,8 @@
 import { GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import type { Application, Container, Graphics } from "pixi.js";
+import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
+import { paintCollisionDebug } from "./collisionDebug";
 import { tickPlayerRigs } from "./views/PlayerView";
 import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
@@ -20,6 +21,9 @@ export function startSessionLoop(
     nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
   });
   const updatePreview = startBuildPreview(world);
+  const collisionOverlay = new Graphics();
+  collisionOverlay.eventMode = "none";
+  world.addChild(collisionOverlay);
 
   app.ticker.add(() => {
     const now = performance.now();
@@ -33,6 +37,7 @@ export function startSessionLoop(
     }
     paintCycleBar(room.state.wavePhase ?? 0, room.state.phaseEndTime ?? Date.now());
     updatePreview();
+    paintCollisionDebug(collisionOverlay, room);
   });
   startMinimapLoop(minimap, () => ({
     localId: room.sessionId,

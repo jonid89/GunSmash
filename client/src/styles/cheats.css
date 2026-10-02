@@ -30,6 +30,10 @@
 #hotbar button:hover {
   background: var(--ui-border, #3f3f46);
 }
+#cheats button.selected {
+  border-color: var(--accent-gold, #facc15);
+  background: #3f3f22;
+}
 #hotbar button.selected {
   border-color: var(--accent-gold, #facc15);
   background: #3f3f22;

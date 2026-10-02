@@ -10,8 +10,13 @@ const projectPath = path.join(root, "raw_assets", "atlas.ftpp");
 const pngs = listPngs(spritesDir);
 
 if (pngs.length === 0) {
-  console.error(`No PNG files in ${path.relative(root, spritesDir)}. Add sprites there first.`);
+  console.error(`No PNG files in ${path.relative(root, spritesDir)} or its subfolders. Add sprites there first.`);
   process.exit(1);
+}
+
+console.log(`Packing ${pngs.length} sprites (all subfolders except old/):`);
+for (const filePath of pngs) {
+  console.log(`  ${path.relative(root, filePath)}`);
 }
 
 mkdirSync(outputDir, { recursive: true });
@@ -64,9 +69,14 @@ const clean = spawnSync(
 process.exit(clean.status ?? 1);
 
 function listPngs(dir) {
-  const found = [];
+  const byName = new Map();
+  collectPngs(dir, byName);
+  return [...byName.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function collectPngs(dir, byName) {
   if (!existsDir(dir)) {
-    return found;
+    return;
   }
   for (const entry of readdirSync(dir)) {
     if (entry.startsWith(".") || entry === "__MACOSX" || entry === "old") {
@@ -74,14 +84,21 @@ function listPngs(dir) {
     }
     const full = path.join(dir, entry);
     if (statSync(full).isDirectory()) {
-      found.push(...listPngs(full));
+      collectPngs(full, byName);
       continue;
     }
-    if (entry.toLowerCase().endsWith(".png")) {
-      found.push(full);
+    if (!entry.toLowerCase().endsWith(".png")) {
+      continue;
+    }
+    const prev = byName.get(entry);
+    if (!prev || pathDepth(full) >= pathDepth(prev)) {
+      byName.set(entry, full);
     }
   }
-  return found;
+}
+
+function pathDepth(filePath) {
+  return filePath.split(path.sep).length;
 }
 
 function existsDir(dir) {

@@ -172,7 +172,7 @@ export function startShop(room: Room): () => void {
       }
       const stats = buildingLevelStats(type, 1);
       const lines = [
-        `Cost ${stats.wood} wood / ${stats.stone} stone`,
+        `Cost ${stats.wood} wood / ${stats.stone} stone / ${stats.gold} gold`,
         `HP ${stats.maxHp}`,
         `Limit ${def.limit}`,
         "Place from the building hotbar",

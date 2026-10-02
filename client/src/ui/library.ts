@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, stashGoldPerSecond, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
@@ -12,6 +12,7 @@ type LibraryTab = "buildings" | "weapons" | "enemies";
 type BuildingLevelRow = {
   wood: number;
   stone: number;
+  gold: number;
   maxHp: number;
   damage: number;
   cooldown: number;
@@ -196,9 +197,6 @@ function renderBuildings(content: HTMLElement): void {
       continue;
     }
     const extra: string[] = [];
-    if ("goldPerSecond" in def && typeof def.goldPerSecond === "number") {
-      extra.push(`Gold/s ${def.goldPerSecond}`);
-    }
     extra.push(`${buildingDisplayName(type)}: ${ownedCount(type)}/${buildingLimit(type)}`);
     if (buildingWalkableForPlayers(type)) {
       extra.push("Players walk through");
@@ -265,9 +263,12 @@ function addBuildingGroup(
   levels.className = "library-group-levels";
   for (const [level, stats] of entries) {
     const lines = [
-      `Cost ${stats.wood} wood / ${stats.stone} stone`,
+      `Cost ${stats.wood} wood / ${stats.stone} stone / ${stats.gold ?? 0} gold`,
       `HP ${stats.maxHp}`,
     ];
+    if (type === BuildingType.STASH) {
+      lines.push(`Gold/s ${stashGoldPerSecond(Number(level))}`);
+    }
     if (stats.damage > 0) {
       lines.push(`Damage ${stats.damage}`);
       lines.push(`Cooldown ${stats.cooldown} ms`);

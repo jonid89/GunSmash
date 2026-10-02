@@ -66,12 +66,18 @@ export function applyBuildingPlacement(
     ) {
       continue;
     }
-    if (!stats || player.wood < stats.wood || player.stone < stats.stone) {
+    if (
+      !stats ||
+      player.wood < stats.wood ||
+      player.stone < stats.stone ||
+      player.gold < stats.gold
+    ) {
       continue;
     }
 
     player.wood -= stats.wood;
     player.stone -= stats.stone;
+    player.gold -= stats.gold;
 
     const id = `b_${ctx.nextBuildingId}`;
     ctx.nextBuildingId += 1;
@@ -115,8 +121,10 @@ export function applyBuildingSell(
     }
 
     const stats = buildingLevelStats(match.building.type, match.building.level);
-    player.wood += Math.floor(stats.wood * GAME_CONFIG.BUILDINGS.SELL_REFUND);
-    player.stone += Math.floor(stats.stone * GAME_CONFIG.BUILDINGS.SELL_REFUND);
+    const refund = GAME_CONFIG.BUILDINGS.SELL_REFUND;
+    player.wood += Math.floor(stats.wood * refund);
+    player.stone += Math.floor(stats.stone * refund);
+    player.gold += Math.floor(stats.gold * refund);
     state.buildings.delete(match.id);
     ctx.hash.remove(match.id);
     ctx.removals.push({ reason: "sold" });
@@ -149,11 +157,22 @@ export function applyBuildingUpgrade(
     if (!next) {
       continue;
     }
-    if (player.wood < next.stats.wood || player.stone < next.stats.stone) {
+    if (
+      match.building.type !== BuildingType.STASH &&
+      next.level > ownerStashLevel(state, sessionId)
+    ) {
+      continue;
+    }
+    if (
+      player.wood < next.stats.wood ||
+      player.stone < next.stats.stone ||
+      player.gold < next.stats.gold
+    ) {
       continue;
     }
     player.wood -= next.stats.wood;
     player.stone -= next.stats.stone;
+    player.gold -= next.stats.gold;
     match.building.level = next.level;
     match.building.hp = next.stats.maxHp;
   }
@@ -259,6 +278,16 @@ function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
     }
   }
   return false;
+}
+
+function ownerStashLevel(state: GameState, ownerId: string): number {
+  let level = 0;
+  for (const building of state.buildings.values()) {
+    if (building.ownerId === ownerId && building.type === BuildingType.STASH) {
+      level = Math.max(level, building.level ?? 1);
+    }
+  }
+  return level;
 }
 
 function countOwned(state: GameState, ownerId: string, type: BuildingType): number {

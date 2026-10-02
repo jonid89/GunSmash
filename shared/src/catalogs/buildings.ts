@@ -14,6 +14,7 @@ export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
 export type BuildingLevelStats = {
   wood: number;
   stone: number;
+  gold: number;
   maxHp: number;
   damage: number;
   cooldown: number;
@@ -25,6 +26,7 @@ export type BuildingLevelStats = {
 const FALLBACK_LEVEL: BuildingLevelStats = {
   wood: 0,
   stone: 0,
+  gold: 0,
   maxHp: 100,
   damage: 0,
   cooldown: 0,
@@ -32,8 +34,10 @@ const FALLBACK_LEVEL: BuildingLevelStats = {
   visualId: "wall00",
 };
 
+const BUILDING_META_KEYS = new Set(["SELL_REFUND", "MAX_LEVEL"]);
+
 export function isBuildingType(value: string): value is BuildingType {
-  return value !== "SELL_REFUND" && Object.hasOwn(GAME_CONFIG.BUILDINGS, value);
+  return !BUILDING_META_KEYS.has(value) && Object.hasOwn(GAME_CONFIG.BUILDINGS, value);
 }
 
 export function isCombatTower(type: string): boolean {
@@ -77,6 +81,17 @@ export function buildingLevelAt(type: string, level: number): BuildingLevelStats
 
 export function buildingLevelStats(type: string, level = 1): BuildingLevelStats {
   return buildingLevelAt(type, level) ?? buildingLevelAt(type, 1) ?? FALLBACK_LEVEL;
+}
+
+export function buildingMaxLevel(type?: string): number {
+  if (type && isBuildingType(type)) {
+    return Object.keys(GAME_CONFIG.BUILDINGS[type].levels).length;
+  }
+  return GAME_CONFIG.BUILDINGS.MAX_LEVEL;
+}
+
+export function stashGoldPerSecond(level = 1): number {
+  return GAME_CONFIG.BUILDINGS.stash.goldPerSecond * Math.max(1, level);
 }
 
 export function nextBuildingLevel(

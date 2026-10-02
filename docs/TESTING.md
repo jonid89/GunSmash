@@ -299,3 +299,9 @@
 - [ ] Cannon tower shots use the new composite sprites.
 - [ ] Map rocks render using the new rock sprite.
 
+## 46. Building Upgrades and Debugging
+- [ ] All buildings can upgrade to level 10.
+- [ ] Buildings cannot be upgraded past the current Stash level.
+- [ ] Collision cheat toggle displays hitboxes for all entities.
+- [ ] Fireball projectile speed is reduced.
+

@@ -2,6 +2,7 @@ import {
   BuildingType,
   GAME_CONFIG,
   MESSAGE,
+  buildingLevelStats,
   isWeaponType,
   weaponConeRad,
   zombieDef,
@@ -26,6 +27,7 @@ import { beginBoomerFuse, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from 
 const FLASH_MS = 80;
 const SWING_MS = 180;
 const ARROW_MS = 140;
+const FIREBALL_MS = 240;
 const AOE_MS = 220;
 const COLLECT_MS = 220;
 const LIGHTNING_MS = 180;
@@ -229,6 +231,7 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
       shot.endY,
       PALETTE.fx.fireballBall,
       PALETTE.fx.fireballFire,
+      FIREBALL_MS,
       () => {
         spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
       },
@@ -281,8 +284,14 @@ function spawnTowerShot(fx: Container, shot: TowerShotEvent): void {
       shot.endY,
       PALETTE.fx.cannonBall,
       PALETTE.fx.fireballFire,
+      ARROW_MS,
       () => {
-        spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.BUILDINGS.cannonTower.levels[1].aoeRadius);
+        spawnAoeBurst(
+          fx,
+          shot.endX,
+          shot.endY,
+          buildingLevelStats(BuildingType.CANNON_TOWER, 1).aoeRadius ?? 70,
+        );
       },
     );
     return;
@@ -330,6 +339,7 @@ function spawnFirebolt(
   endY: number,
   ballTint: number,
   fireTint: number,
+  travelMs: number,
   onArrive?: () => void,
 ): void {
   const bolt = new Container();
@@ -354,7 +364,7 @@ function spawnFirebolt(
     if (bolt.destroyed) {
       return;
     }
-    const t = Math.min(1, (performance.now() - started) / ARROW_MS);
+    const t = Math.min(1, (performance.now() - started) / travelMs);
     bolt.position.set(startX + (endX - startX) * t, startY + (endY - startY) * t);
     if (t < 1) {
       window.requestAnimationFrame(tick);
