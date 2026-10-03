@@ -158,8 +158,13 @@ export function resolveCircleCircles(
 }
 
 export function capsuleOverlapsAabb(capsule: Capsule, box: Aabb): boolean {
+  return capsuleAabbGap(capsule, box) <= 0;
+}
+
+export function capsuleAabbGap(capsule: Capsule, box: Aabb): number {
   const testY = closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box);
-  return circleOverlapsAabb({ x: capsule.x, y: testY, radius: capsule.radius }, box);
+  const closest = closestPointOnAabb(capsule.x, testY, box);
+  return Math.max(0, Math.hypot(closest.x - capsule.x, closest.y - testY) - capsule.radius);
 }
 
 export function resolveCapsuleAabb(capsule: Capsule, box: Aabb): { x: number; y: number } {
@@ -197,6 +202,21 @@ export function resolveCapsuleCapsule(moving: Capsule, solid: Capsule): { x: num
     x: moving.x + (dx / dist) * push,
     y: moving.y + (dy / dist) * push,
   };
+}
+
+export function verticalCapsuleGap(a: Capsule, b: Capsule): number {
+  const a0 = a.y - a.halfLen;
+  const a1 = a.y + a.halfLen;
+  const b0 = b.y - b.halfLen;
+  const b1 = b.y + b.halfLen;
+  const dx = a.x - b.x;
+  let dy = 0;
+  if (a1 < b0) {
+    dy = a1 - b0;
+  } else if (b1 < a0) {
+    dy = a0 - b1;
+  }
+  return Math.max(0, Math.hypot(dx, dy) - a.radius - b.radius);
 }
 
 export function distSqPointToVerticalCapsule(px: number, py: number, capsule: Capsule): number {

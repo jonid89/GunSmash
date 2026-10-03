@@ -148,7 +148,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     if (look.hoodTint !== undefined) {
       hood.tint = look.hoodTint;
     }
-    hood.position.set(0, bodyTop);
+    hood.position.set(head.x, head.y - head.height / 2);
     figure.addChild(hood);
     if (hand) {
       figure.addChild(hand);
@@ -206,7 +206,7 @@ export function setZombieViewId(view: ZombieView, id: string): void {
   view.id = id;
 }
 
-export function pukeOriginWorld(id: string): { x: number; y: number } | undefined {
+export function pukeOriginWorld(id: string, fromHandTopRight = false): { x: number; y: number } | undefined {
   for (const view of rigs) {
     if (view.id !== id) {
       continue;
@@ -214,9 +214,10 @@ export function pukeOriginWorld(id: string): { x: number; y: number } | undefine
     const sx = view.figure.scale.x;
     const sy = view.figure.scale.y;
     if (view.hand) {
+      const localY = fromHandTopRight ? view.hand.y - view.hand.height * 0.5 : view.hand.y;
       return {
         x: view.root.x + (view.hand.x + view.hand.width) * sx,
-        y: view.root.y + view.figure.y + view.hand.y * sy,
+        y: view.root.y + view.figure.y + localY * sy,
       };
     }
     return {

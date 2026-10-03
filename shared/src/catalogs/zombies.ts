@@ -19,6 +19,8 @@ export type ZombieTypeDef = {
   fuseMs?: number;
   bossCost?: number;
   projectile?: "puke" | "fireball";
+  knockback?: number;
+  focus?: "stash" | "player";
 };
 
 export type ZombieTypeEntry = ZombieTypeDef & { type: number };

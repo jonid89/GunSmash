@@ -311,3 +311,11 @@
 - [ ] Big Tank melee calculates hits using player collision edges.
 - [ ] Active boss displays an HP bar and name at the top center of the HUD.
 - [ ] Boss spawn cheats function properly.
+
+## 48. Zombie AI and Collision Fixes
+- [ ] Zombie melee uses accurate capsule-to-capsule contact distances.
+- [ ] Warlock fireball originates from the hand and hood attaches to the head.
+- [ ] Ranged zombies actively target arrow, mage, and cannon towers.
+- [ ] Big Tank prioritizes the Stash and applies knockback on hit.
+- [ ] Big Dog strictly prioritizes chasing players over buildings.
+

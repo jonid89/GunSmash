@@ -164,7 +164,7 @@ function slashRadiusFor(id: string | undefined): number {
 
 function spawnRangedZombieShot(fx: Container, shot: PukeShotEvent): void {
   if (shot.fx === "fireball") {
-    const origin = pukeOriginWorld(shot.zombieId) ?? { x: shot.x, y: shot.y };
+    const origin = pukeOriginWorld(shot.zombieId, true) ?? { x: shot.x, y: shot.y };
     spawnFirebolt(
       fx,
       origin.x,

@@ -47,6 +47,7 @@ export { clampToMap, snapToGrid } from "./math/grid.js";
 export {
   aabbFromCenter,
   aabbsOverlap,
+  capsuleAabbGap,
   capsuleExtent,
   capsuleOverlapsAabb,
   circleOverlapsAabb,
@@ -55,6 +56,7 @@ export {
   rayHitsVerticalCapsule,
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
+  verticalCapsuleGap,
   resolveCircleAabb,
   resolveCircleAabbs,
   resolveCircleCircle,
