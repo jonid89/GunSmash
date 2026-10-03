@@ -11,6 +11,7 @@ import {
   zombieStats,
   aabbFromCenter,
   closestPointOnAabb,
+  distSqPointToVerticalCapsule,
 } from "@zombs/shared";
 import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
@@ -202,7 +203,8 @@ function tryRangedAttack(
     return;
   }
   const damage = zombieStats(zombieType).damage;
-  tryPukeAt(zombieId, zx, zy, target.x, target.y, special);
+  const fx = zombieDef(zombieType).projectile === "fireball" ? "fireball" : "puke";
+  tryPukeAt(zombieId, zx, zy, target.x, target.y, special, fx);
   if (target.kind === "player") {
     if (!godMode.has(target.player.id)) {
       target.player.hp = Math.max(0, target.player.hp - damage);
@@ -263,7 +265,10 @@ function nearestSiegeTarget(state: GameState, x: number, y: number): SiegeTarget
   let bestDist = Infinity;
 
   for (const player of state.players.values()) {
-    const dist = Math.hypot(player.x - x, player.y - y);
+    if (player.hp <= 0) {
+      continue;
+    }
+    const dist = playerSurfaceDist(x, y, player.x, player.y);
     if (dist < bestDist) {
       bestDist = dist;
       best = { kind: "player", player, dist, x: player.x, y: player.y };
@@ -341,6 +346,18 @@ function pruneMissing(
       boomerFuses.delete(fuseId);
     }
   }
+}
+
+function playerSurfaceDist(zx: number, zy: number, px: number, py: number): number {
+  const spine = Math.sqrt(
+    distSqPointToVerticalCapsule(zx, zy, {
+      x: px,
+      y: py,
+      radius: GAME_CONFIG.PLAYER.RADIUS,
+      halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+    }),
+  );
+  return Math.max(0, spine - GAME_CONFIG.PLAYER.RADIUS);
 }
 
 function clamp(value: number, min: number, max: number): number {

@@ -116,7 +116,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
     if (payload.zombieId) {
       faceZombieToward(payload.zombieId, payload.endX, payload.endY);
     }
-    spawnPuke(fx, payload);
+    spawnRangedZombieShot(fx, payload);
   });
 
   const unbindFuse = room.onMessage(MESSAGE.BOOMER_FUSE, (payload: BoomerFuseEvent) => {
@@ -160,6 +160,24 @@ function slashRadiusFor(id: string | undefined): number {
     return 0;
   }
   return Math.max(18, GAME_CONFIG.WEAPONS[id].range * 0.55);
+}
+
+function spawnRangedZombieShot(fx: Container, shot: PukeShotEvent): void {
+  if (shot.fx === "fireball") {
+    const origin = pukeOriginWorld(shot.zombieId) ?? { x: shot.x, y: shot.y };
+    spawnFirebolt(
+      fx,
+      origin.x,
+      origin.y,
+      shot.endX,
+      shot.endY,
+      PALETTE.fx.warlockBall,
+      PALETTE.fx.warlockFire,
+      FIREBALL_MS,
+    );
+    return;
+  }
+  spawnPuke(fx, shot);
 }
 
 function spawnPuke(fx: Container, shot: PukeShotEvent): void {

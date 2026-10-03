@@ -58,6 +58,47 @@
   width: 100%;
   background: var(--accent-gold, #facc15);
 }
+#boss-hud {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 280px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#boss-hud[hidden] {
+  display: none;
+}
+.boss-bar {
+  position: relative;
+  height: 22px;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 6px;
+  background: var(--hp-track, #1f2937);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.boss-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--hp-bad, #ef4444);
+}
+.boss-bar-name {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
 #audio-controls {
   position: fixed;
   top: 12px;

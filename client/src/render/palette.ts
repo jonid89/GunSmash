@@ -18,6 +18,8 @@ export const PALETTE = {
       pukerShirt: 0xff6ea9,
       boomerCap: 0x3a6ea5,
       boomerBlink: 0xe53935,
+      warlockSkin: 0x7a8a6e,
+      warlockCloth: 0x1b0e3d,
     },
     world: {
       grass: 0x4b8b3b, // Grounded, easy-on-the-eyes meadow green for the large surface area
@@ -51,6 +53,8 @@ export const PALETTE = {
       puke: 0x6e7a32,
       fireballBall: 0xffd000,
       fireballFire: 0xff5a00,
+      warlockBall: 0xd8b4fe,
+      warlockFire: 0x6d28d9,
       cannonBall: 0x3f3f46,
     },
     minimap: {

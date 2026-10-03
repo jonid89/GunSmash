@@ -103,14 +103,19 @@ export function tryPukeAt(
   endX: number,
   endY: number,
   events: SpecialZombieEvents,
+  fx: PukeShotEvent["fx"] = "puke",
 ): void {
   const aim = Math.atan2(endY - originY, endX - originX);
-  events.pukeShots.push({
+  const shot: PukeShotEvent = {
     x: originX,
     y: originY,
     endX,
     endY,
     aim,
     zombieId,
-  });
+  };
+  if (fx && fx !== "puke") {
+    shot.fx = fx;
+  }
+  events.pukeShots.push(shot);
 }

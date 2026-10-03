@@ -22,7 +22,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private simTick = 0;
 
   private readonly moveIntents = new Map<string, StoredInput>();
-  private readonly spawn = { nextZombieId: 0, spawnCooldown: 0 };
+  private readonly spawn = { nextZombieId: 0, spawnCooldown: 0, bossesForWave: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
   private readonly meleeCooldowns = new Map<string, number>();
   private readonly zombieAttackCooldowns = new Map<string, number>();

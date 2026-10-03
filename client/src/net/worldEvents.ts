@@ -1,7 +1,7 @@
 import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
-import { countZombies, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
+import { countZombies, setBossHud, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setMaceUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
@@ -9,10 +9,13 @@ import { forEachMap, type PlayerLike } from "./schemaMaps";
 export function createWorldEvents(room: Room) {
   const refreshZombieCounts = (): void => {
     const list: { type?: number }[] = [];
-    forEachMap(room.state.zombies, (zombie: { type?: number }) => {
+    const bosses: { id: string; type: number; hp: number }[] = [];
+    forEachMap(room.state.zombies, (zombie: { type?: number; hp?: number }, id) => {
       list.push(zombie);
+      bosses.push({ id, type: zombie.type ?? 0, hp: zombie.hp ?? 0 });
     });
     setZombieCounts(countZombies(list));
+    setBossHud(bosses);
   };
 
   const localHasStash = (): boolean => {

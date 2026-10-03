@@ -107,6 +107,7 @@ export type PukeShotEvent = {
   endY: number;
   aim: number;
   zombieId: string;
+  fx?: "puke" | "fireball";
 };
 
 export type BoomerFuseEvent = {

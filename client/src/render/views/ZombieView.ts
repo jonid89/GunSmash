@@ -49,6 +49,7 @@ export type ZombieView = {
   fuseDuration: number;
   facing: number;
   legPairs: LegPair[];
+  hand?: Sprite | undefined;
 };
 
 type ZombieLook = {
@@ -67,8 +68,11 @@ type ZombieLook = {
   walkStep: number;
   skinTint?: number;
   explodes?: boolean;
+  tintHand?: boolean;
   cap?: string;
   capTint?: number;
+  hood?: string;
+  hoodTint?: number;
   headOffsetSrc?: { x: number; y: number };
 };
 
@@ -119,19 +123,37 @@ export function createZombieView(type = 0, track = true): ZombieView {
     figure.addChild(shirt);
   }
 
+  let hand: Sprite | undefined;
   if (look.hand) {
-    const hand = scaledSprite(look.hand);
+    hand = scaledSprite(look.hand);
     hand.anchor.set(0, 0.5);
-    if (look.skinTint !== undefined) {
-      hand.tint = look.skinTint;
-    } else if (look.tintParts) {
-      hand.tint = PALETTE.zombie.skin;
+    if (look.tintHand !== false) {
+      if (look.skinTint !== undefined) {
+        hand.tint = look.skinTint;
+      } else if (look.tintParts) {
+        hand.tint = PALETTE.zombie.skin;
+      }
     }
     hand.position.set(HAND_SRC_X * SRC_TO_DISPLAY, bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY);
-    figure.addChild(hand);
+    if (!look.hood) {
+      figure.addChild(hand);
+    }
   }
 
   figure.addChild(head);
+
+  if (look.hood) {
+    const hood = scaledSprite(look.hood);
+    hood.anchor.set(0.5, 0);
+    if (look.hoodTint !== undefined) {
+      hood.tint = look.hoodTint;
+    }
+    hood.position.set(0, bodyTop);
+    figure.addChild(hood);
+    if (hand) {
+      figure.addChild(hand);
+    }
+  }
 
   if (look.cap) {
     const cap = scaledSprite(look.cap);
@@ -172,6 +194,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     fuseDuration: 800,
     facing: 1,
     legPairs,
+    hand,
   };
   if (track) {
     rigs.add(view);
@@ -190,6 +213,12 @@ export function pukeOriginWorld(id: string): { x: number; y: number } | undefine
     }
     const sx = view.figure.scale.x;
     const sy = view.figure.scale.y;
+    if (view.hand) {
+      return {
+        x: view.root.x + (view.hand.x + view.hand.width) * sx,
+        y: view.root.y + view.figure.y + view.hand.y * sy,
+      };
+    }
     return {
       x: view.root.x + (view.head.x + view.head.width * 0.5) * sx,
       y: view.root.y + view.figure.y + view.head.y * sy,
@@ -303,7 +332,7 @@ export function tickZombieRigs(now: number, deltaMS: number): void {
 }
 
 function lookForType(type: number): ZombieLook {
-  if (type === ZombieType.TANK) {
+  if (type === ZombieType.TANK || type === ZombieType.BIGTANK) {
     return {
       body: "zombieTank_body.png",
       shirt: "zombieTank_shirt.png",
@@ -318,6 +347,27 @@ function lookForType(type: number): ZombieLook {
       tintLegs: true,
       tiltBackLeg: true,
       walkStep: WALK_STEP,
+    };
+  }
+  if (type === ZombieType.WARLOCK) {
+    return {
+      body: "zombieNormal_body.png",
+      shirt: "zombieWarlock_tunic.png",
+      head: "zombieWarlock_head.png",
+      hand: "zombieWarlock_hand.png",
+      hood: "zombieWarlock_hood.png",
+      hoodTint: PALETTE.zombie.warlockCloth,
+      tintParts: true,
+      skinTint: PALETTE.zombie.warlockSkin,
+      shirtTint: PALETTE.zombie.warlockCloth,
+      scale: zombieVisualScale(type),
+      legTint: PALETTE.zombie.warlockSkin,
+      sourceScaleBody: false,
+      extraLegPair: false,
+      tintLegs: true,
+      tiltBackLeg: true,
+      walkStep: WALK_STEP,
+      tintHand: false,
     };
   }
   if (type === ZombieType.PUKER) {
@@ -374,7 +424,7 @@ function lookForType(type: number): ZombieLook {
       walkStep: WALK_STEP,
     };
   }
-  if (type === ZombieType.DOG) {
+  if (type === ZombieType.DOG || type === ZombieType.BIGDOG) {
     return {
       body: "zombieDog_body.png",
       head: "zombieDog_head.png",

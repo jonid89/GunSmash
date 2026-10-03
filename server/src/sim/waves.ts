@@ -1,7 +1,9 @@
 import {
   GAME_CONFIG,
   defaultZombieType,
+  isBossWave,
   pickZombieType,
+  planBossSpawns,
   zombieExtent,
   zombieStats,
 } from "@zombs/shared";
@@ -15,6 +17,7 @@ const WAVES = GAME_CONFIG.WAVES;
 export type SpawnContext = {
   nextZombieId: number;
   spawnCooldown: number;
+  bossesForWave: number;
 };
 
 export function advanceWavePhase(state: GameState): void {
@@ -44,6 +47,11 @@ export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialH
     return;
   }
 
+  if (isBossWave(state.waveIndex) && ctx.bossesForWave !== state.waveIndex) {
+    spawnBosses(state, ctx, hash);
+    ctx.bossesForWave = state.waveIndex;
+  }
+
   const cap = WAVES.SPAWN_CAP_BASE + state.waveIndex * WAVES.SPAWN_CAP_PER_WAVE;
   if (state.zombies.size >= cap) {
     return;
@@ -61,6 +69,19 @@ export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialH
     hash,
   );
   ctx.spawnCooldown = WAVES.SPAWN_COOLDOWN_MIN + Math.random() * WAVES.SPAWN_COOLDOWN_RANDOM;
+}
+
+function spawnBosses(state: GameState, ctx: SpawnContext, hash: SpatialHash): void {
+  for (const type of planBossSpawns(state.waveIndex)) {
+    spawnZombieAt(
+      state,
+      ctx,
+      randomInRange(GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX),
+      randomInRange(GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY),
+      type,
+      hash,
+    );
+  }
 }
 
 export function spawnZombieAt(

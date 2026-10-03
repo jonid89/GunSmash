@@ -1,26 +1,21 @@
 
 
 
-Don't change any code:
-Idea: Should it be possitble to have elipses for colision areas instead of circles?
-Don't change any code just evaluate the implementation difficulty and mostly the performance effect. 
-
-
-
 
 Zombie Bosses (every 10 Waves)
-New Zombie: Big Tank. Like tank but much stronger and bigger. Appears on Wave 10. Configurable on GameConfig.
-New Zombie: Warlock. Sprites below. Throws dark purple fireballs. Appears on Wave 20. Configurable on GameConfig. 
-New Zombie: Big Dog. Like Dog but much stronger and bigger. Appears on Wave 30. Configurable on GameConfig.
+New Zombie: Big Tank. Like Tank zombie but much stronger and bigger. Appears on Wave 10. Configurable on GameConfig.
+New Zombie: Warlock. Throws dark purple fireballs on range. Appears on Wave 20. Configurable on GameConfig. 
+New Zombie: Big Dog. Like Dog zombie but much stronger and bigger. Appears on Wave 30. Configurable on GameConfig.
 For the next waves (40, 50, 60, etc.) use a bossSpawnWeight to determine which and how many of these come up. 
 
 zombieWarlock Sprites:
 -> For the body use the same as the normal Zombie. Color green-grey.
 -> For the legs use the same as the other zombie's legs, and color them like the body.
-zombieWarlock_tunic.png -> color 1b0e3d, top center of tunic sprite aligns with top center or body sprite.
-zombieWarlock_head.png -> Overlap a little bit to the body like on the other zombies and layer on top of the tunic. Color it like the body
+zombieWarlock_tunic.png -> color 1b0e3d, top center of tunic sprite aligns with top center or body sprite. Layers on top of body.
+zombieWarlock_head.png -> Overlaps a little bit to the body like on the other zombies and layer on top of the tunic. Color it like the body
 zombieWarlock_hood.png -> color 1b0e3d and layer on top of the tunic
 zombieWarlock_hand.png -> no color change.
+For the fireballs that the warlock throws, use the fireball sprites but with purple colors.
 
 
 

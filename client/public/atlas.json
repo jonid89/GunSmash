@@ -240,9 +240,33 @@
         "y": 0.5
       }
     },
+    "zombieWarlock_hand.png": {
+      "frame": {
+        "x": 1602,
+        "y": 978,
+        "w": 73,
+        "h": 173
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 173
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 173
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
     "hero_head.png": {
       "frame": {
-        "x": 1789,
+        "x": 1673,
         "y": 708,
         "w": 164,
         "h": 124
@@ -266,8 +290,8 @@
     },
     "zombieBoomer_head.png": {
       "frame": {
-        "x": 1789,
-        "y": 848,
+        "x": 1853,
+        "y": 708,
         "w": 164,
         "h": 124
       },
@@ -290,8 +314,8 @@
     },
     "zombieNormal_head.png": {
       "frame": {
-        "x": 1602,
-        "y": 978,
+        "x": 1789,
+        "y": 848,
         "w": 164,
         "h": 124
       },
@@ -314,7 +338,7 @@
     },
     "zombiePuker_head.png": {
       "frame": {
-        "x": 1782,
+        "x": 1691,
         "y": 988,
         "w": 164,
         "h": 145
@@ -338,8 +362,56 @@
     },
     "zombieTank_head.png": {
       "frame": {
-        "x": 1789,
-        "y": 1149,
+        "x": 1871,
+        "y": 988,
+        "w": 164,
+        "h": 124
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 164,
+        "h": 124
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 124
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieWarlock_head.png": {
+      "frame": {
+        "x": 1871,
+        "y": 1128,
+        "w": 164,
+        "h": 124
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 164,
+        "h": 124
+      },
+      "sourceSize": {
+        "w": 164,
+        "h": 124
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "zombieWarlock_hood.png": {
+      "frame": {
+        "x": 8,
+        "y": 1406,
         "w": 164,
         "h": 124
       },
@@ -362,8 +434,8 @@
     },
     "fireball_fire.png": {
       "frame": {
-        "x": 1789,
-        "y": 1289,
+        "x": 1406,
+        "y": 1383,
         "w": 155,
         "h": 93
       },
@@ -386,8 +458,8 @@
     },
     "zombieBoomer_body.png": {
       "frame": {
-        "x": 1602,
-        "y": 1118,
+        "x": 188,
+        "y": 1406,
         "w": 139,
         "h": 91
       },
@@ -410,8 +482,8 @@
     },
     "zombieBoomer_shirt.png": {
       "frame": {
-        "x": 8,
-        "y": 1406,
+        "x": 1691,
+        "y": 1149,
         "w": 136,
         "h": 79
       },
@@ -432,10 +504,34 @@
         "y": 0.5
       }
     },
+    "zombieWarlock_tunic.png": {
+      "frame": {
+        "x": 343,
+        "y": 1406,
+        "w": 125,
+        "h": 111
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 125,
+        "h": 111
+      },
+      "sourceSize": {
+        "w": 125,
+        "h": 111
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
     "hero_body.png": {
       "frame": {
-        "x": 1406,
-        "y": 1392,
+        "x": 484,
+        "y": 1406,
         "w": 122,
         "h": 91
       },
@@ -458,8 +554,8 @@
     },
     "zombieNormal_body.png": {
       "frame": {
-        "x": 1544,
-        "y": 1392,
+        "x": 622,
+        "y": 1406,
         "w": 122,
         "h": 91
       },
@@ -482,8 +578,8 @@
     },
     "zombieSkeleton_body.png": {
       "frame": {
-        "x": 1962,
-        "y": 988,
+        "x": 760,
+        "y": 1406,
         "w": 122,
         "h": 88
       },
@@ -506,8 +602,8 @@
     },
     "zombieTank_body.png": {
       "frame": {
-        "x": 1960,
-        "y": 1289,
+        "x": 898,
+        "y": 1406,
         "w": 122,
         "h": 91
       },
@@ -530,7 +626,7 @@
     },
     "zombieTank_shirt.png": {
       "frame": {
-        "x": 160,
+        "x": 1036,
         "y": 1406,
         "w": 122,
         "h": 79
@@ -555,7 +651,7 @@
     "zombiePuker_shirt.png": {
       "frame": {
         "x": 1969,
-        "y": 708,
+        "y": 848,
         "w": 119,
         "h": 79
       },
@@ -578,8 +674,8 @@
     },
     "zombieNormal_shirt.png": {
       "frame": {
-        "x": 1969,
-        "y": 1092,
+        "x": 1174,
+        "y": 1406,
         "w": 114,
         "h": 68
       },
@@ -602,7 +698,7 @@
     },
     "sword00.png": {
       "frame": {
-        "x": 1673,
+        "x": 2033,
         "y": 708,
         "w": 50,
         "h": 101
@@ -626,8 +722,8 @@
     },
     "zombieDog_head.png": {
       "frame": {
-        "x": 298,
-        "y": 1406,
+        "x": 1673,
+        "y": 848,
         "w": 93,
         "h": 77
       },
@@ -650,8 +746,8 @@
     },
     "zombieSkeleton_hand.png": {
       "frame": {
-        "x": 1682,
-        "y": 1398,
+        "x": 1789,
+        "y": 1244,
         "w": 66,
         "h": 83
       },
@@ -674,8 +770,8 @@
     },
     "fireball_ball.png": {
       "frame": {
-        "x": 1673,
-        "y": 825,
+        "x": 1304,
+        "y": 1406,
         "w": 80,
         "h": 53
       },
@@ -698,8 +794,8 @@
     },
     "zombiePuker_puke.png": {
       "frame": {
-        "x": 407,
-        "y": 1406,
+        "x": 1577,
+        "y": 1392,
         "w": 66,
         "h": 78
       },
@@ -722,8 +818,8 @@
     },
     "grass_deco.png": {
       "frame": {
-        "x": 1673,
-        "y": 894,
+        "x": 1577,
+        "y": 1486,
         "w": 58,
         "h": 42
       },
@@ -746,8 +842,8 @@
     },
     "zombieNormal_hand.png": {
       "frame": {
-        "x": 489,
-        "y": 1406,
+        "x": 1673,
+        "y": 941,
         "w": 38,
         "h": 21
       },
@@ -770,8 +866,8 @@
     },
     "zombieTank_hand.png": {
       "frame": {
-        "x": 489,
-        "y": 1443,
+        "x": 1969,
+        "y": 943,
         "w": 38,
         "h": 21
       },
@@ -794,8 +890,8 @@
     },
     "hero_leg.png": {
       "frame": {
-        "x": 1757,
-        "y": 1149,
+        "x": 1036,
+        "y": 1501,
         "w": 16,
         "h": 24
       },
@@ -824,7 +920,7 @@
     "format": "RGBA8888",
     "size": {
       "w": 2096,
-      "h": 1493
+      "h": 1538
     },
     "scale": 1
   }

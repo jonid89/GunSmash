@@ -305,3 +305,9 @@
 - [ ] Collision cheat toggle displays hitboxes for all entities.
 - [ ] Fireball projectile speed is reduced.
 
+## 47. Boss Waves and UI
+- [ ] Bosses (Big Tank, Warlock, Big Dog) spawn correctly on milestone waves (10, 20, etc.).
+- [ ] Warlock renders with new tunic/hood art and purple fireballs.
+- [ ] Big Tank melee calculates hits using player collision edges.
+- [ ] Active boss displays an HP bar and name at the top center of the HUD.
+- [ ] Boss spawn cheats function properly.

@@ -6,7 +6,7 @@ export type ZombieTypeDef = {
   maxHp: number;
   damage: number;
   spawnWeight: number;
-  minWave: number;
+  minWave?: number;
   visualId: string;
   visualScale?: number;
   radius?: number;
@@ -17,6 +17,8 @@ export type ZombieTypeDef = {
   ranged?: boolean;
   explodes?: boolean;
   fuseMs?: number;
+  bossCost?: number;
+  projectile?: "puke" | "fireball";
 };
 
 export type ZombieTypeEntry = ZombieTypeDef & { type: number };
@@ -134,22 +136,97 @@ export function playerExtent(): number {
   return GAME_CONFIG.PLAYER.RADIUS + GAME_CONFIG.PLAYER.HALF_LEN;
 }
 
+export function isBossZombie(type: number): boolean {
+  return (zombieDef(type).bossCost ?? 0) > 0;
+}
+
+export function waveBossBudget(waveIndex: number): number {
+  const table = GAME_CONFIG.WAVES.bossBudget as Record<number, number | undefined>;
+  return table[waveIndex] ?? 0;
+}
+
+export function isBossWave(waveIndex: number): boolean {
+  return waveBossBudget(waveIndex) > 0;
+}
+
 export function pickZombieType(waveIndex: number): number {
   const candidates = listZombieTypes().filter(
-    (entry) => waveIndex >= entry.minWave && entry.spawnWeight > 0,
+    (entry) => waveIndex >= (entry.minWave ?? 0) && entry.spawnWeight > 0 && !isBossZombie(entry.type),
   );
   if (candidates.length === 0) {
     return firstZombieType();
   }
-  const total = candidates.reduce((sum, entry) => sum + entry.spawnWeight, 0);
+  return pickWeighted(candidates, (entry) => entry.spawnWeight) ?? firstZombieType();
+}
+
+/** Types to spawn as the boss pack. Empty if the wave has no budget or no exact fill. */
+export function planBossSpawns(waveIndex: number): number[] {
+  const budget = waveBossBudget(waveIndex);
+  if (budget <= 0) {
+    return [];
+  }
+  const bosses = listZombieTypes().filter((entry) => isBossZombie(entry.type));
+  if (bosses.length === 0) {
+    return [];
+  }
+  const exact = bosses.filter((entry) => (entry.bossCost ?? 0) === budget);
+  if (exact.length === 1) {
+    const only = exact[0];
+    return only ? [only.type] : [];
+  }
+  if (exact.length > 1) {
+    const pick = exact[Math.floor(Math.random() * exact.length)];
+    return pick ? [pick.type] : [];
+  }
+  const combos = exactBudgetCombos(bosses, budget);
+  if (combos.length === 0) {
+    return [];
+  }
+  return combos[Math.floor(Math.random() * combos.length)] ?? [];
+}
+
+function exactBudgetCombos(bosses: ZombieTypeEntry[], budget: number): number[][] {
+  const combos: number[][] = [];
+  const acc: number[] = [];
+  const walk = (remaining: number, start: number): void => {
+    if (remaining === 0) {
+      combos.push([...acc]);
+      return;
+    }
+    for (let i = start; i < bosses.length; i += 1) {
+      const boss = bosses[i];
+      if (!boss) {
+        continue;
+      }
+      const cost = boss.bossCost ?? 0;
+      if (cost <= 0 || cost > remaining) {
+        continue;
+      }
+      acc.push(boss.type);
+      walk(remaining - cost, i);
+      acc.pop();
+    }
+  };
+  walk(budget, 0);
+  return combos;
+}
+
+function pickWeighted(
+  entries: ZombieTypeEntry[],
+  weightOf: (entry: ZombieTypeEntry) => number,
+): number | undefined {
+  const total = entries.reduce((sum, entry) => sum + weightOf(entry), 0);
+  if (total <= 0) {
+    return entries[entries.length - 1]?.type;
+  }
   let roll = Math.random() * total;
-  for (const entry of candidates) {
-    roll -= entry.spawnWeight;
+  for (const entry of entries) {
+    roll -= weightOf(entry);
     if (roll <= 0) {
       return entry.type;
     }
   }
-  return candidates[candidates.length - 1]?.type ?? firstZombieType();
+  return entries[entries.length - 1]?.type;
 }
 
 export function defaultZombieType(): number {

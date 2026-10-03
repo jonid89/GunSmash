@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, buildingDisplayName, listZombieTypes, zombieDef } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, zombieDef, zombieStats } from "@zombs/shared";
 import { PALETTE, toCss } from "../render/palette";
 
 export function setStatus(text: string): void {
@@ -72,7 +72,54 @@ function labelZombie(id: string): string {
   if (!id) {
     return "Unknown";
   }
-  return id.charAt(0).toUpperCase() + id.slice(1);
+  const spaced = id.replace(/([a-z])([A-Z])/g, "$1 $2");
+  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
+}
+
+export function setBossHud(bosses: { id: string; type: number; hp: number }[]): void {
+  const root = document.getElementById("boss-hud");
+  if (!root) {
+    return;
+  }
+  const living = bosses.filter((boss) => isBossZombie(boss.type) && boss.hp > 0);
+  living.sort((a, b) => a.id.localeCompare(b.id));
+  if (living.length === 0) {
+    root.replaceChildren();
+    root.hidden = true;
+    return;
+  }
+  root.hidden = false;
+  const seen = new Set<string>();
+  for (const boss of living) {
+    seen.add(boss.id);
+    let row = root.querySelector<HTMLElement>(`[data-boss-id="${boss.id}"]`);
+    if (!row) {
+      row = document.createElement("div");
+      row.className = "boss-bar";
+      row.dataset.bossId = boss.id;
+      const fill = document.createElement("div");
+      fill.className = "boss-bar-fill";
+      const name = document.createElement("div");
+      name.className = "boss-bar-name";
+      row.append(fill, name);
+      root.append(row);
+    }
+    const fill = row.querySelector<HTMLElement>(".boss-bar-fill");
+    const name = row.querySelector<HTMLElement>(".boss-bar-name");
+    const maxHp = Math.max(1, zombieStats(boss.type).maxHp);
+    const ratio = Math.min(100, Math.max(0, (boss.hp / maxHp) * 100));
+    if (fill) {
+      fill.style.width = `${ratio}%`;
+    }
+    if (name) {
+      name.textContent = labelZombie(zombieDef(boss.type).id);
+    }
+  }
+  for (const row of [...root.querySelectorAll<HTMLElement>("[data-boss-id]")]) {
+    if (!seen.has(row.dataset.bossId ?? "")) {
+      row.remove();
+    }
+  }
 }
 
 export function setBuildSelection(name: string): void {

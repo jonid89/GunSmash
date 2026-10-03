@@ -49,6 +49,7 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/night") {
+    spawn.bossesForWave = 0;
     beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
   }
@@ -96,6 +97,7 @@ export function applyCheat(
       return undefined;
     }
     state.waveIndex = wave;
+    spawn.bossesForWave = 0;
     beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
   }

@@ -368,7 +368,7 @@ function renderEnemies(content: HTMLElement): void {
   const waveIndex = getWaveIndex();
   let shown = 0;
   for (const entry of listZombieTypes()) {
-    if (waveIndex < entry.minWave) {
+    if (!entry.bossCost && waveIndex < (entry.minWave ?? 0)) {
       continue;
     }
     shown += 1;
@@ -382,7 +382,7 @@ function renderEnemies(content: HTMLElement): void {
         `Attack range ${zombieAttackRange(entry.type)}`,
         `Attack cooldown ${entry.attackCooldownMs ?? GAME_CONFIG.ZOMBIES.ATTACK_COOLDOWN_MS} ms`,
         `Spawn weight ${entry.spawnWeight}`,
-        `Min wave ${entry.minWave}`,
+        ...(entry.bossCost ? [`Boss cost ${entry.bossCost}`] : [`Min wave ${entry.minWave ?? 0}`]),
       ],
       { kind: "zombie", visualId: entry.visualId },
     );
