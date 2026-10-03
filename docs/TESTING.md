@@ -319,3 +319,9 @@
 - [ ] Big Tank prioritizes the Stash and applies knockback on hit.
 - [ ] Big Dog strictly prioritizes chasing players over buildings.
 
+## 49. Gems Economy
+- [ ] Gems display on the HUD alongside other resources.
+- [ ] Weapons are purchased with Gems instead of Gold.
+- [ ] Shop allows exchanging Gems for Wood, Stone, and Gold.
+- [ ] Admin cheat `/gems` grants 10,000 gems.
+

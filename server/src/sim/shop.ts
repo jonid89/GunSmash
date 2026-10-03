@@ -1,5 +1,16 @@
-import { GAME_CONFIG, isShopItemId, type BuyItemPayload } from "@zombs/shared";
+import {
+  GAME_CONFIG,
+  isShopItemId,
+  shopGemsCost,
+  shopGoldCost,
+  shopGrants,
+  type BuyItemPayload,
+  type ShopItemId,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import type { Player } from "../state/Player.js";
+
+const UINT32_MAX = 0xffffffff;
 
 export function applyShopPurchase(state: GameState, sessionId: string, payload: unknown): void {
   const player = state.players.get(sessionId);
@@ -7,91 +18,98 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
     return;
   }
   const item = parseShopItem(payload);
-  if (!item) {
+  if (!item || !canAfford(player, item) || !canReceive(player, item)) {
     return;
   }
-  const listing = GAME_CONFIG.SHOP[item];
-  if (player.gold < listing.gold) {
-    return;
-  }
+  charge(player, item);
+  applyItem(player, item);
+}
 
+function canAfford(player: Player, item: ShopItemId): boolean {
+  return player.gold >= shopGoldCost(item) && player.gems >= shopGemsCost(item);
+}
+
+function canReceive(player: Player, item: ShopItemId): boolean {
   if (item === "bow") {
-    if (player.bowUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
+    return !player.bowUnlocked;
+  }
+  if (item === "sword") {
+    return !player.swordUnlocked;
+  }
+  if (item === "mace") {
+    return !player.maceUnlocked;
+  }
+  if (item === "fireball") {
+    return !player.fireballUnlocked;
+  }
+  if (item === "spear") {
+    return !player.spearUnlocked;
+  }
+  if (item === "staff") {
+    return !player.staffUnlocked;
+  }
+  if (item === "armor") {
+    return !player.armorUnlocked;
+  }
+  if (item === "potion") {
+    return player.potions < GAME_CONFIG.ITEMS.potion.maxStack;
+  }
+  return true;
+}
+
+function charge(player: Player, item: ShopItemId): void {
+  player.gold -= shopGoldCost(item);
+  player.gems -= shopGemsCost(item);
+}
+
+function applyItem(player: Player, item: ShopItemId): void {
+  if (item === "bow") {
     player.bowUnlocked = true;
     return;
   }
-
   if (item === "sword") {
-    if (player.swordUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.swordUnlocked = true;
     return;
   }
-
   if (item === "mace") {
-    if (player.maceUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.maceUnlocked = true;
     return;
   }
-
   if (item === "fireball") {
-    if (player.fireballUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.fireballUnlocked = true;
     return;
   }
-
   if (item === "spear") {
-    if (player.spearUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.spearUnlocked = true;
     return;
   }
-
   if (item === "staff") {
-    if (player.staffUnlocked) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.staffUnlocked = true;
     return;
   }
-
   if (item === "armor") {
-    if (player.armorUnlocked) {
-      return;
-    }
     const boost = GAME_CONFIG.SHOP.armor.maxHp;
-    player.gold -= listing.gold;
     player.armorUnlocked = true;
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
     return;
   }
-
   if (item === "potion") {
     const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
-    if (player.potions >= maxStack) {
-      return;
-    }
-    player.gold -= listing.gold;
     player.potions = Math.min(maxStack, player.potions + 1);
+    return;
   }
+  const grants = shopGrants(item);
+  player.wood = addUint32(player.wood, grants.wood);
+  player.stone = addUint32(player.stone, grants.stone);
+  player.gold = addUint32(player.gold, grants.gold);
 }
 
-function parseShopItem(payload: unknown): ReturnType<typeof namedItem> {
+function addUint32(current: number, amount: number): number {
+  return Math.min(UINT32_MAX, current + amount);
+}
+
+function parseShopItem(payload: unknown): ShopItemId | undefined {
   if (typeof payload === "string") {
     return namedItem(payload);
   }
@@ -105,7 +123,7 @@ function parseShopItem(payload: unknown): ReturnType<typeof namedItem> {
   return namedItem(raw.item);
 }
 
-function namedItem(value: string) {
+function namedItem(value: string): ShopItemId | undefined {
   const id = value.trim().toLowerCase();
   return isShopItemId(id) ? id : undefined;
 }

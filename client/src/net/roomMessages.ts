@@ -43,6 +43,7 @@ function formatDeathStats(player: PlayerLike | undefined): string {
   const wood = player?.wood ?? 0;
   const stone = player?.stone ?? 0;
   const gold = player?.gold ?? 0;
+  const gems = player?.gems ?? 0;
   const kills = player?.zombiesKilled ?? 0;
   const maxHp = player?.maxHp ?? 0;
   const sword = Boolean(player?.swordUnlocked);
@@ -52,5 +53,5 @@ function formatDeathStats(player: PlayerLike | undefined): string {
   const spear = Boolean(player?.spearUnlocked);
   const staff = Boolean(player?.staffUnlocked);
   const armor = Boolean(player?.armorUnlocked);
-  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Kills: ${kills}, MaxHp: ${maxHp}, Bow: ${bow}, Sword: ${sword}, Mace: ${mace}, Fireball: ${fireball}, Spear: ${spear}, Staff: ${staff}, Armor: ${armor}`;
+  return `Wood: ${wood}, Stone: ${stone}, Gold: ${gold}, Gems: ${gems}, Kills: ${kills}, MaxHp: ${maxHp}, Bow: ${bow}, Sword: ${sword}, Mace: ${mace}, Fireball: ${fireball}, Spear: ${spear}, Staff: ${staff}, Armor: ${armor}`;
 }

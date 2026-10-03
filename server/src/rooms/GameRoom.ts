@@ -173,6 +173,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.wood = 0;
     player.stone = 0;
     player.gold = 0;
+    player.gems = 0;
     player.zombiesKilled = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;

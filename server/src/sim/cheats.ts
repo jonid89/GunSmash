@@ -83,6 +83,10 @@ export function applyCheat(
     player.gold = CHEAT_RESOURCES;
     return undefined;
   }
+  if (command === "/gems") {
+    player.gems = CHEAT_RESOURCES;
+    return undefined;
+  }
   if (command === "/addkills") {
     const amount = parseCheatInt(payload);
     if (amount === undefined) {

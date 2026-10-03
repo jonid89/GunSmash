@@ -1,5 +1,12 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, MESSAGE } from "@zombs/shared";
+import {
+  GAME_CONFIG,
+  MESSAGE,
+  shopGemsCost,
+  shopGoldCost,
+  shopGrants,
+  type ShopItemId,
+} from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { syncDockButtons } from "./dock";
 
@@ -25,6 +32,9 @@ export function startShop(room: Room): () => void {
     const player = room.state.players?.get(room.sessionId) as
       | {
           gold?: number;
+          gems?: number;
+          wood?: number;
+          stone?: number;
           swordUnlocked?: boolean;
           bowUnlocked?: boolean;
           maceUnlocked?: boolean;
@@ -36,6 +46,9 @@ export function startShop(room: Room): () => void {
         }
       | undefined;
     const gold = player?.gold ?? 0;
+    const gems = player?.gems ?? 0;
+    const wood = player?.wood ?? 0;
+    const stone = player?.stone ?? 0;
     const swordUnlocked = Boolean(player?.swordUnlocked);
     const bowUnlocked = Boolean(player?.bowUnlocked);
     const maceUnlocked = Boolean(player?.maceUnlocked);
@@ -44,7 +57,7 @@ export function startShop(room: Room): () => void {
     const staffUnlocked = Boolean(player?.staffUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
     const potions = player?.potions ?? 0;
-    const key = `${gold}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}`;
+    const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}`;
     if (key === lastShopKey) {
       return;
     }
@@ -54,117 +67,97 @@ export function startShop(room: Room): () => void {
     addItem(content, {
       id: "bow",
       name: "Bow",
-      lines: [
-        `Damage ${bow.damage}`,
-        `Range ${bow.range}`,
-        `Cooldown ${bow.cooldown} ms`,
-        `Cost ${GAME_CONFIG.SHOP.bow.gold} gold`,
-      ],
+      lines: weaponLines(bow, "bow"),
       owned: bowUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.bow.gold,
+      gems,
     });
     const sword = GAME_CONFIG.WEAPONS.sword;
     addItem(content, {
       id: "sword",
       name: "Sword",
-      lines: [
-        `Damage ${sword.damage}`,
-        `Range ${sword.range}`,
-        `Cooldown ${sword.cooldown} ms`,
-        `Cone ${sword.cone}°`,
-        `Cost ${GAME_CONFIG.SHOP.sword.gold} gold`,
-      ],
+      lines: weaponLines(sword, "sword", [`Cone ${sword.cone}°`]),
       owned: swordUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.sword.gold,
+      gems,
     });
     const mace = GAME_CONFIG.WEAPONS.mace;
     addItem(content, {
       id: "mace",
       name: "Mace",
-      lines: [
-        `Damage ${mace.damage}`,
-        `Range ${mace.range}`,
-        `Cooldown ${mace.cooldown} ms`,
-        `Knockback ${mace.knockback}`,
-        `Cost ${GAME_CONFIG.SHOP.mace.gold} gold`,
-      ],
+      lines: weaponLines(mace, "mace", [`Knockback ${mace.knockback}`]),
       owned: maceUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.mace.gold,
+      gems,
     });
     const fireball = GAME_CONFIG.WEAPONS.fireball;
     addItem(content, {
       id: "fireball",
       name: "Fireball",
-      lines: [
-        `Damage ${fireball.damage}`,
-        `Range ${fireball.range}`,
-        `Cooldown ${fireball.cooldown} ms`,
-        `AoE ${fireball.aoeRadius}`,
-        `Cost ${GAME_CONFIG.SHOP.fireball.gold} gold`,
-      ],
+      lines: weaponLines(fireball, "fireball", [`AoE ${fireball.aoeRadius}`]),
       owned: fireballUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.fireball.gold,
+      gems,
     });
     const spear = GAME_CONFIG.WEAPONS.spear;
     addItem(content, {
       id: "spear",
       name: "Spear",
-      lines: [
-        `Damage ${spear.damage}`,
-        `Range ${spear.range}`,
-        `Cooldown ${spear.cooldown} ms`,
-        `Cone ${spear.cone}°`,
-        `Cost ${GAME_CONFIG.SHOP.spear.gold} gold`,
-      ],
+      lines: weaponLines(spear, "spear", [`Cone ${spear.cone}°`]),
       owned: spearUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.spear.gold,
+      gems,
     });
     const staff = GAME_CONFIG.WEAPONS.staff;
     addItem(content, {
       id: "staff",
       name: "Staff",
-      lines: [
-        `Damage ${staff.damage}`,
-        `Range ${staff.range}`,
-        `Cooldown ${staff.cooldown} ms`,
-        `Chain ${staff.chainCount}`,
-        `Chain range ${staff.chainRange}`,
-        `Cost ${GAME_CONFIG.SHOP.staff.gold} gold`,
-      ],
+      lines: weaponLines(staff, "staff", [`Chain ${staff.chainCount}`, `Chain range ${staff.chainRange}`]),
       owned: staffUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.staff.gold,
+      gems,
     });
     addItem(content, {
       id: "armor",
       name: "Armor",
-      lines: [
-        `+${GAME_CONFIG.SHOP.armor.maxHp} max HP`,
-        "Heals you by the same amount.",
-        `Cost ${GAME_CONFIG.SHOP.armor.gold} gold`,
-      ],
+      lines: [`+${GAME_CONFIG.SHOP.armor.maxHp} max HP`, "Heals you by the same amount.", costLine("armor")],
       owned: armorUnlocked,
       gold,
-      cost: GAME_CONFIG.SHOP.armor.gold,
+      gems,
     });
     const potion = GAME_CONFIG.ITEMS.potion;
     addItem(content, {
       id: "potion",
       name: "Healing Potion",
-      lines: [
-        `Restores ${potion.heal} HP`,
-        `Stack ${potions}/${potion.maxStack}`,
-        `Cost ${GAME_CONFIG.SHOP.potion.gold} gold`,
-      ],
+      lines: [`Restores ${potion.heal} HP`, `Stack ${potions}/${potion.maxStack}`, costLine("potion")],
       owned: potions >= potion.maxStack,
       ownedLabel: "Full",
       gold,
-      cost: GAME_CONFIG.SHOP.potion.gold,
+      gems,
+    });
+    addItem(content, {
+      id: "woodbundle",
+      name: "Wood Bundle",
+      lines: [`+${shopGrants("woodbundle").wood} wood`, costLine("woodbundle")],
+      owned: false,
+      gold,
+      gems,
+    });
+    addItem(content, {
+      id: "stonebundle",
+      name: "Stone Bundle",
+      lines: [`+${shopGrants("stonebundle").stone} stone`, costLine("stonebundle")],
+      owned: false,
+      gold,
+      gems,
+    });
+    addItem(content, {
+      id: "goldbundle",
+      name: "Gold Bundle",
+      lines: [`+${shopGrants("goldbundle").gold} gold`, costLine("goldbundle")],
+      owned: false,
+      gold,
+      gems,
     });
   };
 
@@ -228,18 +221,42 @@ export function startShop(room: Room): () => void {
   };
 }
 
+function weaponLines(
+  weapon: { damage: number; range: number; cooldown: number },
+  item: ShopItemId,
+  extra: string[] = [],
+): string[] {
+  return [
+    `Damage ${weapon.damage}`,
+    `Range ${weapon.range}`,
+    `Cooldown ${weapon.cooldown} ms`,
+    ...extra,
+    costLine(item),
+  ];
+}
+
+function costLine(item: ShopItemId): string {
+  const gems = shopGemsCost(item);
+  if (gems > 0) {
+    return `Cost ${gems} gems`;
+  }
+  return `Cost ${shopGoldCost(item)} gold`;
+}
+
 function addItem(
   content: HTMLElement,
   item: {
-    id: "bow" | "sword" | "mace" | "fireball" | "spear" | "staff" | "armor" | "potion";
+    id: ShopItemId;
     name: string;
     lines: string[];
     owned: boolean;
     ownedLabel?: string;
     gold: number;
-    cost: number;
+    gems: number;
   },
 ): void {
+  const goldCost = shopGoldCost(item.id);
+  const gemsCost = shopGemsCost(item.id);
   const card = document.createElement("div");
   card.className = "shop-card";
   const title = document.createElement("div");
@@ -260,8 +277,10 @@ function addItem(
     buy.textContent = item.ownedLabel ?? "Owned";
     buy.disabled = true;
   } else {
-    buy.textContent = `Buy (${item.cost} gold)`;
-    buy.disabled = item.gold < item.cost;
+    const currency = gemsCost > 0 ? "gems" : "gold";
+    const cost = gemsCost > 0 ? gemsCost : goldCost;
+    buy.textContent = `Buy (${cost} ${currency})`;
+    buy.disabled = item.gold < goldCost || item.gems < gemsCost;
   }
   card.append(title, stats, buy);
   content.appendChild(card);

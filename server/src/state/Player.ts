@@ -10,6 +10,7 @@ export const Player = schema(
     wood: t.uint32(),
     stone: t.uint32(),
     gold: t.uint32(),
+    gems: t.uint32(),
     zombiesKilled: t.uint32(),
     maxHp: t.uint16(),
     swordUnlocked: t.boolean(),

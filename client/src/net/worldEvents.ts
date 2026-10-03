@@ -32,7 +32,7 @@ export function createWorldEvents(room: Room) {
     refreshZombieCounts,
     onPlayerJoin(player: PlayerLike, sessionId: string): void {
       if (sessionId === room.sessionId) {
-        setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+        setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0, player.gems ?? 0);
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setBowUnlocked(Boolean(player.bowUnlocked));
@@ -51,7 +51,7 @@ export function createWorldEvents(room: Room) {
       playDamage();
     },
     onLocalPlayerHud(player: PlayerLike, hp: number): void {
-      setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0);
+      setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0, player.gems ?? 0);
       setKills(player.zombiesKilled ?? 0);
       setSwordUnlocked(Boolean(player.swordUnlocked));
       setBowUnlocked(Boolean(player.bowUnlocked));

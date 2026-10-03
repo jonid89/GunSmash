@@ -8,10 +8,11 @@ export function setStatus(text: string): void {
   }
 }
 
-export function setInventory(wood: number, stone: number, gold = 0): void {
+export function setInventory(wood: number, stone: number, gold = 0, gems = 0): void {
   const woodEl = document.getElementById("wood");
   const stoneEl = document.getElementById("stone");
   const goldEl = document.getElementById("gold");
+  const gemsEl = document.getElementById("gems");
   if (woodEl) {
     woodEl.textContent = String(wood);
   }
@@ -20,6 +21,9 @@ export function setInventory(wood: number, stone: number, gold = 0): void {
   }
   if (goldEl) {
     goldEl.textContent = String(gold);
+  }
+  if (gemsEl) {
+    gemsEl.textContent = String(gems);
   }
 }
 

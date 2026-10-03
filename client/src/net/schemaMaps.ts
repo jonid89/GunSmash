@@ -7,6 +7,7 @@ export type PlayerLike = PosLike & {
   wood?: number;
   stone?: number;
   gold?: number;
+  gems?: number;
   zombiesKilled?: number;
   potions?: number;
   swordUnlocked?: boolean;

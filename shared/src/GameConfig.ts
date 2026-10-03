@@ -35,10 +35,10 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
   const cannon = kind === "cannon";
   return buildingLevels((level) => {
     const row: BuildingLevelRow = {
-      wood: level === 1 ? 300 : 30 + 10 * level,
+      wood: level === 1 ? 20 : 30 + 10 * level,
       stone: cannon
         ? level === 1
-          ? 20
+          ? 10
           : 12 * level
         : level === 1
           ? 10
@@ -106,7 +106,7 @@ export const GAME_CONFIG = {
     stash: {
       displayName: "Castle",
       limit: 1,
-      goldPerSecond: 5,
+      goldPerSecond: 4,
       levels: buildingLevels((level) => ({
         wood: level === 1 ? 0 : 24 * level,
         stone: level === 1 ? 0 : 24 * level,
@@ -224,14 +224,17 @@ export const GAME_CONFIG = {
   },
 
   SHOP: {
-    bow: { gold: 50 },
-    sword: { gold: 100 },
-    mace: { gold: 125 },
-    fireball: { gold: 90 },
-    spear: { gold: 80 },
-    staff: { gold: 150 },
-    armor: { gold: 150, maxHp: 50 },
-    potion: { gold: 25 },
+    bow: { gems: 50 },
+    sword: { gems: 100 },
+    mace: { gems: 125 },
+    fireball: { gems: 90 },
+    spear: { gems: 80 },
+    staff: { gems: 150 },
+    armor: { gems: 50, maxHp: 50 },
+    potion: { gold: 100 },
+    woodbundle: { gems: 5, grants: { wood: 250 } },
+    stonebundle: { gems: 5, grants: { stone: 250 } },
+    goldbundle: { gems: 10, grants: { gold: 200 } },
   },
 } as const;
 
