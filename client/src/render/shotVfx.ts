@@ -21,7 +21,7 @@ import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
-import { playPlayerSwingAt } from "./views/PlayerView";
+import { playPlayerSwingAt, closestPlayerView, heldSpriteRightWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 import { beginBoomerFuse, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
 
 const FLASH_MS = 80;
@@ -81,13 +81,15 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnMeleeSwing(fx, payload);
-      playPlayerSwingAt(
-        payload.x,
-        payload.y,
-        payload.aim,
-        coneFromWeapon(payload.weapon),
-        slashRadiusFor(payload.weapon),
-      );
+      if (payload.weapon !== "spear") {
+        playPlayerSwingAt(
+          payload.x,
+          payload.y,
+          payload.aim,
+          coneFromWeapon(payload.weapon),
+          slashRadiusFor(payload.weapon),
+        );
+      }
       playSwing();
     },
   );
@@ -241,10 +243,15 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
     return;
   }
   if (shot.weapon === "fireball") {
+    const view = closestPlayerView(shot.x, shot.y);
+    if (view) {
+      aimHeldWeaponAt(view, shot.aim);
+    }
+    const origin = view ? heldSpriteRightWorld(view) : { x: shot.x, y: shot.y };
     spawnFirebolt(
       fx,
-      shot.x,
-      shot.y,
+      origin.x,
+      origin.y,
       shot.endX,
       shot.endY,
       PALETTE.fx.fireballBall,
@@ -260,12 +267,14 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
 }
 
 function spawnArrow(fx: Container, shot: ShotEvent): void {
-  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
+  const visual = lookupWeaponVisual("arrow00");
   const sprite = new Sprite(atlasTexture(visual.frame));
+  const texW = Math.max(1, sprite.texture.width);
+  const texH = Math.max(1, sprite.texture.height);
   sprite.anchor.set(0.5);
-  sprite.width = 18;
-  sprite.height = 18;
-  sprite.rotation = shot.aim;
+  sprite.height = visual.size;
+  sprite.width = visual.size * (texW / texH);
+  sprite.rotation = shot.aim + Math.PI / 2;
   sprite.position.set(shot.x, shot.y);
   fx.addChild(sprite);
   const started = performance.now();
@@ -321,13 +330,15 @@ function spawnTowerProjectile(
   fx: Container,
   shot: TowerShotEvent,
 ): void {
-  const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS.bow.visualId);
+  const visual = lookupWeaponVisual("arrow00");
   const sprite = new Sprite(atlasTexture(visual.frame));
   const aim = Math.atan2(shot.endY - shot.startY, shot.endX - shot.startX);
+  const texW = Math.max(1, sprite.texture.width);
+  const texH = Math.max(1, sprite.texture.height);
   sprite.anchor.set(0.5);
-  sprite.width = 16;
-  sprite.height = 16;
-  sprite.rotation = aim;
+  sprite.height = visual.size;
+  sprite.width = visual.size * (texW / texH);
+  sprite.rotation = aim + Math.PI / 2;
   sprite.position.set(shot.startX, shot.startY);
   fx.addChild(sprite);
   const started = performance.now();
@@ -444,41 +455,36 @@ function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
   const weapon = GAME_CONFIG.WEAPONS.spear;
   const visual = lookupWeaponVisual(weapon.visualId);
   const sprite = new Sprite(atlasTexture(visual.frame));
-  sprite.anchor.set(0.15, 0.5);
-  sprite.width = visual.size;
-  sprite.height = visual.size * 0.45;
-  sprite.position.set(swing.x, swing.y);
-  sprite.rotation = swing.aim;
-  fx.addChild(sprite);
-
-  const bolt = new Graphics();
-  fx.addChild(bolt);
+  const texW = Math.max(1, sprite.texture.width);
+  const texH = Math.max(1, sprite.texture.height);
+  const width = 22 * weapon.heldScale;
+  sprite.anchor.set(0.5, 1);
+  sprite.width = width;
+  sprite.height = width * (texH / texW);
+  sprite.rotation = swing.aim + Math.PI / 2;
   const nx = Math.cos(swing.aim);
   const ny = Math.sin(swing.aim);
-  const px = -ny;
-  const py = nx;
-  const half = Math.tan(weaponConeRad(weapon.cone)) * weapon.range;
+  sprite.position.set(swing.x, swing.y);
+  fx.addChild(sprite);
+  const holder = closestPlayerView(swing.x, swing.y);
+  if (holder) {
+    hideHeldWeaponFor(holder, SWING_MS);
+  }
+  const reach = sprite.height;
   const started = performance.now();
   const tick = (): void => {
     if (sprite.destroyed) {
       return;
     }
     const t = Math.min(1, (performance.now() - started) / SWING_MS);
-    const reach = weapon.range * (0.35 + 0.65 * t);
-    sprite.position.set(swing.x + nx * reach * 0.25, swing.y + ny * reach * 0.25);
-    sprite.alpha = 1 - t;
-    bolt.clear();
-    bolt
-      .moveTo(swing.x + px * half * 0.15, swing.y + py * half * 0.15)
-      .lineTo(swing.x + nx * reach, swing.y + ny * reach)
-      .lineTo(swing.x - px * half * 0.15, swing.y - py * half * 0.15)
-      .stroke({ width: 2, color: PALETTE.fx.spear, alpha: 0.85 * (1 - t) });
+    const dist = reach * 0.35 * t;
+    sprite.position.set(swing.x + nx * dist, swing.y + ny * dist);
+    sprite.alpha = 1 - t * 0.2;
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
     }
     sprite.destroy();
-    bolt.destroy();
   };
   tick();
 }

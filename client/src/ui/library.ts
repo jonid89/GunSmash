@@ -468,10 +468,14 @@ async function paintLook(
   } else {
     const visual = lookupWeaponVisual(look.visualId);
     sprite.texture = atlasTexture(visual.frame);
-    sprite.width = visual.size;
-    sprite.height = visual.size;
-    if (look.visualId === "fireball00") {
-      sprite.tint = PALETTE.fx.fireballBall;
+    const texW = Math.max(1, sprite.texture.width);
+    const texH = Math.max(1, sprite.texture.height);
+    if (texH >= texW) {
+      sprite.height = visual.size;
+      sprite.width = visual.size * (texW / texH);
+    } else {
+      sprite.width = visual.size;
+      sprite.height = visual.size * (texH / texW);
     }
   }
   sprite.position.set(PREVIEW / 2, PREVIEW / 2);

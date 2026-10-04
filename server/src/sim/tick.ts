@@ -49,7 +49,7 @@ export function stepSimulation(
   const special = emptySpecialZombieEvents();
   const killCtx = { special, buildings, godMode, regen };
   applyMovement(state, inputs, fastMove, hash);
-  applyPotions(state, inputs, potionCooldowns);
+  const potionSwings = applyPotions(state, inputs, potionCooldowns);
   const harvest = applyHarvest(state, inputs, harvestCooldowns, hash, killCtx);
   applyBuildingPlacement(state, inputs, buildings);
   applyBuildingSell(state, inputs, buildings);
@@ -79,6 +79,7 @@ export function stepSimulation(
   );
   const swordSwings = [
     ...harvest.swings,
+    ...potionSwings,
     ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx),
   ];
   const towerShots = resolveTowers(state, towerCooldowns, hash, killCtx);

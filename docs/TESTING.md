@@ -331,3 +331,9 @@
 - [ ] Claiming a completed quest grants Gems and reveals the next tier.
 - [ ] Server successfully validates claims against lifetime stats.
 
+## 51. Weapon Art and Mechanics
+- [ ] Held weapon sprites swap correctly when changing hotbar slots.
+- [ ] Weapon scaling and rotation apply properly on the 3/4 rig.
+- [ ] Bows and arrow towers render using the new arrow sprite.
+- [ ] Library previews accurately reflect the new item sprites.
+

@@ -9,6 +9,7 @@ import {
   zombieExtentMax,
   zombieHalfLen,
   zombieRadius,
+  verticalCapsuleGap,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -197,7 +198,7 @@ export function resolveMelee(
       if (!player.spearUnlocked) {
         continue;
       }
-      hitZombiesInCone(state, player, spear.range, weaponConeRad(spear.cone), spear.damage, hash, killCtx);
+      hitZombiesAlongThrust(state, player, spear.range, spear.damage, hash, killCtx);
       cooldowns.set(sessionId, SPEAR_COOLDOWN_SEC);
       swings.push({
         x: player.x,
@@ -260,6 +261,42 @@ export function hitZombiesInCone(
     }
   }
   return living;
+}
+
+function hitZombiesAlongThrust(
+  state: GameState,
+  player: Player,
+  range: number,
+  damage: number,
+  hash: SpatialHash,
+  killCtx: ZombieKillCtx,
+): void {
+  const dirX = Math.cos(player.aim);
+  const dirY = Math.sin(player.aim);
+  const playerCap = {
+    x: player.x,
+    y: player.y,
+    radius: GAME_CONFIG.PLAYER.RADIUS,
+    halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+  };
+  const hits: string[] = [];
+  for (const [id, zombie] of state.zombies) {
+    const cap = {
+      x: zombie.x,
+      y: zombie.y,
+      radius: zombieRadius(zombie.type),
+      halfLen: zombieHalfLen(zombie.type),
+    };
+    const alongRay = rayHitsVerticalCapsule(player.x, player.y, dirX, dirY, range, cap);
+    const touching = verticalCapsuleGap(playerCap, cap) <= 2;
+    if (alongRay === undefined && !touching) {
+      continue;
+    }
+    hits.push(id);
+  }
+  for (const id of hits) {
+    damageZombie(state, player, id, damage, hash, killCtx);
+  }
 }
 
 function chainLightning(

@@ -1,7 +1,7 @@
 import { GAME_CONFIG, playerExtent } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
-import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 
 export const PLAYER_RADIUS = playerExtent();
 
@@ -20,6 +20,7 @@ const WEAPON_REACH = 1;
 const WEAPON_NUDGE_X = 0;
 const WEAPON_NUDGE_Y = 0;
 const REST_WEAPON = -(IDLE_WEAPON_ANGLE_DEG * Math.PI) / 180;
+const HELD_BASE_WIDTH = 22;
 const SWING_MS = 180;
 const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
@@ -33,6 +34,7 @@ export type PlayerView = {
   leftLeg: Sprite;
   rightLeg: Sprite;
   weaponMount: Container;
+  weaponSprite: Sprite;
   slash: Graphics;
   hpFill: Graphics;
   x: number;
@@ -45,9 +47,12 @@ export type PlayerView = {
   slashFrom: number;
   slashTo: number;
   slashRadius: number;
+  restWeapon: number;
+  heldHiddenUntil: number;
   charging: boolean;
   chargeAim: number;
   local: boolean;
+  heldVisualId: string;
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
 };
@@ -116,6 +121,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     leftLeg,
     rightLeg,
     weaponMount,
+    weaponSprite: weapon,
     slash,
     hpFill,
     x: 0,
@@ -128,15 +134,60 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     slashFrom: REST_WEAPON,
     slashTo: REST_WEAPON,
     slashRadius: 0,
+    restWeapon: REST_WEAPON,
+    heldHiddenUntil: 0,
     charging: false,
     chargeAim: 0,
     local: isLocal,
+    heldVisualId: "sword00",
     leftLegRest,
     rightLegRest,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
   rigs.add(view);
   return view;
+}
+
+export function setLocalHeldVisual(visualId: string): void {
+  for (const view of rigs) {
+    if (!view.local) {
+      continue;
+    }
+    applyHeldVisual(view, visualId);
+  }
+}
+
+function applyHeldVisual(view: PlayerView, visualId: string): void {
+  if (view.heldVisualId === visualId) {
+    return;
+  }
+  view.heldVisualId = visualId;
+  const visual = lookupWeaponVisual(visualId);
+  const pose = heldPose(visualId);
+  const sprite = view.weaponSprite;
+  sprite.texture = atlasTexture(visual.frame);
+  const texW = Math.max(1, sprite.texture.width);
+  const texH = Math.max(1, sprite.texture.height);
+  sprite.width = HELD_BASE_WIDTH * pose.heldScale;
+  sprite.height = HELD_BASE_WIDTH * pose.heldScale * (texH / texW);
+  sprite.rotation = 0;
+  view.restWeapon = REST_WEAPON - (pose.idleAngleOffsetDeg * Math.PI) / 180;
+  if (view.swingUntil <= 0) {
+    view.weaponMount.rotation = view.restWeapon;
+  }
+}
+
+function heldPose(visualId: string): { heldScale: number; idleAngleOffsetDeg: number } {
+  for (const def of Object.values(GAME_CONFIG.WEAPONS)) {
+    if (def.visualId === visualId) {
+      return { heldScale: def.heldScale, idleAngleOffsetDeg: def.idleAngleOffsetDeg };
+    }
+  }
+  const potion = GAME_CONFIG.ITEMS.potion;
+  if (potion.visualId === visualId) {
+    return { heldScale: potion.heldScale, idleAngleOffsetDeg: potion.idleAngleOffsetDeg };
+  }
+  return { heldScale: 1, idleAngleOffsetDeg: 0 };
 }
 
 export function destroyPlayerView(view: PlayerView): void {
@@ -160,15 +211,9 @@ export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: numbe
   }
 }
 
-export function playPlayerSwingAt(
-  x: number,
-  y: number,
-  aim: number,
-  coneRad: number,
-  slashRadius = 0,
-): void {
+export function closestPlayerView(x: number, y: number, maxDist = 24): PlayerView | undefined {
   let closest: PlayerView | undefined;
-  let closestDist = 24;
+  let closestDist = maxDist;
   for (const view of rigs) {
     const dist = Math.hypot(view.x - x, view.y - y);
     if (dist < closestDist) {
@@ -176,6 +221,53 @@ export function playPlayerSwingAt(
       closest = view;
     }
   }
+  return closest;
+}
+
+/** World position of the held sprite's local right edge (art-space +x). */
+export function heldSpriteRightWorld(view: PlayerView): { x: number; y: number } {
+  const sprite = view.weaponSprite;
+  const localX = Math.max(1, sprite.texture.width) * (1 - sprite.anchor.x);
+  const scaledX = localX * sprite.scale.x;
+  const scaledY = 0;
+  const cos = Math.cos(sprite.rotation);
+  const sin = Math.sin(sprite.rotation);
+  const sx = scaledX * cos - scaledY * sin + sprite.x;
+  const sy = scaledX * sin + scaledY * cos + sprite.y;
+  const mount = view.weaponMount;
+  const mc = Math.cos(mount.rotation);
+  const ms = Math.sin(mount.rotation);
+  const mx = sx * mc - sy * ms + mount.x;
+  const my = sx * ms + sy * mc + mount.y;
+  return {
+    x: view.root.x + view.figure.x + mx * view.figure.scale.x,
+    y: view.root.y + view.figure.y + my * view.figure.scale.y,
+  };
+}
+
+export function hideHeldWeaponFor(view: PlayerView, durationMs: number): void {
+  view.heldHiddenUntil = performance.now() + durationMs;
+  view.weaponSprite.visible = false;
+}
+
+export function aimHeldWeaponAt(view: PlayerView, aim: number): void {
+  const side = Math.cos(aim);
+  if (Math.abs(side) > 0.08) {
+    const facing = side < 0 ? -1 : 1;
+    view.figure.scale.set(facing * HERO_SCALE, HERO_SCALE);
+  }
+  const facing = view.figure.scale.x < 0 ? -1 : 1;
+  view.weaponMount.rotation = mountRotationFromAim(aim, facing);
+}
+
+export function playPlayerSwingAt(
+  x: number,
+  y: number,
+  aim: number,
+  coneRad: number,
+  slashRadius = 0,
+): void {
+  const closest = closestPlayerView(x, y);
   if (!closest) {
     return;
   }
@@ -197,19 +289,20 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
     }
 
     if (view.swingUntil <= 0) {
-      view.weaponMount.rotation = REST_WEAPON;
+      view.weaponMount.rotation = view.restWeapon;
       view.slash.clear();
-      continue;
+    } else {
+      const t = Math.min(1, 1 - (view.swingUntil - now) / SWING_MS);
+      const u = Math.max(0, t);
+      view.weaponMount.rotation = view.swingFrom + (view.swingTo - view.swingFrom) * u;
+      drawSwingSlash(view, u);
+      if (t >= 1) {
+        view.weaponMount.rotation = view.swingTo;
+        view.swingUntil = 0;
+        view.slash.clear();
+      }
     }
-    const t = Math.min(1, 1 - (view.swingUntil - now) / SWING_MS);
-    const u = Math.max(0, t);
-    view.weaponMount.rotation = view.swingFrom + (view.swingTo - view.swingFrom) * u;
-    drawSwingSlash(view, u);
-    if (t >= 1) {
-      view.weaponMount.rotation = view.swingTo;
-      view.swingUntil = 0;
-      view.slash.clear();
-    }
+    view.weaponSprite.visible = now >= view.heldHiddenUntil;
   }
 }
 

@@ -70,14 +70,15 @@ const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombieNormal_body.png"
 const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword00.png" };
 
 const WEAPON_VISUALS: Record<string, WeaponVisual> = {
-  pickaxe00: { size: 32, frame: "sword00.png" },
-  bow00: { size: 32, frame: "tower00.png" },
+  pickaxe00: { size: 24, frame: "pickaxe.png" },
+  bow00: { size: 24, frame: "bow.png" },
   sword00: { size: 36, frame: "sword00.png" },
-  hammer00: { size: 32, frame: "stash.png" },
-  fireball00: { size: 32, frame: "fireball_ball.png" },
-  spear00: { size: 40, frame: "wall01.png" },
-  staff00: { size: 32, frame: "tower00.png" },
-  potion00: { size: 28, frame: "stash.png" },
+  hammer00: { size: 26, frame: "hammer.png" },
+  fireball00: { size: 32, frame: "fireball_weapon.png" },
+  spear00: { size: 32, frame: "spear.png" },
+  staff00: { size: 26, frame: "staff.png" },
+  potion00: { size: 22, frame: "health_potion.png" },
+  arrow00: { size: 22, frame: "arrow.png" },
 };
 
 export async function loadAtlas(): Promise<void> {
