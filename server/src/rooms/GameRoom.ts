@@ -8,6 +8,7 @@ import {
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
+import { addPlayTimeSecond, applyQuestClaim } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { SpatialHash } from "../sim/spatialHash.js";
@@ -67,6 +68,9 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.boomerFuses,
       );
       this.simTick += 1;
+      if (this.simTick % GAME_CONFIG.WORLD.TICK_RATE === 0) {
+        addPlayTimeSecond(this.state);
+      }
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
       }
@@ -117,6 +121,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     this.onMessage(MESSAGE.BUY_ITEM, (client, message: unknown) => {
       applyShopPurchase(this.state, client.sessionId, message);
+    });
+
+    this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
+      applyQuestClaim(this.state, client.sessionId, message);
     });
 
     this.onMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
@@ -175,6 +183,22 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.gold = 0;
     player.gems = 0;
     player.zombiesKilled = 0;
+    player.lifetimeZombiesKilled = 0;
+    player.lifetimeWoodGathered = 0;
+    player.lifetimeStoneGathered = 0;
+    player.lifetimeTowersBuilt = 0;
+    player.lifetimeTowersUpgraded = 0;
+    player.lifetimeBossesKilled = 0;
+    player.maxWaveReached = this.state.waveIndex || 1;
+    player.playTimeSeconds = 0;
+    player.questKillZombies = 0;
+    player.questReachWave = 0;
+    player.questBuildStructures = 0;
+    player.questGatherWood = 0;
+    player.questGatherStone = 0;
+    player.questUpgradeBuildings = 0;
+    player.questPlayTime = 0;
+    player.questKillBosses = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;
     player.maceUnlocked = false;

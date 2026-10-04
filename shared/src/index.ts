@@ -18,6 +18,16 @@ export {
 export { WeaponType, isWeaponType, weaponConeRad, weaponDef, weaponVisualId } from "./catalogs/weapons.js";
 export { isShopItemId, shopGemsCost, shopGoldCost, shopGrants, shopListing, type ShopItemId } from "./catalogs/shop.js";
 export {
+  QUEST_CLAIMED_FIELD,
+  isQuestId,
+  listQuestIds,
+  questDef,
+  questTierAt,
+  type QuestId,
+  type QuestStat,
+  type QuestTier,
+} from "./catalogs/quests.js";
+export {
   ZombieType,
   defaultZombieType,
   isZombieType,
@@ -75,6 +85,7 @@ export {
   type AuthAdminPayload,
   type BuyItemPayload,
   type CheatPayload,
+  type ClaimQuestPayload,
   type CollectVfxEvent,
   type PukeShotEvent,
   type BoomerFuseEvent,

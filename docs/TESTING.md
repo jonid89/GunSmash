@@ -325,3 +325,9 @@
 - [ ] Shop allows exchanging Gems for Wood, Stone, and Gold.
 - [ ] Admin cheat `/gems` grants 10,000 gems.
 
+## 50. Quests System
+- [ ] Lifetime player stats track correctly in the background.
+- [ ] Quests panel displays only the currently active tier for each chain.
+- [ ] Claiming a completed quest grants Gems and reveals the next tier.
+- [ ] Server successfully validates claims against lifetime stats.
+

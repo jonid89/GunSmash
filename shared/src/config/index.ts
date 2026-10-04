@@ -10,6 +10,7 @@
 import { BUILDINGS } from "./buildings.js";
 import { SHOP } from "./economy.js";
 import { PLAYER } from "./player.js";
+import { QUESTS } from "./quests.js";
 import { ITEMS, WEAPONS } from "./weapons.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
 import { WAVES, ZOMBIES } from "./zombies.js";
@@ -26,6 +27,7 @@ export const GAME_CONFIG = {
   DECORATIONS,
   ITEMS,
   SHOP,
+  QUESTS,
 } as const;
 
 export type GameConfig = typeof GAME_CONFIG;

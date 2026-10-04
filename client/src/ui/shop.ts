@@ -8,7 +8,7 @@ import {
   type ShopItemId,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
-import { syncDockButtons } from "./dock";
+import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 export function startShop(room: Room): () => void {
   const toggle = document.getElementById("shop-toggle");
@@ -163,7 +163,7 @@ export function startShop(room: Room): () => void {
 
   const setOpen = (next: boolean): void => {
     if (next) {
-      document.getElementById("library")?.classList.remove("open");
+      closeOtherDockPanels("shop");
     }
     panel.classList.toggle("open", next);
     toggle.setAttribute("aria-expanded", String(next));

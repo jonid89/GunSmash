@@ -10,6 +10,7 @@ import {
 import type { GameState } from "../state/GameState.js";
 import { Zombie } from "../state/Zombie.js";
 import type { SpatialHash } from "./spatialHash.js";
+import { syncMaxWaveReached } from "./quests.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const WAVES = GAME_CONFIG.WAVES;
@@ -32,6 +33,7 @@ export function advanceWavePhase(state: GameState): void {
 
   state.waveIndex += 1;
   beginWavePhase(state, WAVES.PHASE_DAY);
+  syncMaxWaveReached(state);
 }
 
 export function beginWavePhase(state: GameState, phase: number): void {

@@ -5,7 +5,7 @@ import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
 import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
-import { syncDockButtons } from "./dock";
+import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 type LibraryTab = "buildings" | "weapons" | "enemies";
 
@@ -126,7 +126,7 @@ export function startLibrary(room: Room): () => void {
 
   const setOpen = (next: boolean): void => {
     if (next) {
-      document.getElementById("shop")?.classList.remove("open");
+      closeOtherDockPanels("library");
     }
     panel.classList.toggle("open", next);
     toggle.setAttribute("aria-expanded", String(next));

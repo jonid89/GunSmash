@@ -1,0 +1,100 @@
+import {
+  QUEST_CLAIMED_FIELD,
+  isQuestId,
+  questDef,
+  questTierAt,
+  type ClaimQuestPayload,
+  type QuestId,
+} from "@zombs/shared";
+import type { GameState } from "../state/GameState.js";
+import type { Player } from "../state/Player.js";
+
+const UINT32_MAX = 0xffffffff;
+
+type QuestProgressField = (typeof QUEST_CLAIMED_FIELD)[QuestId];
+
+export function applyQuestClaim(state: GameState, sessionId: string, payload: unknown): void {
+  const player = state.players.get(sessionId);
+  if (!player) {
+    return;
+  }
+  const quest = parseQuestId(payload);
+  if (!quest) {
+    return;
+  }
+  const claimed = claimedCount(player, quest);
+  const tier = questTierAt(quest, claimed);
+  if (!tier) {
+    return;
+  }
+  if (questStat(player, quest) < tier.requirement) {
+    return;
+  }
+  player.gems = Math.min(UINT32_MAX, player.gems + tier.gems);
+  setClaimedCount(player, quest, claimed + 1);
+}
+
+export function addLifetime(
+  player: Player,
+  amount: number,
+  field:
+    | "lifetimeZombiesKilled"
+    | "lifetimeWoodGathered"
+    | "lifetimeStoneGathered"
+    | "lifetimeTowersBuilt"
+    | "lifetimeTowersUpgraded"
+    | "lifetimeBossesKilled",
+): void {
+  if (amount <= 0) {
+    return;
+  }
+  player[field] = Math.min(UINT32_MAX, (player[field] ?? 0) + amount);
+}
+
+export function syncMaxWaveReached(state: GameState): void {
+  const wave = state.waveIndex ?? 1;
+  for (const player of state.players.values()) {
+    if ((player.maxWaveReached ?? 0) < wave) {
+      player.maxWaveReached = wave;
+    }
+  }
+}
+
+export function addPlayTimeSecond(state: GameState): void {
+  for (const player of state.players.values()) {
+    player.playTimeSeconds = Math.min(UINT32_MAX, (player.playTimeSeconds ?? 0) + 1);
+  }
+}
+
+export function questStat(player: Player, quest: QuestId): number {
+  const stat = questDef(quest).stat;
+  return player[stat] ?? 0;
+}
+
+function claimedCount(player: Player, quest: QuestId): number {
+  return player[QUEST_CLAIMED_FIELD[quest]] ?? 0;
+}
+
+function setClaimedCount(player: Player, quest: QuestId, value: number): void {
+  const field: QuestProgressField = QUEST_CLAIMED_FIELD[quest];
+  player[field] = Math.min(255, value);
+}
+
+function parseQuestId(payload: unknown): QuestId | undefined {
+  if (typeof payload === "string") {
+    return namedQuest(payload);
+  }
+  if (typeof payload !== "object" || payload === null) {
+    return undefined;
+  }
+  const raw = payload as ClaimQuestPayload;
+  if (typeof raw.quest !== "string") {
+    return undefined;
+  }
+  return namedQuest(raw.quest);
+}
+
+function namedQuest(value: string): QuestId | undefined {
+  const id = value.trim().toLowerCase();
+  return isQuestId(id) ? id : undefined;
+}

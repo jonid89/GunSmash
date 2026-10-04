@@ -47,8 +47,10 @@ export function applyHarvest(
     if (node) {
       if (node.type === ResourceType.WOOD) {
         player.wood += pickaxe.amount;
+        player.lifetimeWoodGathered = Math.min(0xffffffff, (player.lifetimeWoodGathered ?? 0) + pickaxe.amount);
       } else if (node.type === ResourceType.STONE) {
         player.stone += pickaxe.amount;
+        player.lifetimeStoneGathered = Math.min(0xffffffff, (player.lifetimeStoneGathered ?? 0) + pickaxe.amount);
       }
       collectVfx.push({ x: node.x, y: node.y });
     }

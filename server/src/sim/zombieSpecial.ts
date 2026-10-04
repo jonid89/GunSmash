@@ -1,4 +1,5 @@
 import {
+  isBossZombie,
   zombieAoeRadius,
   zombieDef,
   zombieStats,
@@ -49,6 +50,10 @@ export function destroyZombie(
   const type = zombie.type;
   if (killer) {
     killer.zombiesKilled = (killer.zombiesKilled ?? 0) + 1;
+    killer.lifetimeZombiesKilled = Math.min(0xffffffff, (killer.lifetimeZombiesKilled ?? 0) + 1);
+    if (isBossZombie(type)) {
+      killer.lifetimeBossesKilled = Math.min(0xffffffff, (killer.lifetimeBossesKilled ?? 0) + 1);
+    }
   }
   state.zombies.delete(zombieId);
   hash.remove(zombieId);

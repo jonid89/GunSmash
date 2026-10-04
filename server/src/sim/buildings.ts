@@ -15,6 +15,7 @@ import {
   zombieRadius,
   clampToMap,
   isBuildingType,
+  isCombatTower,
   nextBuildingLevel,
   snapToGrid,
   type BuildingRemovedEvent,
@@ -96,6 +97,9 @@ export function applyBuildingPlacement(
     building.ownerId = sessionId;
     state.buildings.set(id, building);
     ctx.hash.insertBuilding(id, building.x, building.y);
+    if (isCombatTower(intent.type)) {
+      player.lifetimeTowersBuilt = Math.min(0xffffffff, (player.lifetimeTowersBuilt ?? 0) + 1);
+    }
   }
 }
 
@@ -180,6 +184,9 @@ export function applyBuildingUpgrade(
     player.gold -= next.stats.gold;
     match.building.level = next.level;
     match.building.hp = next.stats.maxHp;
+    if (isCombatTower(match.building.type)) {
+      player.lifetimeTowersUpgraded = Math.min(0xffffffff, (player.lifetimeTowersUpgraded ?? 0) + 1);
+    }
   }
 }
 
