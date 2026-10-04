@@ -21,13 +21,13 @@ import type { BuildingContext } from "./buildings.js";
 import type { RegenContext } from "./regen.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
 
-const { bow, fireball, sword, mace, spear, staff } = GAME_CONFIG.WEAPONS;
+const { bow, fireball, sword, hammer, spear, staff } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const BOW_COOLDOWN_SEC = bow.cooldown / 1000;
 const FIREBALL_COOLDOWN_SEC = fireball.cooldown / 1000;
 const STAFF_COOLDOWN_SEC = staff.cooldown / 1000;
 const SWORD_COOLDOWN_SEC = sword.cooldown / 1000;
-const MACE_COOLDOWN_SEC = mace.cooldown / 1000;
+const HAMMER_COOLDOWN_SEC = hammer.cooldown / 1000;
 const SPEAR_COOLDOWN_SEC = spear.cooldown / 1000;
 
 export function resolveHitscan(
@@ -167,28 +167,28 @@ export function resolveMelee(
       continue;
     }
 
-    if (input.weapon === WeaponType.MACE) {
-      if (!player.maceUnlocked) {
+    if (input.weapon === WeaponType.HAMMER) {
+      if (!player.hammerUnlocked) {
         continue;
       }
       const hits = hitZombiesInCone(
         state,
         player,
-        mace.range,
-        weaponConeRad(mace.cone),
-        mace.damage,
+        hammer.range,
+        weaponConeRad(hammer.cone),
+        hammer.damage,
         hash,
         killCtx,
       );
       for (const id of hits) {
-        knockbackZombie(state, hash, player.x, player.y, id, mace.knockback);
+        knockbackZombie(state, hash, player.x, player.y, id, hammer.knockback);
       }
-      cooldowns.set(sessionId, MACE_COOLDOWN_SEC);
+      cooldowns.set(sessionId, HAMMER_COOLDOWN_SEC);
       swings.push({
         x: player.x,
         y: player.y,
         aim: player.aim,
-        weapon: WeaponType.MACE,
+        weapon: WeaponType.HAMMER,
       });
       continue;
     }

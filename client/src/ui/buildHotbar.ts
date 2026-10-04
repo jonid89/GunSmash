@@ -5,7 +5,7 @@ import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
-export type ActiveTool = "PICKAXE" | "BOW" | "SWORD" | "MACE" | "FIREBALL" | "SPEAR" | "STAFF" | "POTION";
+export type ActiveTool = "PICKAXE" | "BOW" | "SWORD" | "HAMMER" | "FIREBALL" | "SPEAR" | "STAFF" | "POTION";
 
 type SelectionListener = (type: SelectedBuilding) => void;
 
@@ -15,7 +15,7 @@ let hotbarMode: HotbarMode = "WEAPONS";
 let activeTool: ActiveTool = "PICKAXE";
 let swordOwned = false;
 let bowOwned = false;
-let maceOwned = false;
+let hammerOwned = false;
 let fireballOwned = false;
 let spearOwned = false;
 let staffOwned = false;
@@ -64,8 +64,8 @@ export function bowUnlocked(): boolean {
   return bowOwned;
 }
 
-export function maceUnlocked(): boolean {
-  return maceOwned;
+export function hammerUnlocked(): boolean {
+  return hammerOwned;
 }
 
 export function fireballUnlocked(): boolean {
@@ -87,7 +87,7 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "BOW" && !bowUnlocked()) {
     return;
   }
-  if (tool === "MACE" && !maceUnlocked()) {
+  if (tool === "HAMMER" && !hammerUnlocked()) {
     return;
   }
   if (tool === "FIREBALL" && !fireballUnlocked()) {
@@ -128,9 +128,9 @@ export function setBowUnlocked(unlocked: boolean): void {
   syncHotbarChrome();
 }
 
-export function setMaceUnlocked(unlocked: boolean): void {
-  maceOwned = unlocked;
-  if (activeTool === "MACE" && !maceOwned) {
+export function setHammerUnlocked(unlocked: boolean): void {
+  hammerOwned = unlocked;
+  if (activeTool === "HAMMER" && !hammerOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
@@ -208,8 +208,8 @@ export function startBuildHotbar(room: Room): () => void {
       setActiveTool("SWORD");
       return;
     }
-    if (tool === "mace") {
-      setActiveTool("MACE");
+    if (tool === "hammer") {
+      setActiveTool("HAMMER");
       return;
     }
     if (tool === "fireball") {
@@ -268,7 +268,7 @@ function syncHotbarChrome(): void {
 
   const sword = swordUnlocked();
   const bow = bowUnlocked();
-  const mace = maceUnlocked();
+  const hammer = hammerUnlocked();
   const fireball = fireballUnlocked();
   const spear = spearUnlocked();
   const staff = staffUnlocked();
@@ -285,10 +285,10 @@ function syncHotbarChrome(): void {
       button.classList.toggle("locked", !sword);
       button.disabled = !sword;
     }
-    if (tool === "mace") {
-      button.textContent = mace ? "4: Mace" : "4: Locked";
-      button.classList.toggle("locked", !mace);
-      button.disabled = !mace;
+    if (tool === "hammer") {
+      button.textContent = hammer ? "4: Hammer" : "4: Locked";
+      button.classList.toggle("locked", !hammer);
+      button.disabled = !hammer;
     }
     if (tool === "fireball") {
       button.textContent = fireball ? "5: Fireball" : "5: Locked";
@@ -315,7 +315,7 @@ function syncHotbarChrome(): void {
       (tool === "pickaxe" && activeTool === "PICKAXE") ||
       (tool === "bow" && activeTool === "BOW") ||
       (tool === "sword" && activeTool === "SWORD") ||
-      (tool === "mace" && activeTool === "MACE") ||
+      (tool === "hammer" && activeTool === "HAMMER") ||
       (tool === "fireball" && activeTool === "FIREBALL") ||
       (tool === "spear" && activeTool === "SPEAR") ||
       (tool === "staff" && activeTool === "STAFF") ||
@@ -326,7 +326,8 @@ function syncHotbarChrome(): void {
   const buildButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-build]");
   for (const button of buildButtons) {
     const type = button.dataset.build;
-    const locked = type !== BuildingType.STASH && !stashOwned;
+    const atMax = Boolean(type && isBuildingType(type) && ownedBuildingCount(type) >= buildingLimit(type));
+    const locked = (type !== BuildingType.STASH && !stashOwned) || atMax;
     button.classList.toggle("locked", locked);
     button.disabled = locked;
     if (type && isBuildingType(type)) {

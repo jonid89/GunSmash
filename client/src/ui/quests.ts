@@ -46,10 +46,11 @@ export function startQuests(room: Room): () => void {
   let lastKey = "";
 
   const render = (): void => {
+    const player = room.state.players?.get(room.sessionId) as QuestPlayer | undefined;
+    syncQuestBadge(toggle, player);
     if (!panel.classList.contains("open")) {
       return;
     }
-    const player = room.state.players?.get(room.sessionId) as QuestPlayer | undefined;
     const key = questRenderKey(player);
     if (key === lastKey) {
       return;
@@ -91,6 +92,7 @@ export function startQuests(room: Room): () => void {
   if (player) {
     callbacks(player).onChange(render);
   }
+  render();
 
   const onClaim = (event: Event): void => {
     const target = event.target;
@@ -174,6 +176,21 @@ function addQuestCard(content: HTMLElement, id: QuestId, player: QuestPlayer | u
 
 function claimedCount(player: QuestPlayer | undefined, id: QuestId): number {
   return player?.[QUEST_CLAIMED_FIELD[id]] ?? 0;
+}
+
+function hasClaimableQuest(player: QuestPlayer | undefined): boolean {
+  return listQuestIds().some((id) => {
+    const tier = questTierAt(id, claimedCount(player, id));
+    return Boolean(tier && questStat(player, id) >= tier.requirement);
+  });
+}
+
+function syncQuestBadge(toggle: HTMLElement, player: QuestPlayer | undefined): void {
+  const badge = toggle.querySelector<HTMLElement>(".dock-badge");
+  if (!badge) {
+    return;
+  }
+  badge.hidden = !hasClaimableQuest(player);
 }
 
 function questStat(player: QuestPlayer | undefined, id: QuestId): number {

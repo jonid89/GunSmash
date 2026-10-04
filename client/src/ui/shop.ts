@@ -37,7 +37,7 @@ export function startShop(room: Room): () => void {
           stone?: number;
           swordUnlocked?: boolean;
           bowUnlocked?: boolean;
-          maceUnlocked?: boolean;
+          hammerUnlocked?: boolean;
           fireballUnlocked?: boolean;
           spearUnlocked?: boolean;
           staffUnlocked?: boolean;
@@ -51,13 +51,13 @@ export function startShop(room: Room): () => void {
     const stone = player?.stone ?? 0;
     const swordUnlocked = Boolean(player?.swordUnlocked);
     const bowUnlocked = Boolean(player?.bowUnlocked);
-    const maceUnlocked = Boolean(player?.maceUnlocked);
+    const hammerUnlocked = Boolean(player?.hammerUnlocked);
     const fireballUnlocked = Boolean(player?.fireballUnlocked);
     const spearUnlocked = Boolean(player?.spearUnlocked);
     const staffUnlocked = Boolean(player?.staffUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
     const potions = player?.potions ?? 0;
-    const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${maceUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}`;
+    const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${hammerUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}`;
     if (key === lastShopKey) {
       return;
     }
@@ -81,12 +81,12 @@ export function startShop(room: Room): () => void {
       gold,
       gems,
     });
-    const mace = GAME_CONFIG.WEAPONS.mace;
+    const hammer = GAME_CONFIG.WEAPONS.hammer;
     addItem(content, {
-      id: "mace",
-      name: "Mace",
-      lines: weaponLines(mace, "mace", [`Knockback ${mace.knockback}`]),
-      owned: maceUnlocked,
+      id: "hammer",
+      name: "Hammer",
+      lines: weaponLines(hammer, "hammer", [`Knockback ${hammer.knockback}`]),
+      owned: hammerUnlocked,
       gold,
       gems,
     });

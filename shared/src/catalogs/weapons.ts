@@ -4,7 +4,7 @@ export const WeaponType = {
   PICKAXE: "pickaxe",
   BOW: "bow",
   SWORD: "sword",
-  MACE: "mace",
+  HAMMER: "hammer",
   FIREBALL: "fireball",
   SPEAR: "spear",
   STAFF: "staff",

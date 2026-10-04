@@ -28,7 +28,7 @@ export type PlayerLike = PosLike & {
     questKillBosses?: number;
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
-  maceUnlocked?: boolean;
+  hammerUnlocked?: boolean;
   fireballUnlocked?: boolean;
   spearUnlocked?: boolean;
   staffUnlocked?: boolean;

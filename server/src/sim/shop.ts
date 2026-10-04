@@ -36,8 +36,8 @@ function canReceive(player: Player, item: ShopItemId): boolean {
   if (item === "sword") {
     return !player.swordUnlocked;
   }
-  if (item === "mace") {
-    return !player.maceUnlocked;
+  if (item === "hammer") {
+    return !player.hammerUnlocked;
   }
   if (item === "fireball") {
     return !player.fireballUnlocked;
@@ -71,8 +71,8 @@ function applyItem(player: Player, item: ShopItemId): void {
     player.swordUnlocked = true;
     return;
   }
-  if (item === "mace") {
-    player.maceUnlocked = true;
+  if (item === "hammer") {
+    player.hammerUnlocked = true;
     return;
   }
   if (item === "fireball") {

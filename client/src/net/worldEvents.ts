@@ -2,7 +2,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
 import { countZombies, setBossHud, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
-import { setBowUnlocked, setFireballUnlocked, setMaceUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
+import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
@@ -36,7 +36,7 @@ export function createWorldEvents(room: Room) {
         setKills(player.zombiesKilled ?? 0);
         setSwordUnlocked(Boolean(player.swordUnlocked));
         setBowUnlocked(Boolean(player.bowUnlocked));
-        setMaceUnlocked(Boolean(player.maceUnlocked));
+        setHammerUnlocked(Boolean(player.hammerUnlocked));
         setFireballUnlocked(Boolean(player.fireballUnlocked));
         setSpearUnlocked(Boolean(player.spearUnlocked));
         setStaffUnlocked(Boolean(player.staffUnlocked));
@@ -55,7 +55,7 @@ export function createWorldEvents(room: Room) {
       setKills(player.zombiesKilled ?? 0);
       setSwordUnlocked(Boolean(player.swordUnlocked));
       setBowUnlocked(Boolean(player.bowUnlocked));
-      setMaceUnlocked(Boolean(player.maceUnlocked));
+      setHammerUnlocked(Boolean(player.hammerUnlocked));
       setFireballUnlocked(Boolean(player.fireballUnlocked));
       setSpearUnlocked(Boolean(player.spearUnlocked));
       setStaffUnlocked(Boolean(player.staffUnlocked));

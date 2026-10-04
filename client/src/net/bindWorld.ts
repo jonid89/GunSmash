@@ -39,7 +39,7 @@ export function bindWorld(
     let lastHp = player.hp ?? 0;
     let lastSword = Boolean(player.swordUnlocked);
     let lastBow = Boolean(player.bowUnlocked);
-    let lastMace = Boolean(player.maceUnlocked);
+    let lastHammer = Boolean(player.hammerUnlocked);
     let lastFireball = Boolean(player.fireballUnlocked);
     let lastSpear = Boolean(player.spearUnlocked);
     let lastStaff = Boolean(player.staffUnlocked);
@@ -65,8 +65,8 @@ export function bindWorld(
         if (!lastBow && player.bowUnlocked) {
           events.onShopBuy("bow", sessionId);
         }
-        if (!lastMace && player.maceUnlocked) {
-          events.onShopBuy("mace", sessionId);
+        if (!lastHammer && player.hammerUnlocked) {
+          events.onShopBuy("hammer", sessionId);
         }
         if (!lastFireball && player.fireballUnlocked) {
           events.onShopBuy("fireball", sessionId);
@@ -85,7 +85,7 @@ export function bindWorld(
         }
         lastSword = Boolean(player.swordUnlocked);
         lastBow = Boolean(player.bowUnlocked);
-        lastMace = Boolean(player.maceUnlocked);
+        lastHammer = Boolean(player.hammerUnlocked);
         lastFireball = Boolean(player.fireballUnlocked);
         lastSpear = Boolean(player.spearUnlocked);
         lastStaff = Boolean(player.staffUnlocked);

@@ -73,7 +73,7 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   pickaxe00: { size: 32, frame: "sword00.png" },
   bow00: { size: 32, frame: "tower00.png" },
   sword00: { size: 36, frame: "sword00.png" },
-  mace00: { size: 32, frame: "stash.png" },
+  hammer00: { size: 32, frame: "stash.png" },
   fireball00: { size: 32, frame: "fireball_ball.png" },
   spear00: { size: 40, frame: "wall01.png" },
   staff00: { size: 32, frame: "tower00.png" },

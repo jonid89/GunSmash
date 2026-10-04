@@ -22,7 +22,7 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 52;
-const WEAPON_ORDER = ["pickaxe", "bow", "sword", "mace", "fireball", "spear", "staff"] as const;
+const WEAPON_ORDER = ["pickaxe", "bow", "sword", "hammer", "fireball", "spear", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 
@@ -32,7 +32,7 @@ let previewInit: Promise<Application> | undefined;
 type PlayerUnlocks = {
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
-  maceUnlocked?: boolean;
+  hammerUnlocked?: boolean;
   fireballUnlocked?: boolean;
   spearUnlocked?: boolean;
   staffUnlocked?: boolean;
@@ -41,7 +41,7 @@ type PlayerUnlocks = {
 let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
 let getBowUnlocked = (): boolean => false;
-let getMaceUnlocked = (): boolean => false;
+let getHammerUnlocked = (): boolean => false;
 let getFireballUnlocked = (): boolean => false;
 let getSpearUnlocked = (): boolean => false;
 let getStaffUnlocked = (): boolean => false;
@@ -73,9 +73,9 @@ export function startLibrary(room: Room): () => void {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.bowUnlocked);
   };
-  getMaceUnlocked = () => {
+  getHammerUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
-    return Boolean(player?.maceUnlocked);
+    return Boolean(player?.hammerUnlocked);
   };
   getFireballUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
@@ -310,7 +310,7 @@ function renderWeapons(content: HTMLElement): void {
     if (id === "bow" && !getBowUnlocked()) {
       continue;
     }
-    if (id === "mace" && !getMaceUnlocked()) {
+    if (id === "hammer" && !getHammerUnlocked()) {
       continue;
     }
     if (id === "fireball" && !getFireballUnlocked()) {

@@ -115,7 +115,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit4") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("MACE");
+        setActiveTool("HAMMER");
       } else {
         setSelectedBuilding(BuildingType.MAGE_TOWER);
       }
@@ -228,7 +228,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       aim: aimAtPointer(room, world, pointerX, pointerY),
       isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
       isHarvesting: usingTool && tool === "PICKAXE",
-      isMelee: usingTool && (tool === "SWORD" || tool === "MACE" || tool === "SPEAR"),
+      isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
       isUsingPotion: usingTool && tool === "POTION",
       weapon: (tool === "POTION" ? "pickaxe" : tool.toLowerCase()) as PlayerInput["weapon"],
       bits: 0,

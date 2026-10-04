@@ -72,6 +72,14 @@ export function countZombies(
   return counts;
 }
 
+const BOSS_HUD_VISIBLE = 4;
+const BOSS_HUD_SCROLL_MS = 380;
+
+let bossHudOffset = 0;
+let bossHudCount = 0;
+let bossHudScrollDir = 0;
+let bossHudScrollTimer = 0;
+
 function labelZombie(id: string): string {
   if (!id) {
     return "Unknown";
@@ -88,15 +96,19 @@ export function setBossHud(bosses: { id: string; type: number; hp: number }[]): 
   const living = bosses.filter((boss) => isBossZombie(boss.type) && boss.hp > 0);
   living.sort((a, b) => a.id.localeCompare(b.id));
   if (living.length === 0) {
+    stopBossHudScroll();
+    bossHudOffset = 0;
+    bossHudCount = 0;
     root.replaceChildren();
     root.hidden = true;
     return;
   }
   root.hidden = false;
+  const { window: list, prev, next } = ensureBossHudChrome(root);
   const seen = new Set<string>();
   for (const boss of living) {
     seen.add(boss.id);
-    let row = root.querySelector<HTMLElement>(`[data-boss-id="${boss.id}"]`);
+    let row = list.querySelector<HTMLElement>(`[data-boss-id="${boss.id}"]`);
     if (!row) {
       row = document.createElement("div");
       row.className = "boss-bar";
@@ -106,8 +118,8 @@ export function setBossHud(bosses: { id: string; type: number; hp: number }[]): 
       const name = document.createElement("div");
       name.className = "boss-bar-name";
       row.append(fill, name);
-      root.append(row);
     }
+    list.append(row);
     const fill = row.querySelector<HTMLElement>(".boss-bar-fill");
     const name = row.querySelector<HTMLElement>(".boss-bar-name");
     const maxHp = Math.max(1, zombieStats(boss.type).maxHp);
@@ -119,11 +131,115 @@ export function setBossHud(bosses: { id: string; type: number; hp: number }[]): 
       name.textContent = labelZombie(zombieDef(boss.type).id);
     }
   }
-  for (const row of [...root.querySelectorAll<HTMLElement>("[data-boss-id]")]) {
+  for (const row of [...list.querySelectorAll<HTMLElement>("[data-boss-id]")]) {
     if (!seen.has(row.dataset.bossId ?? "")) {
       row.remove();
     }
   }
+  bossHudCount = living.length;
+  applyBossHudWindow(list, prev, next);
+}
+
+function ensureBossHudChrome(root: HTMLElement): {
+  window: HTMLElement;
+  prev: HTMLButtonElement;
+  next: HTMLButtonElement;
+} {
+  let list = root.querySelector<HTMLElement>(".boss-hud-window");
+  let prev = root.querySelector<HTMLButtonElement>(".boss-hud-arrow[data-dir='-1']");
+  let next = root.querySelector<HTMLButtonElement>(".boss-hud-arrow[data-dir='1']");
+  if (list && prev && next) {
+    return { window: list, prev, next };
+  }
+  root.replaceChildren();
+  prev = document.createElement("button");
+  prev.type = "button";
+  prev.className = "boss-hud-arrow";
+  prev.dataset.dir = "-1";
+  prev.setAttribute("aria-label", "Previous bosses");
+  prev.textContent = "▲";
+  list = document.createElement("div");
+  list.className = "boss-hud-window";
+  next = document.createElement("button");
+  next.type = "button";
+  next.className = "boss-hud-arrow";
+  next.dataset.dir = "1";
+  next.setAttribute("aria-label", "Next bosses");
+  next.textContent = "▼";
+  bindBossHudArrow(prev, -1);
+  bindBossHudArrow(next, 1);
+  const arrows = document.createElement("div");
+  arrows.className = "boss-hud-arrows";
+  arrows.append(prev, next);
+  root.append(list, arrows);
+  return { window: list, prev, next };
+}
+
+function bindBossHudArrow(button: HTMLButtonElement, dir: -1 | 1): void {
+  button.addEventListener("pointerenter", () => {
+    if (button.disabled || button.hidden) {
+      return;
+    }
+    startBossHudScroll(dir);
+  });
+  button.addEventListener("pointerleave", () => {
+    stopBossHudScroll();
+  });
+}
+
+function startBossHudScroll(dir: -1 | 1): void {
+  bossHudScrollDir = dir;
+  stepBossHudScroll();
+  if (bossHudScrollTimer !== 0) {
+    return;
+  }
+  bossHudScrollTimer = window.setInterval(stepBossHudScroll, BOSS_HUD_SCROLL_MS);
+}
+
+function stopBossHudScroll(): void {
+  bossHudScrollDir = 0;
+  if (bossHudScrollTimer === 0) {
+    return;
+  }
+  window.clearInterval(bossHudScrollTimer);
+  bossHudScrollTimer = 0;
+}
+
+function stepBossHudScroll(): void {
+  if (bossHudScrollDir === 0) {
+    return;
+  }
+  const maxOffset = Math.max(0, bossHudCount - BOSS_HUD_VISIBLE);
+  const next = Math.min(maxOffset, Math.max(0, bossHudOffset + bossHudScrollDir));
+  if (next === bossHudOffset) {
+    return;
+  }
+  bossHudOffset = next;
+  const root = document.getElementById("boss-hud");
+  const list = root?.querySelector<HTMLElement>(".boss-hud-window");
+  const prev = root?.querySelector<HTMLButtonElement>(".boss-hud-arrow[data-dir='-1']");
+  const nextBtn = root?.querySelector<HTMLButtonElement>(".boss-hud-arrow[data-dir='1']");
+  if (list && prev && nextBtn) {
+    applyBossHudWindow(list, prev, nextBtn);
+  }
+}
+
+function applyBossHudWindow(list: HTMLElement, prev: HTMLButtonElement, next: HTMLButtonElement): void {
+  const overflow = bossHudCount > BOSS_HUD_VISIBLE;
+  const maxOffset = Math.max(0, bossHudCount - BOSS_HUD_VISIBLE);
+  bossHudOffset = Math.min(bossHudOffset, maxOffset);
+  const rows = [...list.querySelectorAll<HTMLElement>("[data-boss-id]")];
+  rows.forEach((row, index) => {
+    row.hidden = index < bossHudOffset || index >= bossHudOffset + BOSS_HUD_VISIBLE;
+  });
+  prev.hidden = !overflow;
+  next.hidden = !overflow;
+  const arrows = prev.parentElement;
+  if (arrows?.classList.contains("boss-hud-arrows")) {
+    arrows.hidden = !overflow;
+  }
+  prev.disabled = !overflow || bossHudOffset <= 0;
+  next.disabled = !overflow || bossHudOffset >= maxOffset;
 }
 
 export function setBuildSelection(name: string): void {

@@ -201,7 +201,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.questKillBosses = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;
-    player.maceUnlocked = false;
+    player.hammerUnlocked = false;
     player.fireballUnlocked = false;
     player.spearUnlocked = false;
     player.staffUnlocked = false;
