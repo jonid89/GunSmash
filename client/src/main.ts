@@ -1,6 +1,6 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
-import { loadAtlas } from "./render/visualRegistry";
+import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
 import { colyseusHost, colyseusUrl, connectGameRoom, waitForInitialState } from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
 import { bindRoomMessages } from "./net/roomMessages";
@@ -10,6 +10,7 @@ import { createMinimap, layoutMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { startSessionLoop } from "./render/sessionLoop";
 import { setStatus } from "./ui/hud";
+import { startTips } from "./ui/tips";
 import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
@@ -21,6 +22,10 @@ async function boot(): Promise<void> {
   startEventLog();
   const app = await createPixiApp();
   await loadAtlas();
+  const portrait = document.getElementById("hp-portrait");
+  if (portrait instanceof HTMLCanvasElement) {
+    drawAtlasFrame(portrait, "hero_head.png", 36);
+  }
   const { world, ui, decorations, resources, buildings, actors, fx } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   const minimap = createMinimap(ui);
@@ -40,6 +45,7 @@ async function boot(): Promise<void> {
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
+  startTips();
 
   bindWorld(room, { actors, resources, buildings, decorations });
   startSessionUi(room, app, world);

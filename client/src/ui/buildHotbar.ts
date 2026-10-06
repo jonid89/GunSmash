@@ -1,6 +1,7 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLimit, isBuildingType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { selectBuildingType } from "./hud";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
@@ -179,6 +180,7 @@ export function startBuildHotbar(room: Room): () => void {
   }
   hotbarRoom = room;
   setSelectedBuilding(selectedType);
+  paintHotbarIcons();
   syncHotbarChrome();
 
   const callbacks = getStateCallbacks(room);
@@ -192,10 +194,14 @@ export function startBuildHotbar(room: Room): () => void {
 
   const onClick = (event: Event): void => {
     const target = event.target;
-    if (!(target instanceof HTMLButtonElement)) {
+    if (!(target instanceof Element)) {
       return;
     }
-    const tool = target.dataset.tool;
+    const button = target.closest("button");
+    if (!(button instanceof HTMLButtonElement) || button.disabled) {
+      return;
+    }
+    const tool = button.dataset.tool;
     if (tool === "pickaxe") {
       setActiveTool("PICKAXE");
       return;
@@ -228,7 +234,7 @@ export function startBuildHotbar(room: Room): () => void {
       setActiveTool("POTION");
       return;
     }
-    const build = target.dataset.build;
+    const build = button.dataset.build;
     if (build && isBuildingType(build)) {
       setSelectedBuilding(build);
     }
@@ -255,10 +261,45 @@ function ownedBuildingCount(type: string): number {
   return count;
 }
 
+function paintHotbarIcons(): void {
+  const toolButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-tool]");
+  for (const button of toolButtons) {
+    const tool = button.dataset.tool;
+    const canvas = button.querySelector("canvas");
+    if (!(canvas instanceof HTMLCanvasElement) || !tool) {
+      continue;
+    }
+    if (tool === "fireball") {
+      drawFireballIcon(canvas, 36);
+      continue;
+    }
+    drawAtlasFrame(canvas, lookupWeaponVisual(toolFrameId(tool)).frame, 36);
+  }
+  const buildButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-build]");
+  for (const button of buildButtons) {
+    const type = button.dataset.build;
+    const canvas = button.querySelector("canvas");
+    if (!(canvas instanceof HTMLCanvasElement) || !type || !isBuildingType(type)) {
+      continue;
+    }
+    drawAtlasFrame(canvas, lookupBuildingVisual(buildingVisualId(type, 1)).frame, 36);
+  }
+}
+
+function toolFrameId(tool: string): string {
+  if (tool === "potion") {
+    return GAME_CONFIG.ITEMS.potion.visualId;
+  }
+  if (isWeaponType(tool)) {
+    return weaponVisualId(tool);
+  }
+  return GAME_CONFIG.WEAPONS.pickaxe.visualId;
+}
+
 function syncHotbarChrome(): void {
   const modeEl = document.getElementById("hotbar-mode");
   if (modeEl) {
-    modeEl.textContent = `Active Mode: ${hotbarMode} (Press Q to swap)`;
+    modeEl.textContent = hotbarMode === "WEAPONS" ? "Weapons · Q to swap" : "Buildings · Q to swap";
   }
 
   const toolRow = document.getElementById("tool-row");
@@ -276,38 +317,35 @@ function syncHotbarChrome(): void {
   for (const button of toolButtons) {
     const tool = button.dataset.tool;
     if (tool === "bow") {
-      button.textContent = bow ? "2: Bow" : "2: Locked";
       button.classList.toggle("locked", !bow);
       button.disabled = !bow;
     }
     if (tool === "sword") {
-      button.textContent = sword ? "3: Sword" : "3: Locked";
       button.classList.toggle("locked", !sword);
       button.disabled = !sword;
     }
     if (tool === "hammer") {
-      button.textContent = hammer ? "4: Hammer" : "4: Locked";
       button.classList.toggle("locked", !hammer);
       button.disabled = !hammer;
     }
     if (tool === "fireball") {
-      button.textContent = fireball ? "5: Fireball" : "5: Locked";
       button.classList.toggle("locked", !fireball);
       button.disabled = !fireball;
     }
     if (tool === "spear") {
-      button.textContent = spear ? "6: Spear" : "6: Locked";
       button.classList.toggle("locked", !spear);
       button.disabled = !spear;
     }
     if (tool === "staff") {
-      button.textContent = staff ? "7: Staff" : "7: Locked";
       button.classList.toggle("locked", !staff);
       button.disabled = !staff;
     }
     if (tool === "potion") {
       const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
-      button.textContent = `8: Potion ${potionCount}/${maxStack}`;
+      const count = button.querySelector(".hotbar-count");
+      if (count) {
+        count.textContent = `${potionCount}/${maxStack}`;
+      }
       button.classList.toggle("locked", potionCount <= 0);
       button.disabled = false;
     }
@@ -331,19 +369,12 @@ function syncHotbarChrome(): void {
     button.classList.toggle("locked", locked);
     button.disabled = locked;
     if (type && isBuildingType(type)) {
-      const label = buildingDisplayName(type);
-      const slot = BUILD_SLOTS[type] ?? "";
-      button.textContent = `${slot} ${label} ${ownedBuildingCount(type)}/${buildingLimit(type)}`;
+      const count = button.querySelector(".hotbar-count");
+      if (count) {
+        count.textContent = `${ownedBuildingCount(type)}/${buildingLimit(type)}`;
+      }
     }
     button.classList.toggle("selected", type === selectedType);
   }
 }
 
-const BUILD_SLOTS: Record<string, string> = {
-  stash: "1",
-  wall: "2",
-  arrowTower: "3",
-  mageTower: "4",
-  cannonTower: "5",
-  door: "6",
-};

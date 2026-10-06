@@ -2,12 +2,14 @@ import type { Room } from "@colyseus/sdk";
 import {
   GAME_CONFIG,
   MESSAGE,
+  isWeaponType,
   shopGemsCost,
   shopGoldCost,
   shopGrants,
   type ShopItemId,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 export function startShop(room: Room): () => void {
@@ -258,7 +260,7 @@ function addItem(
   const goldCost = shopGoldCost(item.id);
   const gemsCost = shopGemsCost(item.id);
   const card = document.createElement("div");
-  card.className = "shop-card";
+  card.className = isWeaponType(item.id) ? "shop-card shop-weapon" : "shop-card";
   const title = document.createElement("div");
   title.className = "shop-name";
   title.textContent = item.name;
@@ -282,6 +284,26 @@ function addItem(
     buy.textContent = `Buy (${cost} ${currency})`;
     buy.disabled = item.gold < goldCost || item.gems < gemsCost;
   }
-  card.append(title, stats, buy);
+  if (isWeaponType(item.id)) {
+    const left = document.createElement("div");
+    left.className = "shop-card-left";
+    const look = document.createElement("canvas");
+    look.className = "shop-look";
+    look.width = 56;
+    look.height = 56;
+    if (item.id === "fireball") {
+      drawFireballIcon(look, 56);
+    } else {
+      const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS[item.id].visualId);
+      drawAtlasFrame(look, visual.frame, 56);
+    }
+    left.append(look, buy);
+    const right = document.createElement("div");
+    right.className = "shop-card-right";
+    right.append(title, stats);
+    card.append(left, right);
+  } else {
+    card.append(title, stats, buy);
+  }
   content.appendChild(card);
 }

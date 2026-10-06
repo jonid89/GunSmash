@@ -1,6 +1,6 @@
 import { Assets, Rectangle, Spritesheet, Texture } from "pixi.js";
 import { GAME_CONFIG, ResourceType } from "@zombs/shared";
-import { PALETTE } from "./palette";
+import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";
 export const ATLAS_IMAGE_URL = "atlas.png";
@@ -126,6 +126,91 @@ function insetSheetFrames(sheet: Spritesheet, inset: number): void {
 
 export function atlasTexture(frame: string): Texture {
   return atlasSheet?.textures[frame] ?? Texture.EMPTY;
+}
+
+export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 36): void {
+  const texture = atlasTexture(frame);
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const rect = texture.frame;
+  const src = texture.source.resource;
+  if (rect.width <= 0 || rect.height <= 0 || !isDrawSource(src)) {
+    return;
+  }
+  const scale = Math.min(size / rect.width, size / rect.height);
+  const dw = rect.width * scale;
+  const dh = rect.height * scale;
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, (size - dw) / 2, (size - dh) / 2, dw, dh);
+}
+
+export function drawFireballIcon(canvas: HTMLCanvasElement, size = 36): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const fire = atlasTexture("fireball_fire.png").frame;
+  const ball = atlasTexture("fireball_ball.png").frame;
+  if (fire.width <= 0 || ball.width <= 0) {
+    return;
+  }
+  const pad = size * 0.08;
+  const scale = Math.min((size - pad * 2) / fire.width, (size - pad * 2) / fire.height);
+  const fireW = fire.width * scale;
+  const fireH = fire.height * scale;
+  const ballW = ball.width * scale;
+  const ballH = ball.height * scale;
+  const originX = (size - fireW) / 2 + fireW;
+  const originY = size / 2;
+  drawTintedAtlas(ctx, "fireball_fire.png", PALETTE.fx.fireballFire, originX - fireW, originY - fireH / 2, fireW, fireH);
+  drawTintedAtlas(ctx, "fireball_ball.png", PALETTE.fx.fireballBall, originX - ballW, originY - ballH / 2, ballW, ballH);
+}
+
+function drawTintedAtlas(
+  ctx: CanvasRenderingContext2D,
+  frame: string,
+  color: number,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+): void {
+  const texture = atlasTexture(frame);
+  const rect = texture.frame;
+  const src = texture.source.resource;
+  if (rect.width <= 0 || rect.height <= 0 || !isDrawSource(src)) {
+    return;
+  }
+  const layer = document.createElement("canvas");
+  layer.width = Math.max(1, Math.ceil(dw));
+  layer.height = Math.max(1, Math.ceil(dh));
+  const lx = layer.getContext("2d");
+  if (!lx) {
+    return;
+  }
+  lx.drawImage(src, rect.x, rect.y, rect.width, rect.height, 0, 0, dw, dh);
+  lx.globalCompositeOperation = "multiply";
+  lx.fillStyle = toCss(color);
+  lx.fillRect(0, 0, dw, dh);
+  lx.globalCompositeOperation = "destination-in";
+  lx.drawImage(src, rect.x, rect.y, rect.width, rect.height, 0, 0, dw, dh);
+  ctx.drawImage(layer, dx, dy);
+}
+
+function isDrawSource(value: unknown): value is CanvasImageSource {
+  return (
+    value instanceof HTMLImageElement ||
+    value instanceof HTMLCanvasElement ||
+    (typeof ImageBitmap !== "undefined" && value instanceof ImageBitmap)
+  );
 }
 
 export function lookupPlayerVisual(): PlayerVisual {

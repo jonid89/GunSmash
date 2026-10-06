@@ -1,8 +1,7 @@
 #cheats {
   position: fixed;
-  top: 12px;
+  top: 148px;
   left: 12px;
-  margin-top: 168px;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -86,8 +85,35 @@
   pointer-events: auto;
 }
 #hotbar button {
-  min-width: 72px;
+  position: relative;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 6px 4px 14px;
   text-align: center;
+}
+.hotbar-icon {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  pointer-events: none;
+}
+.hotbar-key {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 9px;
+  line-height: 1;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.hotbar-count {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  font-size: 9px;
+  line-height: 1;
+  pointer-events: none;
 }
 #hotbar button.locked {
   opacity: 0.55;

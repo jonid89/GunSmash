@@ -11,6 +11,7 @@ export function closeOtherDockPanels(exceptId: string): void {
 
 export function syncDockButtons(): void {
   const anyOpen = DOCK_PANELS.some((id) => document.getElementById(id)?.classList.contains("open"));
+  document.getElementById("dock-stack")?.classList.toggle("shifted", anyOpen);
   for (const id of DOCK_TOGGLES) {
     document.getElementById(id)?.classList.toggle("open", anyOpen);
   }

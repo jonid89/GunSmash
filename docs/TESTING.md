@@ -342,3 +342,10 @@
 - [ ] Corner ribbons display on combat towers and tint correctly based on level.
 - [ ] Old rotating hero-head is removed from towers.
 
+## 53. UI Overhaul
+- [ ] Hotbars display sprite icons instead of text labels.
+- [ ] Shop layout splits weapon sprites and buy buttons to the left, stats to the right.
+- [ ] Controls hint box requires manual closing to disappear.
+- [ ] Fade-out spawn message appears correctly at the center of the screen.
+- [ ] Layout matches the new top, bottom, and side corner definitions.
+

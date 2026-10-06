@@ -6,3 +6,4 @@ dist/
 .env.local
 *.log
 raw_assets/atlas.ftpp
+raw_assets/raw_sprites/References

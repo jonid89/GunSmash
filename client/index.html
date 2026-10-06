@@ -6,29 +6,56 @@
     <title>zombs-clone</title>
   </head>
   <body>
-    <div id="hud">
+    <div id="hud-top-left">
       <div id="status">Starting…</div>
-      <div id="wave">🚩 1 - Day - —</div>
-      <div>🪵: <span id="wood">0</span></div>
-      <div>🪨: <span id="stone">0</span></div>
-      <div>🪙: <span id="gold">0</span></div>
-      <div>💎: <span id="gems">0</span></div>
-      <div>🧟‍♂️: <span id="kills">0</span></div>
-      <div id="hp-row">
-        HP: <span id="hp-label">100/100</span>
-        <div id="hp-bar"><div id="hp-fill"></div></div>
-      </div>
       <div id="zombie-counts">Normal: 0 | Fast: 0 | Tank: 0</div>
+      <div id="debug">
+        <div>FPS: <span id="debug-fps">—</span></div>
+        <div>XY: <span id="debug-xy">—</span></div>
+        <div>Ping: <span id="debug-ping">—</span></div>
+      </div>
+    </div>
+    <div id="hud-bottom-left">
+      <div id="hp-row">
+        <canvas id="hp-portrait" width="36" height="36" aria-hidden="true"></canvas>
+        <div id="hp-meta">
+          <div>HP <span id="hp-label">100/100</span></div>
+          <div id="hp-bar"><div id="hp-fill"></div></div>
+        </div>
+      </div>
+      <div id="wave">Wave 1 - Day - —</div>
+      <div id="resources">
+        <div>🪵 <span id="wood">0</span></div>
+        <div>🪨 <span id="stone">0</span></div>
+        <div>🪙 <span id="gold">0</span></div>
+        <div>💎 <span id="gems">0</span></div>
+      </div>
+      <div>🧟‍♂️ <span id="kills">0</span></div>
+      <button type="button" id="chat-toggle" class="hud-placeholder" title="Chat (coming soon)">💬</button>
     </div>
     <div id="boss-hud" hidden></div>
-    <div id="audio-controls">
-      <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
-      <button type="button" id="mute">Mute</button>
+    <div id="controls-hint">
+      <div id="controls-hint-body">
+        <strong>Controls</strong>
+        <div>WASD — move</div>
+        <div>Left click — attack, harvest, or drink</div>
+        <div>Right click — place building</div>
+        <div>Q — swap weapons / buildings</div>
+        <div>1–8 — select hotbar slot</div>
+        <div>B — place</div>
+        <div>U — upgrade</div>
+        <div>E — sell</div>
+        <div>Space — interact</div>
+      </div>
+      <button type="button" id="controls-hint-close" aria-label="Close controls hint">×</button>
     </div>
-    <div id="debug">
-      <div>FPS: <span id="debug-fps">—</span></div>
-      <div>XY: <span id="debug-xy">—</span></div>
-      <div>Ping: <span id="debug-ping">—</span></div>
+    <div id="spawn-banner" hidden>Gather resources and build a base before the night...</div>
+    <div id="top-right">
+      <div id="audio-controls">
+        <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
+        <button type="button" id="mute">Mute</button>
+      </div>
+      <button type="button" id="settings-toggle" class="hud-placeholder" title="Settings (coming soon)">⚙️</button>
     </div>
     <div id="cheats">
       <div id="admin-auth-row">
@@ -66,27 +93,80 @@
     </div>
     <div id="cycle-bar"><div id="cycle-fill"></div></div>
     <div id="hotbar">
-      <div id="hotbar-mode">Active Mode: WEAPONS (Press Q to swap)</div>
+      <div id="hotbar-mode">Weapons · Q to swap</div>
       <div id="tool-row" class="hotbar-row">
-        <button type="button" data-tool="pickaxe" class="selected">1: Pickaxe</button>
-        <button type="button" data-tool="bow" class="locked">2: Locked</button>
-        <button type="button" data-tool="sword" class="locked">3: Locked</button>
-        <button type="button" data-tool="hammer" class="locked">4: Locked</button>
-        <button type="button" data-tool="fireball" class="locked">5: Locked</button>
-        <button type="button" data-tool="spear" class="locked">6: Locked</button>
-        <button type="button" data-tool="staff" class="locked">7: Locked</button>
-        <button type="button" data-tool="potion">8: Potion 0/10</button>
+        <button type="button" data-tool="pickaxe" class="selected" title="1 Pickaxe">
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">1</span>
+        </button>
+        <button type="button" data-tool="bow" class="locked" title="2 Bow" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">2</span>
+        </button>
+        <button type="button" data-tool="sword" class="locked" title="3 Sword" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">3</span>
+        </button>
+        <button type="button" data-tool="hammer" class="locked" title="4 Hammer" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">4</span>
+        </button>
+        <button type="button" data-tool="fireball" class="locked" title="5 Fireball" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">5</span>
+        </button>
+        <button type="button" data-tool="spear" class="locked" title="6 Spear" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">6</span>
+        </button>
+        <button type="button" data-tool="staff" class="locked" title="7 Staff" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">7</span>
+        </button>
+        <button type="button" data-tool="potion" title="8 Potion">
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">8</span>
+          <span class="hotbar-count">0/10</span>
+        </button>
       </div>
       <div id="build-row" class="hotbar-row inactive">
-        <button type="button" data-build="stash" class="selected">1 Stash 0/1</button>
-        <button type="button" data-build="wall" class="locked" disabled>2 Wall</button>
-        <button type="button" data-build="arrowTower" class="locked" disabled>3 Arrow</button>
-        <button type="button" data-build="mageTower" class="locked" disabled>4 Mage</button>
-        <button type="button" data-build="cannonTower" class="locked" disabled>5 Cannon</button>
-        <button type="button" data-build="door" class="locked" disabled>6 Door</button>
+        <button type="button" data-build="stash" class="selected" title="1 Castle">
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">1</span>
+          <span class="hotbar-count">0/1</span>
+        </button>
+        <button type="button" data-build="wall" class="locked" title="2 Wall" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">2</span>
+          <span class="hotbar-count">0/50</span>
+        </button>
+        <button type="button" data-build="arrowTower" class="locked" title="3 Arrow Tower" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">3</span>
+          <span class="hotbar-count">0/8</span>
+        </button>
+        <button type="button" data-build="mageTower" class="locked" title="4 Mage Tower" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">4</span>
+          <span class="hotbar-count">0/8</span>
+        </button>
+        <button type="button" data-build="cannonTower" class="locked" title="5 Cannon Tower" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">5</span>
+          <span class="hotbar-count">0/8</span>
+        </button>
+        <button type="button" data-build="door" class="locked" title="6 Door" disabled>
+          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <span class="hotbar-key">6</span>
+          <span class="hotbar-count">0/50</span>
+        </button>
       </div>
     </div>
-    <button type="button" id="quests-toggle">Quests<span class="dock-badge" hidden></span></button>
+    <div id="dock-stack">
+      <button type="button" id="quests-toggle" title="Quests" aria-label="Quests">📜<span class="dock-badge" hidden></span></button>
+      <button type="button" id="shop-toggle" title="Shop" aria-label="Shop">🛒</button>
+      <button type="button" id="library-toggle" title="Library" aria-label="Library">📖</button>
+    </div>
     <aside id="quests" aria-label="Quests">
       <div id="quests-header">
         <span>Quests</span>
@@ -94,7 +174,6 @@
       </div>
       <div id="quests-content"></div>
     </aside>
-    <button type="button" id="shop-toggle">Shop</button>
     <aside id="shop" aria-label="Shop">
       <div id="shop-header">
         <span>Shop</span>
@@ -102,7 +181,6 @@
       </div>
       <div id="shop-content"></div>
     </aside>
-    <button type="button" id="library-toggle">Library</button>
     <aside id="library" aria-label="Library">
       <div id="library-header">
         <span>Library</span>

@@ -3,7 +3,7 @@ import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, building
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -22,7 +22,7 @@ type BuildingLevelRow = {
   aoeRadius?: number;
 };
 
-const PREVIEW = 52;
+const PREVIEW = 56;
 const WEAPON_ORDER = ["pickaxe", "bow", "sword", "hammer", "fireball", "spear", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
@@ -447,7 +447,7 @@ async function paintLook(
     const type = listZombieTypes().find((entry) => entry.visualId === look.visualId)?.type ?? 0;
     const view = createZombieView(type, false);
     view.root.position.set(PREVIEW / 2, PREVIEW / 2 + 10);
-    view.root.scale.set(type === ZombieType.TANK || type === ZombieType.BOOMER ? 0.9 : 1.15);
+    view.root.scale.set(type === ZombieType.TANK || type === ZombieType.BOOMER ? 1.12 : 1.42);
     app.stage.addChild(view.root);
     app.render();
     const ctx = canvas.getContext("2d");
@@ -468,17 +468,14 @@ async function paintLook(
     sprite.height = size;
     sprite.alpha = visual.alpha ?? 1;
   } else {
-    const visual = lookupWeaponVisual(look.visualId);
-    sprite.texture = atlasTexture(visual.frame);
-    const texW = Math.max(1, sprite.texture.width);
-    const texH = Math.max(1, sprite.texture.height);
-    if (texH >= texW) {
-      sprite.height = visual.size;
-      sprite.width = visual.size * (texW / texH);
-    } else {
-      sprite.width = visual.size;
-      sprite.height = visual.size * (texH / texW);
+    sprite.destroy();
+    if (look.visualId === "fireball00") {
+      drawFireballIcon(canvas, PREVIEW);
+      return;
     }
+    const visual = lookupWeaponVisual(look.visualId);
+    drawAtlasFrame(canvas, visual.frame, PREVIEW);
+    return;
   }
   sprite.position.set(PREVIEW / 2, PREVIEW / 2);
   app.stage.addChild(sprite);
