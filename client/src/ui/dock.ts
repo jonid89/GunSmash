@@ -1,5 +1,5 @@
-const DOCK_PANELS = ["library", "shop", "quests"] as const;
-const DOCK_TOGGLES = ["library-toggle", "shop-toggle", "quests-toggle"] as const;
+const DOCK_PANELS = ["looks", "library", "shop", "quests"] as const;
+const DOCK_TOGGLES = ["looks-toggle", "library-toggle", "shop-toggle", "quests-toggle"] as const;
 
 export function closeOtherDockPanels(exceptId: string): void {
   for (const id of DOCK_PANELS) {

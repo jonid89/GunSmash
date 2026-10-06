@@ -44,6 +44,8 @@ export const Player = schema(
     fireballLevel: t.uint8(),
     spearLevel: t.uint8(),
     staffLevel: t.uint8(),
+    skinColor: t.string(),
+    shirtColor: t.string(),
     isAdmin: t.boolean(),
   },
   "Player",

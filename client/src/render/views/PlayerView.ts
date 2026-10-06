@@ -1,4 +1,4 @@
-import { GAME_CONFIG, playerExtent } from "@zombs/shared";
+import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, playerExtent, shirtTint, skinTint } from "@zombs/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE } from "../palette";
 import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
@@ -60,6 +60,8 @@ export type PlayerView = {
   chargeAim: number;
   local: boolean;
   heldVisualId: string;
+  skinTint: number;
+  shirtTint: number;
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
 };
@@ -83,11 +85,11 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
 
   const body = partSprite("hero_body.png", BODY_WIDTH);
   body.anchor.set(0.5);
-  body.tint = PALETTE.player.skin;
+  body.tint = shirtTint(DEFAULT_SHIRT_COLOR);
 
   const head = partSprite("hero_head.png", HEAD_WIDTH);
   head.anchor.set(0.5);
-  head.tint = PALETTE.player.skin;
+  head.tint = skinTint(DEFAULT_SKIN_COLOR);
 
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
@@ -154,6 +156,8 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     chargeAim: 0,
     local: isLocal,
     heldVisualId: "sword00",
+    skinTint: skinTint(DEFAULT_SKIN_COLOR),
+    shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
     leftLegRest,
     rightLegRest,
   };
@@ -244,17 +248,29 @@ export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: n
   tick();
 }
 
+export function applyPlayerLooks(
+  view: PlayerView,
+  skinId: string | undefined,
+  shirtId: string | undefined,
+): void {
+  view.skinTint = skinTint(skinId);
+  view.shirtTint = shirtTint(shirtId);
+  if (view.head.destroyed || view.body.destroyed) {
+    return;
+  }
+  view.head.tint = view.skinTint;
+  view.body.tint = view.shirtTint;
+}
+
 export function playPlayerHeal(view: PlayerView): void {
-  const origBody = view.body.tint;
-  const origHead = view.head.tint;
   view.body.tint = PALETTE.fx.heal;
   view.head.tint = PALETTE.fx.heal;
   window.setTimeout(() => {
     if (view.body.destroyed) {
       return;
     }
-    view.body.tint = origBody;
-    view.head.tint = origHead;
+    view.body.tint = view.shirtTint;
+    view.head.tint = view.skinTint;
   }, 180);
   for (let i = 0; i < 3; i += 1) {
     const plus = new Text({

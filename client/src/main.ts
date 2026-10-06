@@ -1,6 +1,7 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
+import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
 import { colyseusHost, colyseusUrl, connectGameRoom, waitForInitialState } from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
 import { bindRoomMessages } from "./net/roomMessages";
@@ -24,7 +25,7 @@ async function boot(): Promise<void> {
   await loadAtlas();
   const portrait = document.getElementById("hp-portrait");
   if (portrait instanceof HTMLCanvasElement) {
-    drawAtlasFrame(portrait, "hero_head.png", 36);
+    drawAtlasFrame(portrait, "hero_head.png", 36, skinTint(DEFAULT_SKIN_COLOR));
   }
   const { world, ui, decorations, resources, buildings, actors, fx } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);

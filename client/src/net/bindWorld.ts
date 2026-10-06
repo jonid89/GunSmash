@@ -1,10 +1,10 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, ResourceType } from "@zombs/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
@@ -35,6 +35,7 @@ export function bindWorld(
     }
     const view = createPlayerView(sessionId, sessionId === room.sessionId);
     syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
+    applyPlayerLooks(view, player.skinColor, player.shirtColor);
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     let lastHp = player.hp ?? 0;
     let lastSword = Boolean(player.swordUnlocked);
@@ -45,6 +46,8 @@ export function bindWorld(
     let lastStaff = Boolean(player.staffUnlocked);
     let lastArmor = Boolean(player.armorUnlocked);
     let lastPotions = player.potions ?? 0;
+    let lastSkin = player.skinColor ?? DEFAULT_SKIN_COLOR;
+    let lastShirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
     events.onPlayerJoin(player, sessionId);
     layers.actors.addChild(view.root);
     playerViews.set(sessionId, view);
@@ -58,6 +61,13 @@ export function bindWorld(
         beginNearbyZombieAttacks(view.x, view.y);
       }
       lastHp = hp;
+      const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
+      const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
+      if (skin !== lastSkin || shirt !== lastShirt) {
+        lastSkin = skin;
+        lastShirt = shirt;
+        applyPlayerLooks(view, skin, shirt);
+      }
       if (sessionId === room.sessionId) {
         events.onLocalPlayerHud(player, hp);
         if (!lastSword && player.swordUnlocked) {

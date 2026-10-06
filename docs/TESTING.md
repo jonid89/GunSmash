@@ -363,3 +363,8 @@
 - [ ] UI flashes when buying weapons and floats emojis for quests/resources.
 - [ ] Healing potion triggers a green flash and floating plus signs.
 
+## 56. Player Avatar Looks
+- [ ] Player can access the Avatar Looks panel from the UI above the Quests button.
+- [ ] Player can select skin color and shirt color from different color options.
+- [ ] Selected colors save to the player schema and sync across all clients.
+

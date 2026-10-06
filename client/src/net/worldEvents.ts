@@ -1,7 +1,7 @@
 import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
-import { countZombies, setBossHud, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
+import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
@@ -52,6 +52,7 @@ export function createWorldEvents(room: Room) {
         setPotionCount(player.potions ?? 0);
         setStashOwned(localHasStash());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+        setHpPortrait(player.skinColor);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
       addLog(`join, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}`);
@@ -79,6 +80,7 @@ export function createWorldEvents(room: Room) {
       });
       setPotionCount(player.potions ?? 0);
       setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+      setHpPortrait(player.skinColor);
     },
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);

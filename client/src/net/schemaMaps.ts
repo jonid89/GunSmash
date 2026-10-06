@@ -40,6 +40,8 @@ export type PlayerLike = PosLike & {
   fireballLevel?: number;
   spearLevel?: number;
   staffLevel?: number;
+  skinColor?: string;
+  shirtColor?: string;
   isAdmin?: boolean;
 };
 

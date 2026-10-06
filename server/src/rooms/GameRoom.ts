@@ -2,6 +2,8 @@ import { timingSafeEqual } from "node:crypto";
 import { Room } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import {
+  DEFAULT_SHIRT_COLOR,
+  DEFAULT_SKIN_COLOR,
   GAME_CONFIG,
   MESSAGE,
 } from "@zombs/shared";
@@ -9,6 +11,7 @@ import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
+import { applyLooks } from "../sim/looks.js";
 import { addPlayTimeSecond, applyQuestClaim } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
@@ -128,6 +131,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       applyWeaponUpgrade(this.state, client.sessionId, message);
     });
 
+    this.onMessage(MESSAGE.SET_LOOKS, (client, message: unknown) => {
+      applyLooks(this.state, client.sessionId, message);
+    });
+
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
       applyQuestClaim(this.state, client.sessionId, message);
     });
@@ -219,6 +226,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.fireballLevel = 1;
     player.spearLevel = 1;
     player.staffLevel = 1;
+    player.skinColor = DEFAULT_SKIN_COLOR;
+    player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);

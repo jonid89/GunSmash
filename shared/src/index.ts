@@ -31,6 +31,18 @@ export {
 } from "./catalogs/weapons.js";
 export { isShopItemId, shopGemsCost, shopGoldCost, shopGrants, shopListing, type ShopItemId } from "./catalogs/shop.js";
 export {
+  DEFAULT_SHIRT_COLOR,
+  DEFAULT_SKIN_COLOR,
+  isShirtColorId,
+  isSkinColorId,
+  listShirtColors,
+  listSkinColors,
+  shirtTint,
+  skinTint,
+  type ShirtColorId,
+  type SkinColorId,
+} from "./catalogs/appearance.js";
+export {
   QUEST_CLAIMED_FIELD,
   isQuestId,
   listQuestIds,
@@ -98,6 +110,7 @@ export {
   type AuthAdminPayload,
   type BuyItemPayload,
   type UpgradeWeaponPayload,
+  type SetLooksPayload,
   type CheatPayload,
   type ClaimQuestPayload,
   type CollectVfxEvent,

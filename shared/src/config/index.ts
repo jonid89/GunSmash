@@ -7,6 +7,7 @@
  * Bosses: `bossCost` on the type, `bossBudget` on the wave. Exact cost match spawns that boss; else a mix that sums exactly.
  * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
  */
+import { APPEARANCE } from "./appearance.js";
 import { BUILDINGS } from "./buildings.js";
 import { SHOP, WEAPON_UPGRADES } from "./economy.js";
 import { PLAYER } from "./player.js";
@@ -19,6 +20,7 @@ export const GAME_CONFIG = {
   WORLD,
   VIEW,
   PLAYER,
+  APPEARANCE,
   WEAPONS,
   WEAPON_PROGRESSION,
   WEAPON_UPGRADES,

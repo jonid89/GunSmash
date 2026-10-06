@@ -18,6 +18,7 @@ export const MESSAGE = {
   CHEAT: "cheat",
   BUY_ITEM: "buy_item",
   UPGRADE_WEAPON: "upgrade_weapon",
+  SET_LOOKS: "set_looks",
   CLAIM_QUEST: "claim_quest",
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
@@ -146,6 +147,11 @@ export type BuyItemPayload = {
 
 export type UpgradeWeaponPayload = {
   weapon: string;
+};
+
+export type SetLooksPayload = {
+  skin?: string;
+  shirt?: string;
 };
 
 export type ClaimQuestPayload = {

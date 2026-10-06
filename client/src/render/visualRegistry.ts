@@ -128,7 +128,7 @@ export function atlasTexture(frame: string): Texture {
   return atlasSheet?.textures[frame] ?? Texture.EMPTY;
 }
 
-export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 36): void {
+export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 36, tint?: number): void {
   const texture = atlasTexture(frame);
   canvas.width = size;
   canvas.height = size;
@@ -145,8 +145,18 @@ export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 
   const scale = Math.min(size / rect.width, size / rect.height);
   const dw = rect.width * scale;
   const dh = rect.height * scale;
+  const dx = (size - dw) / 2;
+  const dy = (size - dh) / 2;
   ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, (size - dw) / 2, (size - dh) / 2, dw, dh);
+  ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, dx, dy, dw, dh);
+  if (tint !== undefined && tint !== 0xffffff) {
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = `#${tint.toString(16).padStart(6, "0")}`;
+    ctx.fillRect(dx, dy, dw, dh);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, dx, dy, dw, dh);
+    ctx.globalCompositeOperation = "source-over";
+  }
 }
 
 export function drawFireballIcon(canvas: HTMLCanvasElement, size = 36): void {

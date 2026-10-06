@@ -170,10 +170,18 @@
       </div>
     </div>
     <div id="dock-stack">
+      <button type="button" id="looks-toggle" title="Looks" aria-label="Looks">🎨</button>
       <button type="button" id="quests-toggle" title="Quests" aria-label="Quests">📜<span class="dock-badge" hidden></span></button>
       <button type="button" id="shop-toggle" title="Shop" aria-label="Shop">🛒</button>
       <button type="button" id="library-toggle" title="Library" aria-label="Library">📖</button>
     </div>
+    <aside id="looks" aria-label="Looks">
+      <div id="looks-header">
+        <span>Looks</span>
+        <button type="button" id="looks-close">Close</button>
+      </div>
+      <div id="looks-content"></div>
+    </aside>
     <aside id="quests" aria-label="Quests">
       <div id="quests-header">
         <span>Quests</span>

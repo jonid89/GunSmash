@@ -5,6 +5,7 @@ import { startBuildHotbar } from "./buildHotbar";
 import { startCheatPanel } from "./cheatPanel";
 import { startDebugOverlay } from "./debug";
 import { startLibrary } from "./library";
+import { startLooks } from "./looks";
 import { startQuests } from "./quests";
 import { startShop } from "./shop";
 
@@ -13,6 +14,7 @@ export function startSessionUi(
   app: Application,
   world: Container,
 ): void {
+  startLooks(room);
   startLibrary(room);
   startShop(room);
   startQuests(room);
