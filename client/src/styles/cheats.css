@@ -146,3 +146,23 @@
   opacity: 0.55;
   border-style: dashed;
 }
+#hotbar button.slot-flash {
+  animation: slot-flash 1.15s ease;
+}
+@keyframes slot-flash {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  28% {
+    box-shadow: 0 0 18px 5px rgba(255, 255, 255, 0.9);
+    transform: scale(1.16);
+    filter: brightness(1.8);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}

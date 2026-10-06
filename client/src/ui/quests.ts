@@ -9,6 +9,7 @@ import {
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
+import { spawnFloatEmoji } from "./floatFx";
 
 type QuestPlayer = {
   gems?: number;
@@ -108,6 +109,7 @@ export function startQuests(room: Room): () => void {
       return;
     }
     room.send(MESSAGE.CLAIM_QUEST, { quest });
+    spawnFloatEmoji(button, "💎");
   };
 
   toggle.addEventListener("click", onToggle);

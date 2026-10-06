@@ -298,3 +298,22 @@
     opacity: 0;
   }
 }
+.float-fx {
+  position: fixed;
+  z-index: 80;
+  transform: translate(-50%, 0);
+  font-size: 22px;
+  line-height: 1;
+  pointer-events: none;
+  animation: float-fx-up 0.85s ease-out forwards;
+}
+@keyframes float-fx-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -52px);
+  }
+}

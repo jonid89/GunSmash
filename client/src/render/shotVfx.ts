@@ -21,8 +21,8 @@ import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
 import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
-import { playPlayerSwingAt, closestPlayerView, heldSpriteRightWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
-import { beginBoomerFuse, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
+import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
+import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, heldSpriteRightWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -81,6 +81,12 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnMeleeSwing(fx, payload);
+      if (payload.weapon === "potion") {
+        const healed = closestPlayerView(payload.x, payload.y, 48);
+        if (healed) {
+          playPlayerHeal(healed);
+        }
+      }
       if (payload.weapon !== "spear") {
         playPlayerSwingAt(
           payload.x,
@@ -117,6 +123,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
     }
     if (payload.zombieId) {
       faceZombieToward(payload.zombieId, payload.endX, payload.endY);
+      beginZombieAttack(payload.zombieId);
     }
     spawnRangedZombieShot(fx, payload);
   });

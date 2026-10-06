@@ -18,6 +18,7 @@ import {
 import { getStateCallbacks } from "../net/colyseus";
 import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
+import { spawnFloatEmoji } from "./floatFx";
 
 type ShopPlayer = {
   gold?: number;
@@ -266,6 +267,13 @@ export function startShop(room: Room): () => void {
       return;
     }
     room.send(MESSAGE.BUY_ITEM, { item });
+    if (item === "woodbundle") {
+      spawnFloatEmoji(button, "🪵");
+    } else if (item === "stonebundle") {
+      spawnFloatEmoji(button, "🪨");
+    } else if (item === "goldbundle") {
+      spawnFloatEmoji(button, "💰");
+    }
   };
 
   toggle.addEventListener("click", onToggle);

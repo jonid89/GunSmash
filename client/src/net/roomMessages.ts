@@ -4,6 +4,7 @@ import type { Container } from "pixi.js";
 import { playBuildingDestroyed, playPlayerDead, playSell } from "../audio";
 import { listenForBaseDestroyed } from "../render/baseDestroyed";
 import { listenForShots } from "../render/shotVfx";
+import { findPlayerView, playPlayerDeath } from "../render/views/PlayerView";
 import { addLog } from "../ui/eventLog";
 import type { PlayerLike } from "./schemaMaps";
 
@@ -23,13 +24,19 @@ export function bindRoomMessages(
       playBuildingDestroyed();
     }
   });
-  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string }) => {
+  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string; x?: number; y?: number }) => {
     const sessionId = payload?.sessionId;
     if (!sessionId) {
       return;
     }
     if (sessionId === room.sessionId) {
       playPlayerDead();
+    }
+    const view = findPlayerView(sessionId);
+    if (view) {
+      const x = typeof payload.x === "number" ? payload.x : view.x;
+      const y = typeof payload.y === "number" ? payload.y : view.y;
+      playPlayerDeath(view, fx, x, y);
     }
     const player = room.state.players.get(sessionId) as PlayerLike | undefined;
     addLog(

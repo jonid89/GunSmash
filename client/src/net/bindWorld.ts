@@ -5,13 +5,13 @@ import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
-import { createZombieView, destroyZombieView, playBoomerDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
+import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
 export function bindWorld(
   room: Room,
-  layers: { actors: Container; resources: Container; buildings: Container; decorations: Container },
+  layers: { actors: Container; resources: Container; buildings: Container; decorations: Container; fx: Container },
 ): void {
   const events = createWorldEvents(room);
   const playerViews = new Map<string, PlayerView>();
@@ -55,6 +55,7 @@ export function bindWorld(
       const hp = player.hp ?? 0;
       if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
         events.onLocalPlayerDamaged();
+        beginNearbyZombieAttacks(view.x, view.y);
       }
       lastHp = hp;
       if (sessionId === room.sessionId) {
@@ -143,7 +144,7 @@ export function bindWorld(
       }, remain + 280);
       return;
     }
-    destroyZombieView(view);
+    playZombieDeath(view, layers.fx);
   });
 
   const addResource = (node: { type: string; x: number; y: number }, id: string): void => {

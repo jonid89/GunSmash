@@ -126,6 +126,8 @@ export type BoomerExplodeEvent = {
 
 export type PlayerDeadEvent = {
   sessionId: string;
+  x: number;
+  y: number;
 };
 
 export type BuildingRemovedEvent = {

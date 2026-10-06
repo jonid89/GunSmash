@@ -47,7 +47,7 @@ async function boot(): Promise<void> {
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
   startTips();
 
-  bindWorld(room, { actors, resources, buildings, decorations });
+  bindWorld(room, { actors, resources, buildings, decorations, fx });
   startSessionUi(room, app, world);
   bindRoomMessages(room, fx, ui, () => ({
     width: app.renderer.width,

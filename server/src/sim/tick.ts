@@ -110,7 +110,7 @@ function collectPlayerDeaths(
     if (godMode.has(sessionId) || player.hp > 0) {
       continue;
     }
-    deaths.push({ sessionId });
+    deaths.push({ sessionId, x: player.x, y: player.y });
   }
   return deaths;
 }

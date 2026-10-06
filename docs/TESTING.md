@@ -356,3 +356,10 @@
 - [ ] Hotbar weapon icons display the current weapon level.
 - [ ] Shop UI displays the upgrade button, gem cost, and stash requirements.
 
+## 55. Animations and VFX
+- [ ] Zombie heads and hands animate correctly during movement and attacks.
+- [ ] Zombie deaths spawn a bright green splash effect.
+- [ ] Player death spawns a rising, fading white ghost sprite.
+- [ ] UI flashes when buying weapons and floats emojis for quests/resources.
+- [ ] Healing potion triggers a green flash and floating plus signs.
+

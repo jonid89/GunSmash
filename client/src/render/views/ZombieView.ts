@@ -19,7 +19,19 @@ const SRC_TO_DISPLAY = BODY_WIDTH / BODY_SRC_W;
 const DOG_HEAD_OFFSET = { x: 97, y: 34 };
 // Cap center vs body center, in the same local space as the 36-wide body.
 const BOOMER_CAP_OFFSET = { x: 6, y: 42 };
+const HAND_WALK_ROT = 0.42;
+const HEAD_WALK_X = 3.3;
+const HEAD_WALK_FREQ = 3.4;
+const HEAD_ATTACK_ROT = 0.09;
+const HEAD_ATTACK_SPEED = 0.0065;
+const ATTACK_HAND_X = 4.5;
+const WARLOCK_SWING_ROT = 0.12;
+const SKELETON_SWING_ROT = 0.32;
+const ATTACK_MS = 720;
 const FUSE_INFLATE = 0.42;
+const DEATH_FALL_MS = 560;
+const DEATH_FALL_Y = 22;
+const DEATH_SPLASH_UNIT = 0.32 / 3;
 
 const rigs = new Set<ZombieView>();
 
@@ -35,6 +47,7 @@ export type ZombieView = {
   figure: Container;
   body: Sprite;
   head: Sprite;
+  headMount: Container;
   shirt?: Sprite | undefined;
   scale: number;
   skinTint: number;
@@ -44,12 +57,21 @@ export type ZombieView = {
   y: number;
   walkPhase: number;
   walkStep: number;
+  animOffset: number;
+  animRate: number;
   movingUntil: number;
+  attackUntil: number;
   fuseUntil: number;
   fuseDuration: number;
   facing: number;
   legPairs: LegPair[];
   hand?: Sprite | undefined;
+  cap?: Sprite | undefined;
+  handRest: { x: number; y: number };
+  headMountRest: { x: number; y: number };
+  handAttack: "thrust" | "swing" | "none";
+  swingRot: number;
+  deathSplash: boolean;
 };
 
 type ZombieLook = {
@@ -74,6 +96,9 @@ type ZombieLook = {
   hood?: string;
   hoodTint?: number;
   headOffsetSrc?: { x: number; y: number };
+  handAttack?: "thrust" | "swing" | "none";
+  swingRot?: number;
+  deathSplash?: boolean;
 };
 
 export function createZombieView(type = 0, track = true): ZombieView {
@@ -91,7 +116,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
   }
 
   const head = look.sourceScaleBody ? scaledSprite(look.head) : partSprite(look.head, HEAD_WIDTH);
-  head.anchor.set(0.5);
+  head.anchor.set(0, 1);
   if (look.skinTint !== undefined) {
     head.tint = look.skinTint;
   } else if (look.tintParts) {
@@ -100,14 +125,20 @@ export function createZombieView(type = 0, track = true): ZombieView {
 
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
+  let headCenterX = 0;
+  let headCenterY = bodyTop + HEAD_OVERLAP - head.height / 2;
   if (look.headOffsetSrc) {
-    head.position.set(
-      look.headOffsetSrc.x * SRC_TO_DISPLAY,
-      -look.headOffsetSrc.y * SRC_TO_DISPLAY,
-    );
-  } else {
-    head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
+    headCenterX = look.headOffsetSrc.x * SRC_TO_DISPLAY;
+    headCenterY = -look.headOffsetSrc.y * SRC_TO_DISPLAY;
   }
+  const headMountRest = {
+    x: headCenterX - head.width / 2,
+    y: headCenterY + head.height / 2,
+  };
+  const headMount = new Container();
+  headMount.position.set(headMountRest.x, headMountRest.y);
+  head.position.set(0, 0);
+  headMount.addChild(head);
 
   const legPairs = makeLegPairs(look, bodyBottom);
   figure.addChild(...legSprites(legPairs), body);
@@ -124,6 +155,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
   }
 
   let hand: Sprite | undefined;
+  const handRest = { x: HAND_SRC_X * SRC_TO_DISPLAY, y: bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY };
   if (look.hand) {
     hand = scaledSprite(look.hand);
     hand.anchor.set(0, 0.5);
@@ -134,13 +166,10 @@ export function createZombieView(type = 0, track = true): ZombieView {
         hand.tint = PALETTE.zombie.skin;
       }
     }
-    hand.position.set(HAND_SRC_X * SRC_TO_DISPLAY, bodyTop + HAND_SRC_Y * SRC_TO_DISPLAY);
-    if (!look.hood) {
-      figure.addChild(hand);
-    }
+    hand.position.set(handRest.x, handRest.y);
   }
 
-  figure.addChild(head);
+  figure.addChild(headMount);
 
   if (look.hood) {
     const hood = scaledSprite(look.hood);
@@ -148,11 +177,8 @@ export function createZombieView(type = 0, track = true): ZombieView {
     if (look.hoodTint !== undefined) {
       hood.tint = look.hoodTint;
     }
-    hood.position.set(head.x, head.y - head.height / 2);
-    figure.addChild(hood);
-    if (hand) {
-      figure.addChild(hand);
-    }
+    hood.position.set(head.width / 2, -head.height);
+    headMount.addChild(hood);
   }
 
   if (look.cap) {
@@ -161,8 +187,15 @@ export function createZombieView(type = 0, track = true): ZombieView {
     if (look.capTint !== undefined) {
       cap.tint = look.capTint;
     }
-    cap.position.set(body.x + BOOMER_CAP_OFFSET.x, body.y - BOOMER_CAP_OFFSET.y);
-    figure.addChild(cap);
+    cap.position.set(
+      body.x + BOOMER_CAP_OFFSET.x - headMountRest.x,
+      body.y - BOOMER_CAP_OFFSET.y - headMountRest.y,
+    );
+    headMount.addChild(cap);
+  }
+
+  if (hand) {
+    figure.addChild(hand);
   }
 
   let footLocal = 0;
@@ -180,6 +213,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     figure,
     body,
     head,
+    headMount,
     shirt,
     scale: look.scale,
     skinTint: look.skinTint ?? (look.tintParts ? PALETTE.zombie.skin : 0xffffff),
@@ -187,14 +221,22 @@ export function createZombieView(type = 0, track = true): ZombieView {
     id: "",
     x: 0,
     y: 0,
-    walkPhase: 0,
+    walkPhase: Math.random() * Math.PI * 2,
     walkStep: look.walkStep,
+    animOffset: Math.random() * Math.PI * 2,
+    animRate: 0.82 + Math.random() * 0.36,
     movingUntil: 0,
+    attackUntil: 0,
     fuseUntil: 0,
     fuseDuration: 800,
     facing: 1,
     legPairs,
     hand,
+    handRest,
+    headMountRest,
+    handAttack: look.handAttack ?? (look.hand ? "thrust" : "none"),
+    swingRot: look.swingRot ?? WARLOCK_SWING_ROT,
+    deathSplash: look.deathSplash !== false,
   };
   if (track) {
     rigs.add(view);
@@ -204,6 +246,19 @@ export function createZombieView(type = 0, track = true): ZombieView {
 
 export function setZombieViewId(view: ZombieView, id: string): void {
   view.id = id;
+  const h = hashId(id);
+  view.animOffset = ((h % 1024) / 1024) * Math.PI * 2;
+  view.animRate = 0.55 + ((h >>> 10) % 100) / 100 * 0.95;
+  view.walkPhase = ((h >>> 4) % 1024) / 1024 * Math.PI * 2;
+}
+
+function hashId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i += 1) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
 }
 
 export function pukeOriginWorld(id: string, fromHandTopRight = false): { x: number; y: number } | undefined {
@@ -221,11 +276,31 @@ export function pukeOriginWorld(id: string, fromHandTopRight = false): { x: numb
       };
     }
     return {
-      x: view.root.x + (view.head.x + view.head.width * 0.5) * sx,
-      y: view.root.y + view.figure.y + view.head.y * sy,
+      x: view.root.x + (view.headMount.x + view.head.width) * sx,
+      y: view.root.y + view.figure.y + (view.headMount.y - view.head.height * 0.5) * sy,
     };
   }
   return undefined;
+}
+
+export function beginZombieAttack(id: string, durationMs = ATTACK_MS): void {
+  for (const view of rigs) {
+    if (view.id !== id) {
+      continue;
+    }
+    view.attackUntil = performance.now() + durationMs;
+    return;
+  }
+}
+
+export function beginNearbyZombieAttacks(x: number, y: number, radius = 56): void {
+  const now = performance.now();
+  for (const view of rigs) {
+    if (Math.hypot(view.x - x, view.y - y) > radius) {
+      continue;
+    }
+    view.attackUntil = now + ATTACK_MS;
+  }
 }
 
 export function faceZombieToward(id: string, x: number, y: number): void {
@@ -251,6 +326,64 @@ export function beginBoomerFuse(id: string, durationMs = 800): void {
     startFuse(view, durationMs);
     return;
   }
+}
+
+export function playZombieDeath(view: ZombieView, fx: Container): void {
+  const splash = view.deathSplash ? new Sprite(atlasTexture("zombiePuker_puke.png")) : undefined;
+  if (splash) {
+    const texW = Math.max(1, splash.texture.width);
+    const texH = Math.max(1, splash.texture.height);
+    const unit = DEATH_SPLASH_UNIT;
+    splash.anchor.set(0.5);
+    splash.tint = PALETTE.fx.deathSplash;
+    splash.width = Math.max(28, texW * unit);
+    splash.height = Math.max(28, texW * unit) * (texH / texW);
+    splash.position.set(view.x, view.y);
+    splash.alpha = 0.95;
+    fx.addChild(splash);
+  }
+
+  const sx = view.figure.scale.x;
+  const sy = view.figure.scale.y;
+  const fall = new Container();
+  fall.position.set(
+    view.root.x + view.headMount.x * sx,
+    view.root.y + view.figure.y + view.headMount.y * sy,
+  );
+  fall.scale.set(sx, sy);
+  const startRot = view.headMount.rotation;
+  view.headMount.position.set(0, 0);
+  fall.addChild(view.headMount);
+  fx.addChild(fall);
+
+  const fallX = fall.x;
+  const fallY = fall.y;
+  const started = performance.now();
+  const tick = (): void => {
+    if ((!splash || splash.destroyed) && fall.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / DEATH_FALL_MS);
+    if (splash && !splash.destroyed) {
+      splash.alpha = 0.95 * (1 - t);
+      if (t >= 1) {
+        splash.destroy();
+      }
+    }
+    if (!fall.destroyed) {
+      fall.alpha = 1 - t;
+      fall.rotation = startRot + t * 0.85 * Math.sign(sx || 1);
+      fall.position.set(fallX, fallY + t * DEATH_FALL_Y);
+      if (t >= 1) {
+        fall.destroy();
+      }
+    }
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+    }
+  };
+  tick();
+  destroyZombieView(view);
 }
 
 export function playBoomerDeath(view: ZombieView, durationMs = 800): void {
@@ -323,13 +456,46 @@ export function tickZombieRigs(now: number, deltaMS: number): void {
         pair.left.position.set(mid + stride, pair.leftRest.y);
         pair.right.position.set(mid - stride, pair.rightRest.y);
       }
-      continue;
+    } else {
+      for (const pair of view.legPairs) {
+        pair.left.position.set(pair.leftRest.x, pair.leftRest.y);
+        pair.right.position.set(pair.rightRest.x, pair.rightRest.y);
+      }
     }
-    for (const pair of view.legPairs) {
-      pair.left.position.set(pair.leftRest.x, pair.leftRest.y);
-      pair.right.position.set(pair.rightRest.x, pair.rightRest.y);
-    }
+    poseZombieUpper(view, now);
   }
+}
+
+function poseZombieUpper(view: ZombieView, now: number): void {
+  const moving = now < view.movingUntil;
+  const attacking = now < view.attackUntil;
+  const walkBob = Math.sin(view.walkPhase);
+  const headWalk = Math.sin(view.walkPhase * HEAD_WALK_FREQ);
+  const attackClock = now + (view.animOffset / (Math.PI * 2)) * 2200;
+  const attackWave = Math.sin(attackClock * HEAD_ATTACK_SPEED * view.animRate);
+  const swingWave = Math.sin(attackClock * 0.006 * view.animRate + view.animOffset);
+  view.headMount.rotation = attacking ? attackWave * HEAD_ATTACK_ROT : 0;
+  view.headMount.position.set(
+    view.headMountRest.x + (moving ? headWalk * HEAD_WALK_X : 0),
+    view.headMountRest.y,
+  );
+
+  const hand = view.hand;
+  if (!hand) {
+    return;
+  }
+  if (attacking && view.handAttack === "thrust") {
+    hand.rotation = 0;
+    hand.position.set(view.handRest.x + ATTACK_HAND_X, view.handRest.y);
+    return;
+  }
+  if (attacking && view.handAttack === "swing") {
+    hand.rotation = swingWave * view.swingRot;
+    hand.position.set(view.handRest.x, view.handRest.y);
+    return;
+  }
+  hand.position.set(view.handRest.x, view.handRest.y);
+  hand.rotation = moving ? walkBob * HAND_WALK_ROT : 0;
 }
 
 function lookForType(type: number): ZombieLook {
@@ -369,6 +535,8 @@ function lookForType(type: number): ZombieLook {
       tiltBackLeg: true,
       walkStep: WALK_STEP,
       tintHand: false,
+      handAttack: "swing",
+      swingRot: WARLOCK_SWING_ROT,
     };
   }
   if (type === ZombieType.PUKER) {
@@ -387,6 +555,7 @@ function lookForType(type: number): ZombieLook {
       tintLegs: true,
       tiltBackLeg: true,
       walkStep: WALK_STEP,
+      handAttack: "none",
     };
   }
   if (type === ZombieType.BOOMER) {
@@ -423,6 +592,9 @@ function lookForType(type: number): ZombieLook {
       tintLegs: false,
       tiltBackLeg: false,
       walkStep: WALK_STEP,
+      handAttack: "swing",
+      swingRot: SKELETON_SWING_ROT,
+      deathSplash: false,
     };
   }
   if (type === ZombieType.DOG || type === ZombieType.BIGDOG) {

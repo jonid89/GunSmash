@@ -1,5 +1,5 @@
 import { GAME_CONFIG, playerExtent } from "@zombs/shared";
-import { Container, Graphics, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE } from "../palette";
 import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 
@@ -25,22 +25,29 @@ const SWING_MS = 180;
 const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
 const HERO_SCALE = 0.75;
+const GHOST_MS = 900;
+const HEAL_MS = 520;
 
 const rigs = new Set<PlayerView>();
 
 export type PlayerView = {
   root: Container;
+  living: Container;
   figure: Container;
+  body: Sprite;
+  head: Sprite;
   leftLeg: Sprite;
   rightLeg: Sprite;
   weaponMount: Container;
   weaponSprite: Sprite;
   slash: Graphics;
   hpFill: Graphics;
+  sessionId: string;
   x: number;
   y: number;
   walkPhase: number;
   movingUntil: number;
+  deadUntil: number;
   swingUntil: number;
   swingFrom: number;
   swingTo: number;
@@ -59,12 +66,13 @@ export type PlayerView = {
 
 export function createPlayerView(sessionId: string, isLocal = false): PlayerView {
   const root = new Container();
+  const living = new Container();
   const figure = new Container();
   figure.scale.set(HERO_SCALE);
 
   const highlight = new Graphics();
   highlight.circle(0, 0, HIGHLIGHT_RADIUS).fill({ color: colorFromId(sessionId), alpha: 0.4 });
-  root.addChild(highlight);
+  living.addChild(highlight);
 
   const leftLeg = partSprite("hero_leg.png", LEG_WIDTH);
   const rightLeg = partSprite("hero_leg.png", LEG_WIDTH);
@@ -101,33 +109,39 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
   const footLocal = Math.max(leftLeg.y + leftLeg.height, rightLeg.y + rightLeg.height);
   figure.position.set(0, offsetToPlantBottom(footLocal, HERO_SCALE, PLAYER_RADIUS));
-  root.addChild(figure);
+  living.addChild(figure);
 
   const slash = new Graphics();
-  root.addChild(slash);
+  living.addChild(slash);
 
   const barY = figure.y + (head.y - head.height / 2) * HERO_SCALE - 10;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
-  root.addChild(hpBg);
+  living.addChild(hpBg);
 
   const hpFill = new Graphics();
-  root.addChild(hpFill);
+  living.addChild(hpFill);
   setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP, barY);
+  root.addChild(living);
 
   const view: PlayerView = {
     root,
+    living,
     figure,
+    body,
+    head,
     leftLeg,
     rightLeg,
     weaponMount,
     weaponSprite: weapon,
     slash,
     hpFill,
+    sessionId,
     x: 0,
     y: 0,
     walkPhase: 0,
     movingUntil: 0,
+    deadUntil: 0,
     swingUntil: 0,
     swingFrom: REST_WEAPON,
     swingTo: REST_WEAPON,
@@ -193,6 +207,89 @@ function heldPose(visualId: string): { heldScale: number; idleAngleOffsetDeg: nu
 export function destroyPlayerView(view: PlayerView): void {
   rigs.delete(view);
   view.root.destroy();
+}
+
+export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: number): void {
+  const now = performance.now();
+  view.deadUntil = now + GHOST_MS;
+  view.living.visible = false;
+  const ghost = new Container();
+  ghost.position.set(x, y + view.figure.y);
+  const body = partSprite("hero_body.png", BODY_WIDTH);
+  body.anchor.set(0.5);
+  body.tint = 0xffffff;
+  body.alpha = 0.7;
+  const head = partSprite("hero_head.png", HEAD_WIDTH);
+  head.anchor.set(0.5);
+  head.tint = 0xffffff;
+  head.alpha = 0.7;
+  const bodyTop = -body.height / 2;
+  head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
+  ghost.addChild(body, head);
+  ghost.scale.set(HERO_SCALE);
+  fx.addChild(ghost);
+  const tick = (): void => {
+    if (ghost.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - now) / GHOST_MS);
+    ghost.alpha = 1 - t;
+    ghost.position.set(x, y + view.figure.y - t * 72);
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    ghost.destroy();
+  };
+  tick();
+}
+
+export function playPlayerHeal(view: PlayerView): void {
+  const origBody = view.body.tint;
+  const origHead = view.head.tint;
+  view.body.tint = PALETTE.fx.heal;
+  view.head.tint = PALETTE.fx.heal;
+  window.setTimeout(() => {
+    if (view.body.destroyed) {
+      return;
+    }
+    view.body.tint = origBody;
+    view.head.tint = origHead;
+  }, 180);
+  for (let i = 0; i < 3; i += 1) {
+    const plus = new Text({
+      text: "+",
+      style: { fontFamily: "Arial", fontSize: 16, fontWeight: "700", fill: PALETTE.fx.heal },
+    });
+    plus.anchor.set(0.5);
+    plus.position.set((i - 1) * 10, view.head.y - 8);
+    view.figure.addChild(plus);
+    const started = performance.now();
+    const ox = plus.x;
+    const tick = (): void => {
+      if (plus.destroyed) {
+        return;
+      }
+      const t = Math.min(1, (performance.now() - started) / HEAL_MS);
+      plus.alpha = 1 - t;
+      plus.position.set(ox, view.head.y - 8 - t * 28);
+      if (t < 1) {
+        window.requestAnimationFrame(tick);
+        return;
+      }
+      plus.destroy();
+    };
+    tick();
+  }
+}
+
+export function findPlayerView(sessionId: string): PlayerView | undefined {
+  for (const view of rigs) {
+    if (view.sessionId === sessionId) {
+      return view;
+    }
+  }
+  return undefined;
 }
 
 export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: number): void {
@@ -276,6 +373,13 @@ export function playPlayerSwingAt(
 
 export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
+    if (now >= view.deadUntil) {
+      view.living.visible = true;
+    }
+    if (now < view.deadUntil) {
+      view.slash.clear();
+      continue;
+    }
     if (now < view.movingUntil) {
       view.walkPhase += deltaMS * WALK_STEP;
       const mid = (view.leftLegRest.x + view.rightLegRest.x) / 2;

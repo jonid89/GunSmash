@@ -114,11 +114,15 @@ export function setActiveTool(tool: ActiveTool): void {
 }
 
 export function setSwordUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !swordOwned;
   swordOwned = unlocked;
   if (activeTool === "SWORD" && !swordOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("sword");
+  }
 }
 
 export function setStashOwned(owned: boolean): void {
@@ -131,47 +135,67 @@ export function setStashOwned(owned: boolean): void {
 }
 
 export function setBowUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !bowOwned;
   bowOwned = unlocked;
   if (activeTool === "BOW" && !bowOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("bow");
+  }
 }
 
 export function setHammerUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !hammerOwned;
   hammerOwned = unlocked;
   if (activeTool === "HAMMER" && !hammerOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("hammer");
+  }
 }
 
 export function setFireballUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !fireballOwned;
   fireballOwned = unlocked;
   if (activeTool === "FIREBALL" && !fireballOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("fireball");
+  }
 }
 
 export function setSpearUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !spearOwned;
   spearOwned = unlocked;
   if (activeTool === "SPEAR" && !spearOwned) {
     activeTool = "PICKAXE";
   }
   syncHotbarChrome();
-}
-
-export function setPotionCount(count: number): void {
-  potionCount = Math.max(0, Math.round(count));
-  syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("spear");
+  }
 }
 
 export function setStaffUnlocked(unlocked: boolean): void {
+  const gained = unlocked && !staffOwned;
   staffOwned = unlocked;
   if (activeTool === "STAFF" && !staffOwned) {
     activeTool = "PICKAXE";
   }
+  syncHotbarChrome();
+  if (gained) {
+    flashToolSlot("staff");
+  }
+}
+
+export function setPotionCount(count: number): void {
+  potionCount = Math.max(0, Math.round(count));
   syncHotbarChrome();
 }
 
@@ -402,5 +426,18 @@ function syncHotbarChrome(): void {
     }
     button.classList.toggle("selected", type === selectedType);
   }
+}
+
+function flashToolSlot(tool: string): void {
+  const button = document.querySelector<HTMLButtonElement>(`#hotbar [data-tool="${tool}"]`);
+  if (!button) {
+    return;
+  }
+  button.classList.remove("slot-flash");
+  void button.offsetWidth;
+  button.classList.add("slot-flash");
+  window.setTimeout(() => {
+    button.classList.remove("slot-flash");
+  }, 1200);
 }
 

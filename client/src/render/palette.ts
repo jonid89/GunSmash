@@ -19,10 +19,10 @@ export const PALETTE = {
       boomerCap: 0x3a6ea5,
       boomerBlink: 0xe53935,
       warlockSkin: 0x7a8a6e,
-      warlockCloth: 0x1b0e3d,
+      warlockCloth: 0x271558,
     },
     world: {
-      grass: 0x4b8b3b, // Grounded, easy-on-the-eyes meadow green for the large surface area
+      grass: 0x568440, // Grounded, easy-on-the-eyes meadow green for the large surface area
       grassEdge: 0x356628, // Deep shadow edge for readable tile separation
       night: 0x141b36,
       canvas: 0x092328,
@@ -51,6 +51,8 @@ export const PALETTE = {
       lightningCore: 0xffffff,
       collect: 0xfef08a,
       puke: 0x6e7a32,
+      deathSplash: 0x2ee86a,
+      heal: 0x4ade80,
       fireballBall: 0xffd000,
       fireballFire: 0xff5a00,
       warlockBall: 0xd8b4fe,
