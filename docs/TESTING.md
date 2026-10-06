@@ -337,3 +337,8 @@
 - [ ] Bows and arrow towers render using the new arrow sprite.
 - [ ] Library previews accurately reflect the new item sprites.
 
+## 52. Building Art and Level Indicators
+- [ ] Towers and stash render with new unique sprites.
+- [ ] Corner ribbons display on combat towers and tint correctly based on level.
+- [ ] Old rotating hero-head is removed from towers.
+

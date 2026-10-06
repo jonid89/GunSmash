@@ -46,14 +46,25 @@ const PLAYER_VISUAL: PlayerVisual = {
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: { sizeScale: 1.5, frame: "stash.png" },
+  stash00: { sizeScale: 1.5, frame: "castle_stash.png" },
   wall00: { sizeScale: 1.2, frame: "wall00.png" },
   wall01: { sizeScale: 1.2, frame: "wall01.png" },
-  tower00: { sizeScale: 1.3, frame: "tower00.png" },
-  tower01: { sizeScale: 1.3, frame: "tower01.png" },
-  tower02: { sizeScale: 1.3, frame: "tower01.png" },
+  arrowTower: { sizeScale: 1.3, frame: "arrow_tower.png" },
+  mageTower: { sizeScale: 1.3, frame: "mage_tower.png" },
+  cannonTower: { sizeScale: 1.3, frame: "cannon_tower.png" },
   door00: { sizeScale: 1.2, frame: "wall00.png", alpha: 0.6 },
 };
+
+const TOWER_RIBBON_FRAME = "towers_ribbons.png";
+const TOWER_RIBBON_TINTS = [
+  PALETTE.buildings.ribbon.yellow,
+  PALETTE.buildings.ribbon.orange,
+  PALETTE.buildings.ribbon.green,
+  PALETTE.buildings.ribbon.blue,
+  PALETTE.buildings.ribbon.brown,
+  PALETTE.buildings.ribbon.black,
+  PALETTE.buildings.ribbon.gold,
+] as const;
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombieNormal: { size: 52, frame: "zombieNormal_body.png" },
@@ -123,6 +134,16 @@ export function lookupPlayerVisual(): PlayerVisual {
 
 export function lookupBuildingVisual(visualId: string): BuildingVisual {
   return BUILDING_VISUALS[visualId] ?? FALLBACK_BUILDING;
+}
+
+export function towerRibbonTexture(): Texture {
+  return atlasTexture(TOWER_RIBBON_FRAME);
+}
+
+export function towerRibbonTint(level: number): number {
+  const last = TOWER_RIBBON_TINTS.length - 1;
+  const index = Math.min(last, Math.max(0, Math.round(level) - 1));
+  return TOWER_RIBBON_TINTS[index] ?? PALETTE.buildings.ribbon.yellow;
 }
 
 export function lookupZombieVisual(visualId: string): ZombieVisual {

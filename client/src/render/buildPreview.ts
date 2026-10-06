@@ -1,9 +1,9 @@
-import { GAME_CONFIG, buildingLevelStats, buildingVisualId } from "@zombs/shared";
+import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
 import { PALETTE } from "./palette";
-import { atlasTexture, lookupBuildingVisual } from "./visualRegistry";
+import { atlasTexture, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "./visualRegistry";
 
 export function startBuildPreview(world: Container): () => void {
   const root = new Container();
@@ -12,8 +12,12 @@ export function startBuildPreview(world: Container): () => void {
   const ghost = new Sprite();
   ghost.anchor.set(0.5);
   ghost.alpha = 0.5;
+  const ribbon = new Sprite();
+  ribbon.anchor.set(0.5);
+  ribbon.alpha = 0.5;
   root.addChild(range);
   root.addChild(ghost);
+  root.addChild(ribbon);
   world.addChild(root);
 
   return () => {
@@ -30,6 +34,16 @@ export function startBuildPreview(world: Container): () => void {
     ghost.width = size;
     ghost.height = size;
     ghost.alpha = 0.5 * (visual.alpha ?? 1);
+    if (isCombatTower(type)) {
+      ribbon.texture = towerRibbonTexture();
+      ribbon.width = size;
+      ribbon.height = size;
+      ribbon.tint = towerRibbonTint(1);
+      ribbon.alpha = 0.5;
+      ribbon.visible = true;
+    } else {
+      ribbon.visible = false;
+    }
     root.position.set(cell.x, cell.y);
     range.clear();
     if (stats.range > 0) {

@@ -1,7 +1,7 @@
 import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
-import { atlasTexture, lookupBuildingVisual, lookupPlayerVisual, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, lookupBuildingVisual, offsetToPlantBottom, towerRibbonTexture, towerRibbonTint } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
@@ -10,7 +10,7 @@ const towerShooters = new Map<string, Sprite>();
 export type BuildingView = {
   root: Container;
   body: Sprite;
-  shooter?: Sprite;
+  ribbon?: Sprite;
   hpFill: Graphics;
   barY: number;
   lastHp: number;
@@ -30,16 +30,11 @@ export function createBuildingView(
   applyBuildingSprite(body, type, level);
   root.addChild(body);
 
-  let shooter: Sprite | undefined;
+  let ribbon: Sprite | undefined;
   if (isCombatTower(type)) {
-    const hero = lookupPlayerVisual();
-    shooter = new Sprite(atlasTexture(hero.frame));
-    shooter.anchor.set(0.5);
-    shooter.tint = PALETTE.player.skin;
-    shooter.width = size * 0.42;
-    shooter.height = size * 0.42;
-    shooter.position.set(0, body.y);
-    root.addChild(shooter);
+    ribbon = new Sprite();
+    applyTowerRibbon(ribbon, body, level);
+    root.addChild(ribbon);
   }
 
   const barY = body.y - size / 2 - 10;
@@ -51,8 +46,8 @@ export function createBuildingView(
   root.addChild(hpFill);
   setBuildingHealthBar(hpFill, type, hp, barY, level);
 
-  return shooter
-    ? { root, body, shooter, hpFill, barY, lastHp: hp, lastLevel: level }
+  return ribbon
+    ? { root, body, ribbon, hpFill, barY, lastHp: hp, lastLevel: level }
     : { root, body, hpFill, barY, lastHp: hp, lastLevel: level };
 }
 
@@ -77,11 +72,14 @@ export function aimTowerShooter(id: string, startX: number, startY: number, endX
 }
 
 export function setBuildingAppearance(
-  body: Sprite,
+  view: BuildingView,
   type: string,
   level: number,
 ): void {
-  applyBuildingSprite(body, type, level);
+  applyBuildingSprite(view.body, type, level);
+  if (view.ribbon) {
+    applyTowerRibbon(view.ribbon, view.body, level);
+  }
 }
 
 export function setBuildingHealthBar(
@@ -108,4 +106,13 @@ function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   body.height = size;
   body.alpha = visual.alpha ?? 1;
   body.position.set(0, offsetToPlantBottom(size / 2, 1, GAME_CONFIG.WORLD.GRID_SIZE / 2));
+}
+
+function applyTowerRibbon(ribbon: Sprite, body: Sprite, level: number): void {
+  ribbon.texture = towerRibbonTexture();
+  ribbon.anchor.set(0.5);
+  ribbon.width = body.width;
+  ribbon.height = body.height;
+  ribbon.position.copyFrom(body.position);
+  ribbon.tint = towerRibbonTint(level);
 }

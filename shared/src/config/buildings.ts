@@ -1,5 +1,4 @@
 const BUILDING_MAX_LEVEL = 10;
-const TOWER_VISUALS = ["tower00", "tower01", "tower02"] as const;
 
 type BuildingLevelRow = {
   wood: number;
@@ -23,6 +22,7 @@ function buildingLevels(make: (level: number) => BuildingLevelRow): Record<numbe
 
 function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, BuildingLevelRow> {
   const cannon = kind === "cannon";
+  const visualId = kind === "arrow" ? "arrowTower" : kind === "mage" ? "mageTower" : "cannonTower";
   return buildingLevels((level) => {
     const row: BuildingLevelRow = {
       wood: level === 1 ? 20 : 30 + 10 * level,
@@ -40,7 +40,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       damage: cannon ? 10 + 4 * level : 5 + 5 * level,
       cooldown: cannon ? Math.max(400, 1600 - 200 * level) : Math.max(150, 600 - 100 * level),
       range: 150 + Math.max(0, level - 2) * 25,
-      visualId: TOWER_VISUALS[(level - 1) % TOWER_VISUALS.length] ?? "tower00",
+      visualId,
     };
     if (cannon) {
       row.aoeRadius = 60 + 10 * level;

@@ -6,7 +6,7 @@ import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { createZombieView, destroyZombieView, playBoomerDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
-import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
+import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
 export function bindWorld(
@@ -203,7 +203,6 @@ export function bindWorld(
     view.root.position.set(building.x, building.y);
     layers.buildings.addChild(view.root);
     buildingViews.set(id, view);
-    registerTowerShooter(id, view.shooter);
     view.lastHp = building.hp ?? 0;
     view.lastLevel = level;
     if (buildingsReady) {
@@ -213,7 +212,7 @@ export function bindWorld(
     callbacks(building).onChange(() => {
       const nextLevel = building.level ?? 1;
       view.root.position.set(building.x, building.y);
-      setBuildingAppearance(view.body, building.type, nextLevel);
+      setBuildingAppearance(view, building.type, nextLevel);
       setBuildingHealthBar(
         view.hpFill,
         building.type,

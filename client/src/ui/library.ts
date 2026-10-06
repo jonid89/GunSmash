@@ -1,12 +1,13 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, listZombieTypes, stashGoldPerSecond, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, listZombieTypes, stashGoldPerSecond, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
+import { atlasTexture, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
+type LibraryLook = { kind: "building" | "zombie" | "weapon"; visualId: string; level?: number };
 type LibraryTab = "buildings" | "weapons" | "enemies";
 
 type BuildingLevelRow = {
@@ -281,6 +282,7 @@ function addBuildingGroup(
     addCard(levels, `${buildingDisplayName(type)} Level ${level}`, lines, {
       kind: "building",
       visualId: stats.visualId,
+      level: Number(level),
     });
   }
 
@@ -403,7 +405,7 @@ function addCard(
   content: HTMLElement,
   name: string,
   lines: string[],
-  look?: { kind: "building" | "zombie" | "weapon"; visualId: string },
+  look?: LibraryLook,
 ): void {
   const card = document.createElement("div");
   card.className = "library-card";
@@ -437,7 +439,7 @@ function addCard(
 
 async function paintLook(
   canvas: HTMLCanvasElement,
-  look: { kind: "building" | "zombie" | "weapon"; visualId: string },
+  look: LibraryLook,
 ): Promise<void> {
   const app = await getPreviewApp();
   clearStage(app);
@@ -480,15 +482,27 @@ async function paintLook(
   }
   sprite.position.set(PREVIEW / 2, PREVIEW / 2);
   app.stage.addChild(sprite);
+  let ribbon: Sprite | undefined;
+  if (look.kind === "building" && isCombatTower(look.visualId)) {
+    ribbon = new Sprite(towerRibbonTexture());
+    ribbon.anchor.set(0.5);
+    ribbon.width = sprite.width;
+    ribbon.height = sprite.height;
+    ribbon.tint = towerRibbonTint(look.level ?? 1);
+    ribbon.position.set(PREVIEW / 2, PREVIEW / 2);
+    app.stage.addChild(ribbon);
+  }
   app.render();
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     sprite.destroy();
+    ribbon?.destroy();
     return;
   }
   ctx.clearRect(0, 0, PREVIEW, PREVIEW);
   ctx.drawImage(app.canvas, 0, 0, PREVIEW, PREVIEW);
   sprite.destroy();
+  ribbon?.destroy();
   app.stage.removeChildren();
 }
 

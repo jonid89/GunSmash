@@ -64,6 +64,17 @@ export const PALETTE = {
       other: 0xf87171,
       stash: 0xfbbf24,
     },
+    buildings: {
+      ribbon: {
+        yellow: 0xfaff6d,
+        orange: 0xf3a316,
+        green: 0x22c55e,
+        blue: 0x2563eb,
+        brown: 0x7c4a1e,
+        black: 0x1f1f1f,
+        gold: 0xda841d,
+      },
+    },
     ui: {
       bg: 0x1e1e2f,
       panel: 0x2b2d42,
