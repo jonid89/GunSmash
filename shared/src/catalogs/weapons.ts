@@ -12,6 +12,41 @@ export const WeaponType = {
 
 export type WeaponType = (typeof WeaponType)[keyof typeof WeaponType];
 
+export type WeaponLevelStats = {
+  damage: number;
+  range: number;
+  cooldown: number;
+  cone: number;
+  amount?: number;
+  repair?: number;
+  knockback?: number;
+  aoeRadius?: number;
+  chainCount?: number;
+  chainRange?: number;
+};
+
+export type WeaponLevelFields = {
+  pickaxeLevel?: number;
+  bowLevel?: number;
+  swordLevel?: number;
+  hammerLevel?: number;
+  fireballLevel?: number;
+  spearLevel?: number;
+  staffLevel?: number;
+};
+
+type PerLevel = {
+  damage?: number;
+  range?: number;
+  cooldown?: number;
+  amount?: number;
+  repair?: number;
+  knockback?: number;
+  aoeRadius?: number;
+  chainCount?: number;
+  chainRange?: number;
+};
+
 export function isWeaponType(value: string): value is WeaponType {
   return Object.hasOwn(GAME_CONFIG.WEAPONS, value);
 }
@@ -26,4 +61,79 @@ export function weaponVisualId(type: WeaponType): string {
 
 export function weaponConeRad(degrees: number): number {
   return (degrees * Math.PI) / 180;
+}
+
+export function weaponMaxLevel(): number {
+  return GAME_CONFIG.WEAPON_PROGRESSION.maxLevel;
+}
+
+export function playerWeaponLevel(player: WeaponLevelFields, type: WeaponType): number {
+  const raw =
+    type === WeaponType.PICKAXE
+      ? player.pickaxeLevel
+      : type === WeaponType.BOW
+        ? player.bowLevel
+        : type === WeaponType.SWORD
+          ? player.swordLevel
+          : type === WeaponType.HAMMER
+            ? player.hammerLevel
+            : type === WeaponType.FIREBALL
+              ? player.fireballLevel
+              : type === WeaponType.SPEAR
+                ? player.spearLevel
+                : player.staffLevel;
+  return clampWeaponLevel(raw ?? 1);
+}
+
+export function weaponStats(type: WeaponType, level = 1): WeaponLevelStats {
+  const def = GAME_CONFIG.WEAPONS[type];
+  const steps = clampWeaponLevel(level) - 1;
+  const per = def.perLevel as PerLevel;
+  const minCd = GAME_CONFIG.WEAPON_PROGRESSION.minCooldown;
+  const stats: WeaponLevelStats = {
+    damage: scaled(def.damage, per.damage, steps, 1),
+    range: scaled(def.range, per.range, steps, 1),
+    cooldown: scaled(def.cooldown, per.cooldown, steps, minCd),
+    cone: def.cone,
+  };
+  if ("amount" in def) {
+    stats.amount = scaled(def.amount, per.amount, steps, 1);
+  }
+  if ("repair" in def) {
+    stats.repair = scaled(def.repair, per.repair, steps, 1);
+  }
+  if ("knockback" in def) {
+    stats.knockback = scaled(def.knockback, per.knockback, steps, 0);
+  }
+  if ("aoeRadius" in def) {
+    stats.aoeRadius = scaled(def.aoeRadius, per.aoeRadius, steps, 1);
+  }
+  if ("chainCount" in def) {
+    stats.chainCount = scaled(def.chainCount, per.chainCount, steps, 1);
+  }
+  if ("chainRange" in def) {
+    stats.chainRange = scaled(def.chainRange, per.chainRange, steps, 1);
+  }
+  return stats;
+}
+
+export function weaponUpgradeMinStash(): number {
+  return GAME_CONFIG.WEAPON_UPGRADES.minStashLevel;
+}
+
+export function weaponUpgradeGemCost(type: WeaponType, currentLevel: number): number {
+  const base = GAME_CONFIG.WEAPON_UPGRADES.gems[type];
+  const level = Math.max(1, Math.floor(currentLevel));
+  return base * level;
+}
+
+function clampWeaponLevel(level: number): number {
+  if (!Number.isFinite(level)) {
+    return 1;
+  }
+  return Math.min(weaponMaxLevel(), Math.max(1, Math.floor(level)));
+}
+
+function scaled(base: number, per: number | undefined, steps: number, min: number): number {
+  return Math.max(min, Math.round(base + steps * (per ?? 0)));
 }

@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, listZombieTypes, stashGoldPerSecond, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, stashGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
 import { PALETTE, toCss } from "../render/palette";
@@ -37,6 +37,13 @@ type PlayerUnlocks = {
   fireballUnlocked?: boolean;
   spearUnlocked?: boolean;
   staffUnlocked?: boolean;
+  pickaxeLevel?: number;
+  bowLevel?: number;
+  swordLevel?: number;
+  hammerLevel?: number;
+  fireballLevel?: number;
+  spearLevel?: number;
+  staffLevel?: number;
 };
 
 let getWaveIndex = (): number => 1;
@@ -302,8 +309,8 @@ function renderWeapons(content: HTMLElement): void {
   ];
   let shown = 0;
   for (const id of ids) {
-    const stats = weapons[id as keyof typeof weapons];
-    if (!stats) {
+    const def = weapons[id as keyof typeof weapons];
+    if (!def) {
       continue;
     }
     if (id === "sword" && !getSwordUnlocked()) {
@@ -325,42 +332,54 @@ function renderWeapons(content: HTMLElement): void {
       continue;
     }
     shown += 1;
+    const player = libraryRoom?.state.players?.get(libraryRoom.sessionId) as PlayerUnlocks | undefined;
+    const level = isWeaponType(id) ? playerWeaponLevel(player ?? {}, id) : 1;
+    const stats = isWeaponType(id) ? weaponStats(id, level) : undefined;
     const lines: string[] = [];
-    if ("damage" in stats) {
+    if (stats) {
+      lines.push(`Level ${level}/${weaponMaxLevel()}`);
       lines.push(`Damage ${stats.damage}`);
-    }
-    if ("repair" in stats) {
-      lines.push(`Repair ${stats.repair}`);
-    }
-    if ("amount" in stats) {
-      lines.push(`Harvest ${stats.amount}`);
-    }
-    if ("range" in stats) {
+      if (stats.repair !== undefined) {
+        lines.push(`Repair ${stats.repair}`);
+      }
+      if (stats.amount !== undefined) {
+        lines.push(`Harvest ${stats.amount}`);
+      }
       lines.push(`Range ${stats.range}`);
-    }
-    if ("cooldown" in stats) {
       lines.push(`Cooldown ${stats.cooldown} ms`);
-    }
-    if ("cone" in stats) {
       lines.push(`Cone ${stats.cone}°`);
+      if (stats.knockback !== undefined) {
+        lines.push(`Knockback ${stats.knockback}`);
+      }
+      if (stats.aoeRadius !== undefined) {
+        lines.push(`AoE ${stats.aoeRadius}`);
+      }
+      if (stats.chainCount !== undefined) {
+        lines.push(`Chain ${stats.chainCount}`);
+      }
+      if (stats.chainRange !== undefined) {
+        lines.push(`Chain range ${stats.chainRange}`);
+      }
     }
-    if ("knockback" in stats) {
-      lines.push(`Knockback ${stats.knockback}`);
-    }
-    if ("aoeRadius" in stats) {
-      lines.push(`AoE ${stats.aoeRadius}`);
-    }
-    if ("chainCount" in stats) {
-      lines.push(`Chain ${stats.chainCount}`);
-    }
-    if ("chainRange" in stats) {
-      lines.push(`Chain range ${stats.chainRange}`);
-    }
-    addCard(content, titleCase(id), lines, {
+    addCard(content, `${titleCase(id)}  L${level}`, lines, {
       kind: "weapon",
-      visualId: stats.visualId,
+      visualId: def.visualId,
     });
   }
+  const potion = GAME_CONFIG.ITEMS.potion;
+  const potions =
+    (libraryRoom?.state.players?.get(libraryRoom.sessionId) as { potions?: number } | undefined)?.potions ?? 0;
+  shown += 1;
+  addCard(
+    content,
+    "Healing Potion",
+    [
+      `Restores ${potion.heal} HP`,
+      `Stack ${potions}/${potion.maxStack}`,
+      `Cooldown ${potion.cooldown} ms`,
+    ],
+    { kind: "weapon", visualId: potion.visualId },
+  );
   if (shown === 0) {
     addEmpty(content, "Unlock a weapon to see it here.");
   }

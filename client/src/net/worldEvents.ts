@@ -2,7 +2,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playBuild, playDamage, playUpgrade } from "../audio";
 import { countZombies, setBossHud, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
-import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked } from "../ui/buildHotbar";
+import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
@@ -40,6 +40,15 @@ export function createWorldEvents(room: Room) {
         setFireballUnlocked(Boolean(player.fireballUnlocked));
         setSpearUnlocked(Boolean(player.spearUnlocked));
         setStaffUnlocked(Boolean(player.staffUnlocked));
+        setWeaponLevels({
+          pickaxe: player.pickaxeLevel ?? 1,
+          bow: player.bowLevel ?? 1,
+          sword: player.swordLevel ?? 1,
+          hammer: player.hammerLevel ?? 1,
+          fireball: player.fireballLevel ?? 1,
+          spear: player.spearLevel ?? 1,
+          staff: player.staffLevel ?? 1,
+        });
         setPotionCount(player.potions ?? 0);
         setStashOwned(localHasStash());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
@@ -59,6 +68,15 @@ export function createWorldEvents(room: Room) {
       setFireballUnlocked(Boolean(player.fireballUnlocked));
       setSpearUnlocked(Boolean(player.spearUnlocked));
       setStaffUnlocked(Boolean(player.staffUnlocked));
+      setWeaponLevels({
+        pickaxe: player.pickaxeLevel ?? 1,
+        bow: player.bowLevel ?? 1,
+        sword: player.swordLevel ?? 1,
+        hammer: player.hammerLevel ?? 1,
+        fireball: player.fireballLevel ?? 1,
+        spear: player.spearLevel ?? 1,
+        staff: player.staffLevel ?? 1,
+      });
       setPotionCount(player.potions ?? 0);
       setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     },

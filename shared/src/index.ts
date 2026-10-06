@@ -15,7 +15,20 @@ export {
   stashGoldPerSecond,
   towerCombatStats,
 } from "./catalogs/buildings.js";
-export { WeaponType, isWeaponType, weaponConeRad, weaponDef, weaponVisualId } from "./catalogs/weapons.js";
+export {
+  WeaponType,
+  isWeaponType,
+  playerWeaponLevel,
+  weaponConeRad,
+  weaponDef,
+  weaponMaxLevel,
+  weaponStats,
+  weaponUpgradeGemCost,
+  weaponUpgradeMinStash,
+  weaponVisualId,
+  type WeaponLevelFields,
+  type WeaponLevelStats,
+} from "./catalogs/weapons.js";
 export { isShopItemId, shopGemsCost, shopGoldCost, shopGrants, shopListing, type ShopItemId } from "./catalogs/shop.js";
 export {
   QUEST_CLAIMED_FIELD,
@@ -84,6 +97,7 @@ export {
   type BuildingRemovedEvent,
   type AuthAdminPayload,
   type BuyItemPayload,
+  type UpgradeWeaponPayload,
   type CheatPayload,
   type ClaimQuestPayload,
   type CollectVfxEvent,

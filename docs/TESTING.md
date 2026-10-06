@@ -349,3 +349,10 @@
 - [ ] Fade-out spawn message appears correctly at the center of the screen.
 - [ ] Layout matches the new top, bottom, and side corner definitions.
 
+## 54. Weapon Upgrades
+- [ ] Level 1 weapons start with weaker base stats.
+- [ ] Weapon upgrades cost Gems and require a Level 5 Stash.
+- [ ] Weapon stats scale correctly based on the player's weapon level.
+- [ ] Hotbar weapon icons display the current weapon level.
+- [ ] Shop UI displays the upgrade button, gem cost, and stash requirements.
+

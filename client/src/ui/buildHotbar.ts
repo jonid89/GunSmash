@@ -23,6 +23,15 @@ let staffOwned = false;
 let potionCount = 0;
 let stashOwned = false;
 let hotbarRoom: Room | undefined;
+const weaponLevels: Record<string, number> = {
+  pickaxe: 1,
+  bow: 1,
+  sword: 1,
+  hammer: 1,
+  fireball: 1,
+  spear: 1,
+  staff: 1,
+};
 
 export function getSelectedBuilding(): SelectedBuilding {
   return selectedType;
@@ -163,6 +172,11 @@ export function setStaffUnlocked(unlocked: boolean): void {
   if (activeTool === "STAFF" && !staffOwned) {
     activeTool = "PICKAXE";
   }
+  syncHotbarChrome();
+}
+
+export function setWeaponLevels(next: Partial<typeof weaponLevels>): void {
+  Object.assign(weaponLevels, next);
   syncHotbarChrome();
 }
 
@@ -348,6 +362,18 @@ function syncHotbarChrome(): void {
       }
       button.classList.toggle("locked", potionCount <= 0);
       button.disabled = false;
+    }
+    const levelBadge = button.querySelector(".hotbar-level");
+    if (levelBadge && tool && isWeaponType(tool)) {
+      const owned =
+        tool === "pickaxe" ||
+        (tool === "bow" && bow) ||
+        (tool === "sword" && sword) ||
+        (tool === "hammer" && hammer) ||
+        (tool === "fireball" && fireball) ||
+        (tool === "spear" && spear) ||
+        (tool === "staff" && staff);
+      levelBadge.textContent = owned ? `Lvl: ${weaponLevels[tool] ?? 1}` : "";
     }
     const selected =
       (tool === "pickaxe" && activeTool === "PICKAXE") ||

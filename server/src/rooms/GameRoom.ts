@@ -8,6 +8,7 @@ import {
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
+import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { addPlayTimeSecond, applyQuestClaim } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
@@ -123,6 +124,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       applyShopPurchase(this.state, client.sessionId, message);
     });
 
+    this.onMessage(MESSAGE.UPGRADE_WEAPON, (client, message: unknown) => {
+      applyWeaponUpgrade(this.state, client.sessionId, message);
+    });
+
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
       applyQuestClaim(this.state, client.sessionId, message);
     });
@@ -207,6 +212,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.staffUnlocked = false;
     player.armorUnlocked = false;
     player.potions = 0;
+    player.pickaxeLevel = 1;
+    player.bowLevel = 1;
+    player.swordLevel = 1;
+    player.hammerLevel = 1;
+    player.fireballLevel = 1;
+    player.spearLevel = 1;
+    player.staffLevel = 1;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);

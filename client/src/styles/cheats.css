@@ -86,9 +86,9 @@
 }
 #hotbar button {
   position: relative;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 6px 4px 14px;
+  min-width: 52px;
+  min-height: 52px;
+  padding: 6px 4px 16px;
   text-align: center;
 }
 .hotbar-icon {
@@ -107,6 +107,19 @@
   opacity: 0.85;
   pointer-events: none;
 }
+.hotbar-level {
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  color: #fde68a;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
 .hotbar-count {
   position: absolute;
   right: 3px;
@@ -114,6 +127,20 @@
   font-size: 9px;
   line-height: 1;
   pointer-events: none;
+}
+#tool-row [data-tool="potion"] .hotbar-count {
+  top: 2px;
+  right: 3px;
+  bottom: auto;
+  min-width: 14px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(15, 15, 18, 0.78);
+  color: #fde68a;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
 }
 #hotbar button.locked {
   opacity: 0.55;

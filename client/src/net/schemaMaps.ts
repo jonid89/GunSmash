@@ -33,6 +33,13 @@ export type PlayerLike = PosLike & {
   spearUnlocked?: boolean;
   staffUnlocked?: boolean;
   armorUnlocked?: boolean;
+  pickaxeLevel?: number;
+  bowLevel?: number;
+  swordLevel?: number;
+  hammerLevel?: number;
+  fireballLevel?: number;
+  spearLevel?: number;
+  staffLevel?: number;
   isAdmin?: boolean;
 };
 

@@ -5,7 +5,9 @@ import {
   aabbFromCenter,
   buildingLevelStats,
   closestPointOnAabb,
+  playerWeaponLevel,
   weaponConeRad,
+  weaponStats,
   type CollectVfxEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -16,9 +18,7 @@ import { hitZombiesInCone } from "./combat.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { ZombieKillCtx } from "./zombieSpecial.js";
 
-const pickaxe = GAME_CONFIG.WEAPONS.pickaxe;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
-const COOLDOWN_SEC = pickaxe.cooldown / 1000;
 
 export function applyHarvest(
   state: GameState,
@@ -43,21 +43,22 @@ export function applyHarvest(
       continue;
     }
 
-    const node = closestNodeInHarvestCone(state, player.x, player.y, player.aim);
+    const pickaxe = weaponStats(WeaponType.PICKAXE, playerWeaponLevel(player, WeaponType.PICKAXE));
+    const node = closestNodeInHarvestCone(state, player.x, player.y, player.aim, pickaxe.range, pickaxe.cone);
     if (node) {
       if (node.type === ResourceType.WOOD) {
-        player.wood += pickaxe.amount;
-        player.lifetimeWoodGathered = Math.min(0xffffffff, (player.lifetimeWoodGathered ?? 0) + pickaxe.amount);
+        player.wood += pickaxe.amount ?? 0;
+        player.lifetimeWoodGathered = Math.min(0xffffffff, (player.lifetimeWoodGathered ?? 0) + (pickaxe.amount ?? 0));
       } else if (node.type === ResourceType.STONE) {
-        player.stone += pickaxe.amount;
-        player.lifetimeStoneGathered = Math.min(0xffffffff, (player.lifetimeStoneGathered ?? 0) + pickaxe.amount);
+        player.stone += pickaxe.amount ?? 0;
+        player.lifetimeStoneGathered = Math.min(0xffffffff, (player.lifetimeStoneGathered ?? 0) + (pickaxe.amount ?? 0));
       }
       collectVfx.push({ x: node.x, y: node.y });
     }
 
-    repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair);
+    repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair ?? 0);
     hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash, killCtx);
-    cooldowns.set(sessionId, COOLDOWN_SEC);
+    cooldowns.set(sessionId, pickaxe.cooldown / 1000);
     swings.push({
       x: player.x,
       y: player.y,
@@ -101,10 +102,17 @@ function repairOwnedBuildingsInCone(
   }
 }
 
-function closestNodeInHarvestCone(state: GameState, x: number, y: number, aim: number) {
-  const coneHalf = weaponConeRad(pickaxe.cone);
+function closestNodeInHarvestCone(
+  state: GameState,
+  x: number,
+  y: number,
+  aim: number,
+  range: number,
+  cone: number,
+) {
+  const coneHalf = weaponConeRad(cone);
   let closest: { type: string; x: number; y: number } | undefined;
-  let closestDist: number = pickaxe.range;
+  let closestDist: number = range;
   for (const node of state.resources.values()) {
     const dx = node.x - x;
     const dy = node.y - y;

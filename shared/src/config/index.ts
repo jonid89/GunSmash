@@ -8,10 +8,10 @@
  * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
  */
 import { BUILDINGS } from "./buildings.js";
-import { SHOP } from "./economy.js";
+import { SHOP, WEAPON_UPGRADES } from "./economy.js";
 import { PLAYER } from "./player.js";
 import { QUESTS } from "./quests.js";
-import { ITEMS, WEAPONS } from "./weapons.js";
+import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
 import { WAVES, ZOMBIES } from "./zombies.js";
 
@@ -20,6 +20,8 @@ export const GAME_CONFIG = {
   VIEW,
   PLAYER,
   WEAPONS,
+  WEAPON_PROGRESSION,
+  WEAPON_UPGRADES,
   BUILDINGS,
   ZOMBIES,
   WAVES,

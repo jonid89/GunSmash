@@ -310,7 +310,7 @@ function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
   return false;
 }
 
-function ownerStashLevel(state: GameState, ownerId: string): number {
+export function ownerStashLevel(state: GameState, ownerId: string): number {
   let level = 0;
   for (const building of state.buildings.values()) {
     if (building.ownerId === ownerId && building.type === BuildingType.STASH) {

@@ -17,6 +17,7 @@ export const MESSAGE = {
   BUILDING_REMOVED: "building_removed",
   CHEAT: "cheat",
   BUY_ITEM: "buy_item",
+  UPGRADE_WEAPON: "upgrade_weapon",
   CLAIM_QUEST: "claim_quest",
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
@@ -139,6 +140,10 @@ export type CheatPayload = {
 
 export type BuyItemPayload = {
   item: string;
+};
+
+export type UpgradeWeaponPayload = {
+  weapon: string;
 };
 
 export type ClaimQuestPayload = {

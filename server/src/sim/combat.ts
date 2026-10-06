@@ -3,8 +3,10 @@ import {
   WeaponType,
   clampToMap,
   distSqPointToVerticalCapsule,
+  playerWeaponLevel,
   rayHitsVerticalCapsule,
   weaponConeRad,
+  weaponStats,
   zombieExtent,
   zombieExtentMax,
   zombieHalfLen,
@@ -22,14 +24,7 @@ import type { BuildingContext } from "./buildings.js";
 import type { RegenContext } from "./regen.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
 
-const { bow, fireball, sword, hammer, spear, staff } = GAME_CONFIG.WEAPONS;
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
-const BOW_COOLDOWN_SEC = bow.cooldown / 1000;
-const FIREBALL_COOLDOWN_SEC = fireball.cooldown / 1000;
-const STAFF_COOLDOWN_SEC = staff.cooldown / 1000;
-const SWORD_COOLDOWN_SEC = sword.cooldown / 1000;
-const HAMMER_COOLDOWN_SEC = hammer.cooldown / 1000;
-const SPEAR_COOLDOWN_SEC = spear.cooldown / 1000;
 
 export function resolveHitscan(
   state: GameState,
@@ -58,6 +53,7 @@ export function resolveHitscan(
       if (!player.fireballUnlocked) {
         continue;
       }
+      const fireball = weaponStats(WeaponType.FIREBALL, playerWeaponLevel(player, WeaponType.FIREBALL));
       const hit = firstZombieInAim(
         state,
         player.x,
@@ -71,8 +67,8 @@ export function resolveHitscan(
       if (hit) {
         damageZombie(state, player, hit.id, fireball.damage, hash, killCtx);
       }
-      applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius, fireball.damage, killCtx);
-      cooldowns.set(sessionId, FIREBALL_COOLDOWN_SEC);
+      applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx);
+      cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
         x: player.x,
         y: player.y,
@@ -88,6 +84,7 @@ export function resolveHitscan(
       if (!player.staffUnlocked) {
         continue;
       }
+      const staff = weaponStats(WeaponType.STAFF, playerWeaponLevel(player, WeaponType.STAFF));
       const hit = firstZombieInAim(
         state,
         player.x,
@@ -101,9 +98,9 @@ export function resolveHitscan(
       const chain: { x: number; y: number }[] = [];
       if (hit) {
         damageZombie(state, player, hit.id, staff.damage, hash, killCtx);
-        chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount, staff.chainRange, staff.damage, killCtx));
+        chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount ?? 0, staff.chainRange ?? 0, staff.damage, killCtx));
       }
-      cooldowns.set(sessionId, STAFF_COOLDOWN_SEC);
+      cooldowns.set(sessionId, staff.cooldown / 1000);
       const shot: ShotEvent = {
         x: player.x,
         y: player.y,
@@ -122,6 +119,7 @@ export function resolveHitscan(
     if (!player.bowUnlocked) {
       continue;
     }
+    const bow = weaponStats(WeaponType.BOW, playerWeaponLevel(player, WeaponType.BOW));
     const hit = firstZombieInAim(
       state,
       player.x,
@@ -135,7 +133,7 @@ export function resolveHitscan(
     }
     const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
     const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
-    cooldowns.set(sessionId, BOW_COOLDOWN_SEC);
+    cooldowns.set(sessionId, bow.cooldown / 1000);
     shots.push({
       x: player.x,
       y: player.y,
@@ -172,6 +170,7 @@ export function resolveMelee(
       if (!player.hammerUnlocked) {
         continue;
       }
+      const hammer = weaponStats(WeaponType.HAMMER, playerWeaponLevel(player, WeaponType.HAMMER));
       const hits = hitZombiesInCone(
         state,
         player,
@@ -182,9 +181,9 @@ export function resolveMelee(
         killCtx,
       );
       for (const id of hits) {
-        knockbackZombie(state, hash, player.x, player.y, id, hammer.knockback);
+        knockbackZombie(state, hash, player.x, player.y, id, hammer.knockback ?? 0);
       }
-      cooldowns.set(sessionId, HAMMER_COOLDOWN_SEC);
+      cooldowns.set(sessionId, hammer.cooldown / 1000);
       swings.push({
         x: player.x,
         y: player.y,
@@ -198,8 +197,9 @@ export function resolveMelee(
       if (!player.spearUnlocked) {
         continue;
       }
+      const spear = weaponStats(WeaponType.SPEAR, playerWeaponLevel(player, WeaponType.SPEAR));
       hitZombiesAlongThrust(state, player, spear.range, spear.damage, hash, killCtx);
-      cooldowns.set(sessionId, SPEAR_COOLDOWN_SEC);
+      cooldowns.set(sessionId, spear.cooldown / 1000);
       swings.push({
         x: player.x,
         y: player.y,
@@ -212,8 +212,9 @@ export function resolveMelee(
     if (!player.swordUnlocked) {
       continue;
     }
+    const sword = weaponStats(WeaponType.SWORD, playerWeaponLevel(player, WeaponType.SWORD));
     hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
-    cooldowns.set(sessionId, SWORD_COOLDOWN_SEC);
+    cooldowns.set(sessionId, sword.cooldown / 1000);
     swings.push({
       x: player.x,
       y: player.y,
