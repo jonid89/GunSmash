@@ -5,13 +5,14 @@ import {
   buildingWalkableForPlayers,
   capsuleExtent,
   playerExtent,
+  playerHalfLen,
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
+  zombieCapsule,
   zombieExtentMax,
-  zombieHalfLen,
-  zombieRadius,
   type Aabb,
   type Capsule,
+  type CapsuleAxis,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
@@ -27,13 +28,14 @@ export function separateFromBuildings(
   radius: number,
   halfLen: number,
   excludeZombieId?: string,
+  axis?: CapsuleAxis,
 ): { x: number; y: number } {
   const extent = capsuleExtent(radius, halfLen);
   const boxes = hash.nearbyBuildingAabbs(x, y, extent + BUILDING_QUERY_PAD);
   const capsules = nearbyZombieCapsules(state, hash, x, y, extent, excludeZombieId);
   appendPlayerCapsules(state, hash, x, y, extent, capsules);
   appendResourceSolids(state, boxes, capsules);
-  return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
+  return separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules);
 }
 
 export function separatePlayer(
@@ -44,7 +46,7 @@ export function separatePlayer(
   collideWithZombies: boolean,
 ): { x: number; y: number } {
   const radius = GAME_CONFIG.PLAYER.RADIUS;
-  const halfLen = GAME_CONFIG.PLAYER.HALF_LEN;
+  const halfLen = playerHalfLen();
   const extent = playerExtent();
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
@@ -101,7 +103,7 @@ function appendPlayerCapsules(
       x: player.x,
       y: player.y,
       radius: GAME_CONFIG.PLAYER.RADIUS,
-      halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+      halfLen: playerHalfLen(),
     });
   }
 }
@@ -124,12 +126,7 @@ function nearbyZombieCapsules(
     if (!zombie) {
       continue;
     }
-    capsules.push({
-      x: zombie.x,
-      y: zombie.y,
-      radius: zombieRadius(zombie.type),
-      halfLen: zombieHalfLen(zombie.type),
-    });
+    capsules.push(zombieCapsule(zombie.x, zombie.y, zombie.type));
   }
   return capsules;
 }
@@ -145,15 +142,25 @@ function separateAgainst(
   const halfLen = moving.halfLen;
   for (let pass = 0; pass < SEPARATION_PASSES; pass += 1) {
     for (const box of boxes) {
-      const resolved = resolveCapsuleAabb({ x, y, radius, halfLen }, box);
+      const resolved = resolveCapsuleAabb(makeCapsule(x, y, radius, halfLen, moving.axis), box);
       x = resolved.x;
       y = resolved.y;
     }
     for (const solid of capsules) {
-      const resolved = resolveCapsuleCapsule({ x, y, radius, halfLen }, solid);
+      const resolved = resolveCapsuleCapsule(makeCapsule(x, y, radius, halfLen, moving.axis), solid);
       x = resolved.x;
       y = resolved.y;
     }
   }
   return { x, y };
+}
+
+function makeCapsule(
+  x: number,
+  y: number,
+  radius: number,
+  halfLen: number,
+  axis?: CapsuleAxis,
+): Capsule {
+  return axis === "x" ? { x, y, radius, halfLen, axis } : { x, y, radius, halfLen };
 }

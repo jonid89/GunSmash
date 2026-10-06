@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "../GameConfig.js";
+import type { Capsule, CapsuleAxis } from "../math/collision.js";
 
 export type ZombieTypeDef = {
   id: string;
@@ -21,6 +22,7 @@ export type ZombieTypeDef = {
   projectile?: "puke" | "fireball";
   knockback?: number;
   focus?: "stash" | "player";
+  capsuleAxis?: "x" | "y";
 };
 
 export type ZombieTypeEntry = ZombieTypeDef & { type: number };
@@ -108,14 +110,48 @@ export function zombieVisualId(type: number): string {
 }
 
 export function zombieRadius(type: number): number {
-  return zombieDef(type).radius ?? GAME_CONFIG.ZOMBIES.RADIUS;
+  const height = zombieCollisionHeight(type);
+  if (zombieCapsuleAxis(type) === "x") {
+    return height / 2;
+  }
+  const configured = zombieDef(type).radius ?? GAME_CONFIG.ZOMBIES.RADIUS;
+  return Math.min(configured, height / 2);
 }
 
 export function zombieHalfLen(type: number): number {
-  return zombieDef(type).halfLen ?? GAME_CONFIG.ZOMBIES.HALF_LEN;
+  if (zombieCapsuleAxis(type) === "x") {
+    return zombieDef(type).halfLen ?? GAME_CONFIG.ZOMBIES.HALF_LEN;
+  }
+  return Math.max(0, zombieCollisionHeight(type) / 2 - zombieRadius(type));
+}
+
+export function zombieCapsuleAxis(type: number): CapsuleAxis {
+  return zombieDef(type).capsuleAxis === "x" ? "x" : "y";
+}
+
+export function zombieCapsule(x: number, y: number, type: number): Capsule {
+  return {
+    x,
+    y,
+    radius: zombieRadius(type),
+    halfLen: zombieHalfLen(type),
+    axis: zombieCapsuleAxis(type),
+  };
+}
+
+export function playerHalfLen(): number {
+  return gridFitHalfLen(GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN);
 }
 
 export function zombieExtent(type: number): number {
+  const radius = zombieRadius(type);
+  if (zombieCapsuleAxis(type) === "x") {
+    return radius;
+  }
+  return radius + zombieHalfLen(type);
+}
+
+export function zombieQueryExtent(type: number): number {
   return zombieRadius(type) + zombieHalfLen(type);
 }
 
@@ -129,13 +165,25 @@ export function zombieRadiusMax(): number {
 
 export function zombieExtentMax(): number {
   return Math.max(
-    ...listZombieTypes().map((entry) => zombieExtent(entry.type)),
+    ...listZombieTypes().map((entry) => zombieQueryExtent(entry.type)),
     GAME_CONFIG.ZOMBIES.RADIUS + GAME_CONFIG.ZOMBIES.HALF_LEN,
   );
 }
 
 export function playerExtent(): number {
-  return GAME_CONFIG.PLAYER.RADIUS + GAME_CONFIG.PLAYER.HALF_LEN;
+  return GAME_CONFIG.PLAYER.RADIUS + playerHalfLen();
+}
+
+/** ~3/4 of this type's sprite height, matching the player's collision-to-sprite ratio. */
+function zombieCollisionHeight(type: number): number {
+  return 2 * playerExtent() * (zombieVisualScale(type) / GAME_CONFIG.PLAYER.SPRITE_SCALE);
+}
+
+/** Keep vertical capsules inside one grid cell so they can walk a 1-tile corridor. */
+function gridFitHalfLen(radius: number, halfLen: number): number {
+  const slack = 2;
+  const cap = (GAME_CONFIG.WORLD.GRID_SIZE - slack) / 2 - radius;
+  return Math.min(halfLen, Math.max(0, cap));
 }
 
 export function isBossZombie(type: number): boolean {

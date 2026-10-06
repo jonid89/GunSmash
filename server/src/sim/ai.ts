@@ -7,7 +7,10 @@ import {
   zombieAttackRange,
   zombieDef,
   playerExtent,
-  zombieExtent,
+  playerHalfLen,
+  zombieCapsule,
+  zombieCapsuleAxis,
+  zombieQueryExtent,
   zombieHalfLen,
   zombieRadius,
   zombieStats,
@@ -126,10 +129,11 @@ export function chaseNearestPlayer(
       zombieRadius(zombie.type),
       zombieHalfLen(zombie.type),
       id,
+      zombieCapsuleAxis(zombie.type),
     );
     zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertZombie(id, zombie.x, zombie.y, zombieExtent(zombie.type));
+    hash.upsertZombie(id, zombie.x, zombie.y, zombieQueryExtent(zombie.type));
     tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners);
   }
 
@@ -364,12 +368,7 @@ function buildingTargets(
   include: (building: Building) => boolean,
 ): SiegeTarget[] {
   const out: SiegeTarget[] = [];
-  const capsule = {
-    x,
-    y,
-    radius: zombieRadius(zombieType),
-    halfLen: zombieHalfLen(zombieType),
-  };
+  const capsule = zombieCapsule(x, y, zombieType);
   for (const [id, building] of state.buildings) {
     if (!include(building)) {
       continue;
@@ -388,13 +387,8 @@ function contactingBuilding(
   y: number,
   zombieType: number,
 ): { id: string; building: Building } | undefined {
-  const capsule = {
-    x,
-    y,
-    radius: zombieRadius(zombieType),
-    halfLen: zombieHalfLen(zombieType),
-  };
-  const reach = zombieExtent(zombieType) + GAME_CONFIG.WORLD.GRID_SIZE;
+  const capsule = zombieCapsule(x, y, zombieType);
+  const reach = zombieQueryExtent(zombieType) + GAME_CONFIG.WORLD.GRID_SIZE;
   let best: { id: string; building: Building } | undefined;
   let bestDist = MELEE_CONTACT_EPS;
   for (const id of hash.nearbyBuildingIds(x, y, reach)) {
@@ -430,15 +424,12 @@ function pruneMissing(
 }
 
 function playerCapsuleGap(zx: number, zy: number, zombieType: number, px: number, py: number): number {
-  return verticalCapsuleGap(
-    { x: zx, y: zy, radius: zombieRadius(zombieType), halfLen: zombieHalfLen(zombieType) },
-    {
-      x: px,
-      y: py,
-      radius: GAME_CONFIG.PLAYER.RADIUS,
-      halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
-    },
-  );
+  return verticalCapsuleGap(zombieCapsule(zx, zy, zombieType), {
+    x: px,
+    y: py,
+    radius: GAME_CONFIG.PLAYER.RADIUS,
+    halfLen: playerHalfLen(),
+  });
 }
 
 function clamp(value: number, min: number, max: number): number {

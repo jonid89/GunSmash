@@ -3,14 +3,18 @@ import {
   WeaponType,
   clampToMap,
   distSqPointToVerticalCapsule,
+  closestPointOnCapsuleSpine,
   playerWeaponLevel,
   rayHitsVerticalCapsule,
   weaponConeRad,
   weaponStats,
-  zombieExtent,
+  zombieCapsule,
+  zombieCapsuleAxis,
   zombieExtentMax,
   zombieHalfLen,
+  zombieQueryExtent,
   zombieRadius,
+  playerHalfLen,
   verticalCapsuleGap,
   type ShotEvent,
   type SwordSwingEvent,
@@ -237,13 +241,9 @@ export function hitZombiesInCone(
 ): string[] {
   const hits: string[] = [];
   for (const [id, zombie] of state.zombies) {
-    const dx = zombie.x - player.x;
-    const qy = clamp(
-      player.y,
-      zombie.y - zombieHalfLen(zombie.type),
-      zombie.y + zombieHalfLen(zombie.type),
-    );
-    const dy = qy - player.y;
+    const closest = closestPointOnCapsuleSpine(zombieCapsule(zombie.x, zombie.y, zombie.type), player.x, player.y);
+    const dx = closest.x - player.x;
+    const dy = closest.y - player.y;
     const dist = Math.hypot(dx, dy);
     if (dist <= 0 || dist > range) {
       continue;
@@ -278,16 +278,11 @@ function hitZombiesAlongThrust(
     x: player.x,
     y: player.y,
     radius: GAME_CONFIG.PLAYER.RADIUS,
-    halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+    halfLen: playerHalfLen(),
   };
   const hits: string[] = [];
   for (const [id, zombie] of state.zombies) {
-    const cap = {
-      x: zombie.x,
-      y: zombie.y,
-      radius: zombieRadius(zombie.type),
-      halfLen: zombieHalfLen(zombie.type),
-    };
+    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
     const alongRay = rayHitsVerticalCapsule(player.x, player.y, dirX, dirY, range, cap);
     const touching = verticalCapsuleGap(playerCap, cap) <= 2;
     if (alongRay === undefined && !touching) {
@@ -377,12 +372,7 @@ function applyAoe(
     if (!zombie) {
       continue;
     }
-    const cap = {
-      x: zombie.x,
-      y: zombie.y,
-      radius: zombieRadius(zombie.type),
-      halfLen: zombieHalfLen(zombie.type),
-    };
+    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
     if (distSqPointToVerticalCapsule(x, y, cap) > radius * radius) {
       continue;
     }
@@ -416,10 +406,11 @@ function knockbackZombie(
     zombieRadius(zombie.type),
     zombieHalfLen(zombie.type),
     zombieId,
+    zombieCapsuleAxis(zombie.type),
   );
   zombie.x = separated.x;
   zombie.y = separated.y;
-  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieExtent(zombie.type));
+  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieQueryExtent(zombie.type));
 }
 
 function damageZombie(
@@ -464,12 +455,7 @@ function firstZombieInAim(
   let closestT = range + 1;
 
   for (const [id, zombie] of state.zombies) {
-    const cap = {
-      x: zombie.x,
-      y: zombie.y,
-      radius: zombieRadius(zombie.type),
-      halfLen: zombieHalfLen(zombie.type),
-    };
+    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
     const t = rayHitsVerticalCapsule(originX, originY, dirX, dirY, range, cap);
     if (t === undefined || t >= closestT) {
       continue;

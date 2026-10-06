@@ -1,7 +1,7 @@
-import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { Container, Graphics, Sprite } from "pixi.js";
+import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
-import { atlasTexture, lookupBuildingVisual, offsetToPlantBottom, towerRibbonTexture, towerRibbonTint } from "../visualRegistry";
+import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
@@ -23,8 +23,6 @@ export function createBuildingView(
   level = 1,
 ): BuildingView {
   const root = new Container();
-  const visual = lookupBuildingVisual(buildingVisualId(type, level));
-  const size = GAME_CONFIG.WORLD.GRID_SIZE * visual.sizeScale;
 
   const body = new Sprite();
   applyBuildingSprite(body, type, level);
@@ -37,7 +35,7 @@ export function createBuildingView(
     root.addChild(ribbon);
   }
 
-  const barY = body.y - size / 2 - 10;
+  const barY = body.y - body.height / 2 - 10;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);
@@ -99,13 +97,7 @@ export function setBuildingHealthBar(
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   const visual = lookupBuildingVisual(buildingVisualId(type, level));
-  const size = GAME_CONFIG.WORLD.GRID_SIZE * visual.sizeScale;
-  body.texture = atlasTexture(visual.frame);
-  body.anchor.set(0.5);
-  body.width = size;
-  body.height = size;
-  body.alpha = visual.alpha ?? 1;
-  body.position.set(0, offsetToPlantBottom(size / 2, 1, GAME_CONFIG.WORLD.GRID_SIZE / 2));
+  layoutBuildingSprite(body, visual);
 }
 
 function applyTowerRibbon(ribbon: Sprite, body: Sprite, level: number): void {

@@ -24,7 +24,7 @@ const HELD_BASE_WIDTH = 22;
 const SWING_MS = 180;
 const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
-const HERO_SCALE = 0.75;
+const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
 const GHOST_MS = 900;
 const HEAL_MS = 520;
 

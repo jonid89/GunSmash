@@ -22,6 +22,7 @@ const BOOMER_CAP_OFFSET = { x: 6, y: 42 };
 const HAND_WALK_ROT = 0.42;
 const HEAD_WALK_X = 3.3;
 const HEAD_WALK_FREQ = 3.4;
+const DOG_HEAD_WALK_FREQ = 0.35;
 const HEAD_ATTACK_ROT = 0.09;
 const HEAD_ATTACK_SPEED = 0.0065;
 const ATTACK_HAND_X = 4.5;
@@ -57,6 +58,7 @@ export type ZombieView = {
   y: number;
   walkPhase: number;
   walkStep: number;
+  headWalkFreq: number;
   animOffset: number;
   animRate: number;
   movingUntil: number;
@@ -88,6 +90,7 @@ type ZombieLook = {
   tintLegs: boolean;
   tiltBackLeg: boolean;
   walkStep: number;
+  headWalkFreq?: number;
   skinTint?: number;
   explodes?: boolean;
   tintHand?: boolean;
@@ -223,6 +226,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     y: 0,
     walkPhase: Math.random() * Math.PI * 2,
     walkStep: look.walkStep,
+    headWalkFreq: look.headWalkFreq ?? HEAD_WALK_FREQ,
     animOffset: Math.random() * Math.PI * 2,
     animRate: 0.82 + Math.random() * 0.36,
     movingUntil: 0,
@@ -470,7 +474,7 @@ function poseZombieUpper(view: ZombieView, now: number): void {
   const moving = now < view.movingUntil;
   const attacking = now < view.attackUntil;
   const walkBob = Math.sin(view.walkPhase);
-  const headWalk = Math.sin(view.walkPhase * HEAD_WALK_FREQ);
+  const headWalk = Math.max(0, Math.sin(view.walkPhase * view.headWalkFreq));
   const attackClock = now + (view.animOffset / (Math.PI * 2)) * 2200;
   const attackWave = Math.sin(attackClock * HEAD_ATTACK_SPEED * view.animRate);
   const swingWave = Math.sin(attackClock * 0.006 * view.animRate + view.animOffset);
@@ -609,6 +613,7 @@ function lookForType(type: number): ZombieLook {
       tintLegs: true,
       tiltBackLeg: true,
       walkStep: DOG_WALK_STEP,
+      headWalkFreq: DOG_HEAD_WALK_FREQ,
       headOffsetSrc: DOG_HEAD_OFFSET,
     };
   }

@@ -368,3 +368,10 @@
 - [ ] Player can select skin color and shirt color from different color options.
 - [ ] Selected colors save to the player schema and sync across all clients.
 
+## 57. UI, Animation, and Collision Tweaks
+- [ ] HP-bar head icon correctly inherits the selected skin tint.
+- [ ] Zombie walk head bob only moves forward from rest and Dog bob is slower.
+- [ ] Build grid only displays during building mode and aligns on cell edges.
+- [ ] Towers and stash are exactly one cell wide with bottom-aligned sprites.
+- [ ] Player and biped zombies can successfully navigate 1-tile corridors.
+- [ ] Dog and Big Dog zombies utilize a horizontal capsule collider.

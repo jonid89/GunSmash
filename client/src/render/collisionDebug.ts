@@ -3,9 +3,10 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
-  zombieHalfLen,
-  zombieRadius,
+  zombieCapsule,
+  playerHalfLen,
   type Aabb,
+  type CapsuleAxis,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics } from "pixi.js";
@@ -62,15 +63,15 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     if (typeof player.x !== "number" || typeof player.y !== "number") {
       return;
     }
-    drawCapsule(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN, 0xfde047);
+    drawCapsule(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, playerHalfLen(), 0xfde047);
   });
 
   forEachMap(room.state.zombies, (zombie: { x?: number; y?: number; type?: number }) => {
     if (typeof zombie.x !== "number" || typeof zombie.y !== "number") {
       return;
     }
-    const type = zombie.type ?? 0;
-    drawCapsule(gfx, zombie.x, zombie.y, zombieRadius(type), zombieHalfLen(type), 0xef4444);
+    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type ?? 0);
+    drawCapsule(gfx, cap.x, cap.y, cap.radius, cap.halfLen, 0xef4444, cap.axis ?? "y");
   });
 }
 
@@ -92,10 +93,18 @@ function drawCapsule(
   radius: number,
   halfLen: number,
   color: number,
+  axis: CapsuleAxis = "y",
 ): void {
-  const height = 2 * halfLen + 2 * radius;
+  const span = 2 * halfLen + 2 * radius;
+  if (axis === "x") {
+    gfx
+      .roundRect(x - halfLen - radius, y - radius, span, radius * 2, radius)
+      .fill({ color, alpha: FILL })
+      .stroke({ width: 1, color, alpha: STROKE });
+    return;
+  }
   gfx
-    .roundRect(x - radius, y - halfLen - radius, radius * 2, height, radius)
+    .roundRect(x - radius, y - halfLen - radius, radius * 2, span, radius)
     .fill({ color, alpha: FILL })
     .stroke({ width: 1, color, alpha: STROKE });
 }

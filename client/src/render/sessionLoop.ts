@@ -17,11 +17,12 @@ export function startSessionLoop(
   world: Container,
   nightOverlay: { alpha: number },
   minimap: Graphics,
+  grid: Graphics,
 ): void {
   startWaveHud(room, (wavePhase) => {
     nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
   });
-  const updatePreview = startBuildPreview(world);
+  const updatePreview = startBuildPreview(world, grid);
   const collisionOverlay = new Graphics();
   collisionOverlay.eventMode = "none";
   world.addChild(collisionOverlay);

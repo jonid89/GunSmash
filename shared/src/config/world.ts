@@ -3,6 +3,8 @@ export const WORLD = {
   TICK_MS: 50,
   MAX_PLAYERS: 16,
   GRID_SIZE: 40,
+  /** Build-mode overlay. Slightly darker than client grass (0x568440). */
+  GRID_COLOR: 0x4a7338,
   MAP: {
     minX: 0,
     minY: 0,
@@ -21,8 +23,8 @@ export const VIEW = {
 export const RESOURCES = {
   TREE_COUNT: 20,
   ROCK_COUNT: 20,
-  TREE_RADIUS: 16,
-  ROCK_SIZE: 22,
+  TREE_RADIUS: 20,
+  ROCK_SIZE: 28,
 } as const;
 
 export const DECORATIONS = {

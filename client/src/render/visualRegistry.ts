@@ -1,4 +1,4 @@
-import { Assets, Rectangle, Spritesheet, Texture } from "pixi.js";
+import { Assets, Rectangle, Sprite, Spritesheet, Texture } from "pixi.js";
 import { GAME_CONFIG, ResourceType } from "@zombs/shared";
 import { PALETTE, toCss } from "./palette";
 
@@ -46,12 +46,12 @@ const PLAYER_VISUAL: PlayerVisual = {
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: { sizeScale: 1.5, frame: "castle_stash.png" },
+  stash00: { sizeScale: 1, frame: "castle_stash.png" },
   wall00: { sizeScale: 1.2, frame: "wall00.png" },
   wall01: { sizeScale: 1.2, frame: "wall01.png" },
-  arrowTower: { sizeScale: 1.3, frame: "arrow_tower.png" },
-  mageTower: { sizeScale: 1.3, frame: "mage_tower.png" },
-  cannonTower: { sizeScale: 1.3, frame: "cannon_tower.png" },
+  arrowTower: { sizeScale: 1, frame: "arrow_tower.png" },
+  mageTower: { sizeScale: 1, frame: "mage_tower.png" },
+  cannonTower: { sizeScale: 1, frame: "cannon_tower.png" },
   door00: { sizeScale: 1.2, frame: "wall00.png", alpha: 0.6 },
 };
 
@@ -231,6 +231,21 @@ export function lookupBuildingVisual(visualId: string): BuildingVisual {
   return BUILDING_VISUALS[visualId] ?? FALLBACK_BUILDING;
 }
 
+/** Width is a fraction of one grid cell; height keeps the art ratio. Sprite bottom sits on the cell bottom. */
+export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual): void {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const texture = atlasTexture(visual.frame);
+  sprite.texture = texture;
+  sprite.anchor.set(0.5);
+  const width = cell * visual.sizeScale;
+  const frameW = Math.max(1, texture.frame.width);
+  const frameH = Math.max(1, texture.frame.height);
+  sprite.width = width;
+  sprite.height = width * (frameH / frameW);
+  sprite.alpha = visual.alpha ?? 1;
+  sprite.position.set(0, offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
+}
+
 export function towerRibbonTexture(): Texture {
   return atlasTexture(TOWER_RIBBON_FRAME);
 }
@@ -252,15 +267,15 @@ export function lookupWeaponVisual(visualId: string): WeaponVisual {
 export function lookupResourceVisual(type: string): ResourceVisual {
   if (type === ResourceType.WOOD) {
     return {
-      width: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6 * 1.5,
-      height: GAME_CONFIG.RESOURCES.TREE_RADIUS * 2.6 * 1.5,
+      width: 62,
+      height: 62,
       tint: PALETTE.resource.wood,
       frame: "tree.png",
     };
   }
   return {
-    width: GAME_CONFIG.RESOURCES.ROCK_SIZE * 2,
-    height: GAME_CONFIG.RESOURCES.ROCK_SIZE * 2,
+    width: 44,
+    height: 44,
     tint: PALETTE.resource.stone,
     frame: "rock.png",
   };

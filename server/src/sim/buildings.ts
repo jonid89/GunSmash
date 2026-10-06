@@ -10,9 +10,9 @@ import {
   capsuleOverlapsAabb,
   circleOverlapsAabb,
   playerExtent,
+  playerHalfLen,
+  zombieCapsule,
   zombieExtentMax,
-  zombieHalfLen,
-  zombieRadius,
   clampToMap,
   isBuildingType,
   isCombatTower,
@@ -258,7 +258,7 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
           x: player.x,
           y: player.y,
           radius: GAME_CONFIG.PLAYER.RADIUS,
-          halfLen: GAME_CONFIG.PLAYER.HALF_LEN,
+          halfLen: playerHalfLen(),
         },
         cell,
       )
@@ -271,17 +271,7 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
     if (!zombie) {
       continue;
     }
-    if (
-      capsuleOverlapsAabb(
-        {
-          x: zombie.x,
-          y: zombie.y,
-          radius: zombieRadius(zombie.type),
-          halfLen: zombieHalfLen(zombie.type),
-        },
-        cell,
-      )
-    ) {
+    if (capsuleOverlapsAabb(zombieCapsule(zombie.x, zombie.y, zombie.type), cell)) {
       return true;
     }
   }

@@ -4,13 +4,20 @@ export type Circle = {
   radius: number;
 };
 
-/** Vertical stadium: circle of `radius` swept along a segment of length `2 * halfLen`. */
+/** Stadium: circle of `radius` swept along a segment of length `2 * halfLen`. Default axis is vertical (Y). */
+export type CapsuleAxis = "x" | "y";
+
 export type Capsule = {
   x: number;
   y: number;
   radius: number;
   halfLen: number;
+  axis?: CapsuleAxis;
 };
+
+export function capsuleAxisOf(capsule: Capsule): CapsuleAxis {
+  return capsule.axis === "x" ? "x" : "y";
+}
 
 export function capsuleExtent(radius: number, halfLen: number): number {
   return radius + halfLen;
@@ -162,34 +169,24 @@ export function capsuleOverlapsAabb(capsule: Capsule, box: Aabb): boolean {
 }
 
 export function capsuleAabbGap(capsule: Capsule, box: Aabb): number {
-  const testY = closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box);
-  const closest = closestPointOnAabb(capsule.x, testY, box);
-  return Math.max(0, Math.hypot(closest.x - capsule.x, closest.y - testY) - capsule.radius);
+  const sample = closestSpineToAabb(capsule, box);
+  const onBox = closestPointOnAabb(sample.x, sample.y, box);
+  return Math.max(0, Math.hypot(onBox.x - sample.x, onBox.y - sample.y) - capsule.radius);
 }
 
 export function resolveCapsuleAabb(capsule: Capsule, box: Aabb): { x: number; y: number } {
-  const testY = closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box);
-  const resolved = resolveCircleAabb({ x: capsule.x, y: testY, radius: capsule.radius }, box);
+  const sample = closestSpineToAabb(capsule, box);
+  const resolved = resolveCircleAabb({ x: sample.x, y: sample.y, radius: capsule.radius }, box);
   return {
-    x: resolved.x,
-    y: capsule.y + (resolved.y - testY),
+    x: capsule.x + (resolved.x - sample.x),
+    y: capsule.y + (resolved.y - sample.y),
   };
 }
 
 export function resolveCapsuleCapsule(moving: Capsule, solid: Capsule): { x: number; y: number } {
-  const a0 = moving.y - moving.halfLen;
-  const a1 = moving.y + moving.halfLen;
-  const b0 = solid.y - solid.halfLen;
-  const b1 = solid.y + solid.halfLen;
-  const dx = moving.x - solid.x;
-  let dy = 0;
-  if (a1 < b0) {
-    dy = a1 - b0;
-  } else if (b1 < a0) {
-    dy = a0 - b1;
-  }
+  const delta = spineDelta(moving, solid);
   const minDist = moving.radius + solid.radius;
-  const distSq = dx * dx + dy * dy;
+  const distSq = delta.dx * delta.dx + delta.dy * delta.dy;
   if (distSq >= minDist * minDist && distSq > 0) {
     return { x: moving.x, y: moving.y };
   }
@@ -199,30 +196,28 @@ export function resolveCapsuleCapsule(moving: Capsule, solid: Capsule): { x: num
   const dist = Math.sqrt(distSq);
   const push = minDist - dist;
   return {
-    x: moving.x + (dx / dist) * push,
-    y: moving.y + (dy / dist) * push,
+    x: moving.x + (delta.dx / dist) * push,
+    y: moving.y + (delta.dy / dist) * push,
   };
 }
 
 export function verticalCapsuleGap(a: Capsule, b: Capsule): number {
-  const a0 = a.y - a.halfLen;
-  const a1 = a.y + a.halfLen;
-  const b0 = b.y - b.halfLen;
-  const b1 = b.y + b.halfLen;
-  const dx = a.x - b.x;
-  let dy = 0;
-  if (a1 < b0) {
-    dy = a1 - b0;
-  } else if (b1 < a0) {
-    dy = a0 - b1;
-  }
-  return Math.max(0, Math.hypot(dx, dy) - a.radius - b.radius);
+  return capsuleGap(a, b);
+}
+
+export function capsuleGap(a: Capsule, b: Capsule): number {
+  const delta = spineDelta(a, b);
+  return Math.max(0, Math.hypot(delta.dx, delta.dy) - a.radius - b.radius);
 }
 
 export function distSqPointToVerticalCapsule(px: number, py: number, capsule: Capsule): number {
-  const qy = clampNum(py, capsule.y - capsule.halfLen, capsule.y + capsule.halfLen);
-  const dx = px - capsule.x;
-  const dy = py - qy;
+  return distSqPointToCapsule(px, py, capsule);
+}
+
+export function distSqPointToCapsule(px: number, py: number, capsule: Capsule): number {
+  const closest = closestOnSpine(capsule, { x: px, y: py });
+  const dx = px - closest.x;
+  const dy = py - closest.y;
   return dx * dx + dy * dy;
 }
 
@@ -235,9 +230,22 @@ export function rayHitsVerticalCapsule(
   range: number,
   capsule: Capsule,
 ): number | undefined {
-  const y0 = capsule.y - capsule.halfLen;
-  const y1 = capsule.y + capsule.halfLen;
-  const cx = capsule.x;
+  return rayHitsCapsule(originX, originY, dirX, dirY, range, capsule);
+}
+
+export function rayHitsCapsule(
+  originX: number,
+  originY: number,
+  dirX: number,
+  dirY: number,
+  range: number,
+  capsule: Capsule,
+): number | undefined {
+  const horizontal = capsuleAxisOf(capsule) === "x";
+  const x0 = horizontal ? capsule.x - capsule.halfLen : capsule.x;
+  const x1 = horizontal ? capsule.x + capsule.halfLen : capsule.x;
+  const y0 = horizontal ? capsule.y : capsule.y - capsule.halfLen;
+  const y1 = horizontal ? capsule.y : capsule.y + capsule.halfLen;
   const r2 = capsule.radius * capsule.radius;
   let bestT = 0;
   let bestDistSq = Infinity;
@@ -246,10 +254,12 @@ export function rayHitsVerticalCapsule(
     if (t < 0 || t > range) {
       return;
     }
+    const px = originX + dirX * t;
     const py = originY + dirY * t;
-    const qy = py < y0 ? y0 : py > y1 ? y1 : py;
-    const dx = originX + dirX * t - cx;
-    const dy = originY + dirY * t - qy;
+    const qx = horizontal ? clampNum(px, x0, x1) : capsule.x;
+    const qy = horizontal ? capsule.y : clampNum(py, y0, y1);
+    const dx = px - qx;
+    const dy = py - qy;
     const distSq = dx * dx + dy * dy;
     if (distSq < bestDistSq - 1e-9 || (distSq <= bestDistSq + 1e-9 && t < bestT)) {
       bestDistSq = distSq;
@@ -257,8 +267,8 @@ export function rayHitsVerticalCapsule(
     }
   };
 
-  const considerSpineY = (qy: number): void => {
-    const wx = cx - originX;
+  const considerSpine = (qx: number, qy: number): void => {
+    const wx = qx - originX;
     const wy = qy - originY;
     let t = wx * dirX + wy * dirY;
     if (t < 0) {
@@ -269,12 +279,13 @@ export function rayHitsVerticalCapsule(
     considerRayT(t);
   };
 
-  considerSpineY(y0);
-  considerSpineY(y1);
+  considerSpine(x0, y0);
+  considerSpine(x1, y1);
   considerRayT(0);
   considerRayT(range);
   if (Math.abs(dirX) > 1e-8) {
-    considerRayT((cx - originX) / dirX);
+    considerRayT((x0 - originX) / dirX);
+    considerRayT((x1 - originX) / dirX);
   }
   if (Math.abs(dirY) > 1e-8) {
     considerRayT((y0 - originY) / dirY);
@@ -285,6 +296,57 @@ export function rayHitsVerticalCapsule(
     return undefined;
   }
   return bestT;
+}
+
+function closestSpineToAabb(capsule: Capsule, box: Aabb): { x: number; y: number } {
+  if (capsuleAxisOf(capsule) === "x") {
+    return { x: closestHorizontalSegXToAabb(capsule.x, capsule.halfLen, box), y: capsule.y };
+  }
+  return { x: capsule.x, y: closestVerticalSegYToAabb(capsule.y, capsule.halfLen, box) };
+}
+
+export function closestPointOnCapsuleSpine(capsule: Capsule, px: number, py: number): { x: number; y: number } {
+  return closestOnSpine(capsule, { x: px, y: py });
+}
+
+function closestOnSpine(capsule: Capsule, point: { x: number; y: number }): { x: number; y: number } {
+  if (capsuleAxisOf(capsule) === "x") {
+    return { x: clampNum(point.x, capsule.x - capsule.halfLen, capsule.x + capsule.halfLen), y: capsule.y };
+  }
+  return { x: capsule.x, y: clampNum(point.y, capsule.y - capsule.halfLen, capsule.y + capsule.halfLen) };
+}
+
+function spineDelta(a: Capsule, b: Capsule): { dx: number; dy: number } {
+  const aH = capsuleAxisOf(a) === "x";
+  const bH = capsuleAxisOf(b) === "x";
+  if (!aH && !bH) {
+    return { dx: a.x - b.x, dy: intervalDelta(a.y, a.halfLen, b.y, b.halfLen) };
+  }
+  if (aH && bH) {
+    return { dx: intervalDelta(a.x, a.halfLen, b.x, b.halfLen), dy: a.y - b.y };
+  }
+  if (!aH && bH) {
+    const ay = clampNum(b.y, a.y - a.halfLen, a.y + a.halfLen);
+    const bx = clampNum(a.x, b.x - b.halfLen, b.x + b.halfLen);
+    return { dx: a.x - bx, dy: ay - b.y };
+  }
+  const ax = clampNum(b.x, a.x - a.halfLen, a.x + a.halfLen);
+  const by = clampNum(a.y, b.y - b.halfLen, b.y + b.halfLen);
+  return { dx: ax - b.x, dy: a.y - by };
+}
+
+function intervalDelta(aCenter: number, aHalf: number, bCenter: number, bHalf: number): number {
+  const a0 = aCenter - aHalf;
+  const a1 = aCenter + aHalf;
+  const b0 = bCenter - bHalf;
+  const b1 = bCenter + bHalf;
+  if (a1 < b0) {
+    return a1 - b0;
+  }
+  if (b1 < a0) {
+    return a0 - b1;
+  }
+  return 0;
 }
 
 function closestVerticalSegYToAabb(cy: number, halfLen: number, box: Aabb): number {
@@ -299,6 +361,20 @@ function closestVerticalSegYToAabb(cy: number, halfLen: number, box: Aabb): numb
   const lo = Math.max(y0, box.minY);
   const hi = Math.min(y1, box.maxY);
   return clampNum(cy, lo, hi);
+}
+
+function closestHorizontalSegXToAabb(cx: number, halfLen: number, box: Aabb): number {
+  const x0 = cx - halfLen;
+  const x1 = cx + halfLen;
+  if (x1 < box.minX) {
+    return x1;
+  }
+  if (x0 > box.maxX) {
+    return x0;
+  }
+  const lo = Math.max(x0, box.minX);
+  const hi = Math.min(x1, box.maxX);
+  return clampNum(cx, lo, hi);
 }
 
 function clampNum(value: number, min: number, max: number): number {

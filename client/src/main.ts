@@ -27,7 +27,7 @@ async function boot(): Promise<void> {
   if (portrait instanceof HTMLCanvasElement) {
     drawAtlasFrame(portrait, "hero_head.png", 36, skinTint(DEFAULT_SKIN_COLOR));
   }
-  const { world, ui, decorations, resources, buildings, actors, fx } = createWorldLayers();
+  const { world, ui, decorations, resources, buildings, actors, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   const minimap = createMinimap(ui);
   layoutMinimap(minimap, app.renderer.width, app.renderer.height);
@@ -54,7 +54,7 @@ async function boot(): Promise<void> {
     width: app.renderer.width,
     height: app.renderer.height,
   }));
-  startSessionLoop(room, app, world, nightOverlay, minimap);
+  startSessionLoop(room, app, world, nightOverlay, minimap, grid);
 }
 
 boot().catch((error: unknown) => {

@@ -1,26 +1,12 @@
 
 
-Buildings sprites
-
-
-
-
-All Weapons Upgrades will cost Gems.
-Weapons upgrades. Needs Stash level 5. 
-
-
 
 Sprites sizes
 
 
 
-Animations.
+Balancing
 
-
-UI
-
-
-Aesthetics: Can purchase with Gems
 
 
 Start Menu: Name selection, Join Room, Join game ?
@@ -29,12 +15,13 @@ Start Menu: Name selection, Join Room, Join game ?
 Sign up / Log in.
 
 
-Party. Party quests.
+Party. Can Join parties
+
+
+Party quests.
 Leave and when coming back join party. How does joining a room work? Can we have "worlds" instead like on terraria? I want players to be able to come back to their same room/world, and continue. Maybe rooms/worlds should be per party? What's best?
 
 
-
-Room chat. Party Chat
 
 
 Sounds: 
@@ -43,6 +30,21 @@ Sounds:
 - Cannot place building.
 - UI: Clicked on button.
 - UI: Clicked close button.
+
+
+
+
+Aesthetics: Can purchase with Gems
+
+
+
+
+
+
+Room chat. Party Chat. (Necessary? Better not, to halt predators)
+("Never reveal personal information!")
+
+
 
 
 
@@ -103,6 +105,14 @@ Bosses
 Later:
 New Zombie: Big Spider Mom. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 40. Configurable on GameConfig.
 New Zombie: Zombie Wyvern. It flies. Does a lot of damage. Can only be attacked by range weapons and towers. Appears on Wave 50.
+
+
+UI
+Later:
+- Simple logs without background (player joined party, party player left, party player died)
+
+
+
 
 
 
