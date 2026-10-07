@@ -375,3 +375,17 @@
 - [ ] Towers and stash are exactly one cell wide with bottom-aligned sprites.
 - [ ] Player and biped zombies can successfully navigate 1-tile corridors.
 - [ ] Dog and Big Dog zombies utilize a horizontal capsule collider.
+
+## 58. Collision Optimization and Hurtboxes
+- [ ] Movement correctly uses only the small feet capsule in the spatial hash.
+- [ ] Combat hurtboxes (capsules) dynamically calculate on strikes and do not stick out past the sprite.
+- [ ] Melee, hitscan, and projectile attacks accurately hit the new dynamic hurtboxes.
+- [ ] Trees and rocks are properly registered in the spatial hash and block movement.
+- [ ] Zombie and player spatial queries correctly use their own specific radius extents.
+
+## 59. Y-Sorting (Depth Sorting)
+- [ ] Players and zombies render behind trees, rocks, and buildings when standing north of them.
+- [ ] Players and zombies render in front of trees, rocks, and buildings when standing south of them.
+- [ ] FX (projectiles, splashes, floating emojis) always render on top of entities without sorting behind them.
+- [ ] Frame rate remains smooth with 500+ dynamic entities on screen.
+

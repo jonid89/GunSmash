@@ -7,11 +7,12 @@ import { createWorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
+import { setPlantDepth } from "../render/depth";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
 export function bindWorld(
   room: Room,
-  layers: { actors: Container; resources: Container; buildings: Container; decorations: Container; fx: Container },
+  layers: { entities: Container; decorations: Container; fx: Container },
 ): void {
   const events = createWorldEvents(room);
   const playerViews = new Map<string, PlayerView>();
@@ -49,7 +50,7 @@ export function bindWorld(
     let lastSkin = player.skinColor ?? DEFAULT_SKIN_COLOR;
     let lastShirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
     events.onPlayerJoin(player, sessionId);
-    layers.actors.addChild(view.root);
+    layers.entities.addChild(view.root);
     playerViews.set(sessionId, view);
 
     callbacks(player).onChange(() => {
@@ -123,7 +124,7 @@ export function bindWorld(
     const view = createZombieView(zombie.type ?? 0);
     setZombieViewId(view, id);
     syncZombieRig(view, zombie.x, zombie.y);
-    layers.actors.addChild(view.root);
+    layers.entities.addChild(view.root);
     zombieViews.set(id, view);
     events.refreshZombieCounts();
 
@@ -164,11 +165,13 @@ export function bindWorld(
     const view = createResourceView(node.type);
     if (node.type === ResourceType.WOOD) {
       view.position.set(node.x, node.y);
+      setPlantDepth(view, node.y + view.height / 2);
     } else {
       const ground = GAME_CONFIG.RESOURCES.ROCK_SIZE / 2;
       view.position.set(node.x, node.y + ground - view.height / 2);
+      setPlantDepth(view, node.y + ground);
     }
-    layers.resources.addChild(view);
+    layers.entities.addChild(view);
     resourceViews.set(id, view);
   };
 
@@ -213,7 +216,8 @@ export function bindWorld(
     const level = building.level ?? 1;
     const view = createBuildingView(building.type, building.hp ?? 0, level);
     view.root.position.set(building.x, building.y);
-    layers.buildings.addChild(view.root);
+    setPlantDepth(view.root, building.y + GAME_CONFIG.WORLD.GRID_SIZE / 2);
+    layers.entities.addChild(view.root);
     buildingViews.set(id, view);
     view.lastHp = building.hp ?? 0;
     view.lastLevel = level;
@@ -224,6 +228,7 @@ export function bindWorld(
     callbacks(building).onChange(() => {
       const nextLevel = building.level ?? 1;
       view.root.position.set(building.x, building.y);
+      setPlantDepth(view.root, building.y + GAME_CONFIG.WORLD.GRID_SIZE / 2);
       setBuildingAppearance(view, building.type, nextLevel);
       setBuildingHealthBar(
         view.hpFill,

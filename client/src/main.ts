@@ -27,7 +27,7 @@ async function boot(): Promise<void> {
   if (portrait instanceof HTMLCanvasElement) {
     drawAtlasFrame(portrait, "hero_head.png", 36, skinTint(DEFAULT_SKIN_COLOR));
   }
-  const { world, ui, decorations, resources, buildings, actors, fx, grid } = createWorldLayers();
+  const { world, ui, decorations, entities, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   const minimap = createMinimap(ui);
   layoutMinimap(minimap, app.renderer.width, app.renderer.height);
@@ -48,7 +48,7 @@ async function boot(): Promise<void> {
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
   startTips();
 
-  bindWorld(room, { actors, resources, buildings, decorations, fx });
+  bindWorld(room, { entities, decorations, fx });
   startSessionUi(room, app, world);
   bindRoomMessages(room, fx, ui, () => ({
     width: app.renderer.width,

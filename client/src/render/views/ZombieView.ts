@@ -1,6 +1,7 @@
 import { ZombieType, zombieExtent, zombieVisualScale } from "@zombs/shared";
 import { Container, Sprite } from "pixi.js";
 import { PALETTE } from "../palette";
+import { setPlantDepth } from "../depth";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 
 const HEAD_OVERLAP = 5;
@@ -53,6 +54,7 @@ export type ZombieView = {
   scale: number;
   skinTint: number;
   explodes: boolean;
+  plantExtent: number;
   id: string;
   x: number;
   y: number;
@@ -221,6 +223,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     scale: look.scale,
     skinTint: look.skinTint ?? (look.tintParts ? PALETTE.zombie.skin : 0xffffff),
     explodes: Boolean(look.explodes),
+    plantExtent: zombieExtent(type),
     id: "",
     x: 0,
     y: 0,
@@ -414,6 +417,7 @@ export function destroyZombieView(view: ZombieView): void {
 
 export function syncZombieRig(view: ZombieView, x: number, y: number): void {
   view.root.position.set(x, y);
+  setPlantDepth(view.root, y + view.plantExtent);
   if (view.fuseUntil > 0) {
     view.x = x;
     view.y = y;

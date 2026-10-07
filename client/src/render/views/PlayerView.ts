@@ -1,6 +1,7 @@
 import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, playerExtent, shirtTint, skinTint } from "@zombs/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE } from "../palette";
+import { setPlantDepth } from "../depth";
 import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 
 export const PLAYER_RADIUS = playerExtent();
@@ -310,6 +311,7 @@ export function findPlayerView(sessionId: string): PlayerView | undefined {
 
 export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: number): void {
   view.root.position.set(x, y);
+  setPlantDepth(view.root, y + PLAYER_RADIUS);
   const placed = view.x !== 0 || view.y !== 0;
   const moved = Math.hypot(x - view.x, y - view.y) > MOVE_EPS;
   if (placed && moved) {

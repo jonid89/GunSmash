@@ -5,9 +5,7 @@ export function createWorldLayers(): {
   world: Container;
   ui: Container;
   decorations: Container;
-  resources: Container;
-  buildings: Container;
-  actors: Container;
+  entities: Container;
   fx: Container;
   grid: ReturnType<typeof createBuildGrid>;
 } {
@@ -16,16 +14,13 @@ export function createWorldLayers(): {
   const floor = createMapFloor();
   const grid = createBuildGrid();
   const decorations = new Container();
-  const resources = new Container();
-  const buildings = new Container();
-  const actors = new Container();
+  const entities = new Container();
+  entities.sortableChildren = true;
   const fx = new Container();
   world.addChild(floor);
   world.addChild(grid);
   world.addChild(decorations);
-  world.addChild(resources);
-  world.addChild(buildings);
-  world.addChild(actors);
+  world.addChild(entities);
   world.addChild(fx);
-  return { world, ui, decorations, resources, buildings, actors, fx, grid };
+  return { world, ui, decorations, entities, fx, grid };
 }
