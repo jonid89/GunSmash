@@ -7,7 +7,6 @@ import {
   zombieAttackRange,
   zombieDef,
   playerExtent,
-  playerHalfLen,
   zombieCapsule,
   zombieCapsuleAxis,
   zombieQueryExtent,
@@ -16,7 +15,8 @@ import {
   zombieStats,
   aabbFromCenter,
   capsuleAabbGap,
-  verticalCapsuleGap,
+  capsuleGap,
+  playerHurtbox,
 } from "@zombs/shared";
 import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
@@ -424,12 +424,7 @@ function pruneMissing(
 }
 
 function playerCapsuleGap(zx: number, zy: number, zombieType: number, px: number, py: number): number {
-  return verticalCapsuleGap(zombieCapsule(zx, zy, zombieType), {
-    x: px,
-    y: py,
-    radius: GAME_CONFIG.PLAYER.RADIUS,
-    halfLen: playerHalfLen(),
-  });
+  return capsuleGap(zombieCapsule(zx, zy, zombieType), playerHurtbox(px, py));
 }
 
 function clamp(value: number, min: number, max: number): number {

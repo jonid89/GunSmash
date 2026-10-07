@@ -3,6 +3,8 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
+  getHurtbox,
+  playerHurtbox,
   zombieCapsule,
   playerHalfLen,
   type Aabb,
@@ -63,6 +65,8 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     if (typeof player.x !== "number" || typeof player.y !== "number") {
       return;
     }
+    const hurt = playerHurtbox(player.x, player.y);
+    drawCapsule(gfx, hurt.x, hurt.y, hurt.radius, hurt.halfLen, 0xfb923c, hurt.axis ?? "y");
     drawCapsule(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, playerHalfLen(), 0xfde047);
   });
 
@@ -71,6 +75,8 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
       return;
     }
     const cap = zombieCapsule(zombie.x, zombie.y, zombie.type ?? 0);
+    const hurt = getHurtbox(cap.x, cap.y, zombie.type ?? 0);
+    drawCapsule(gfx, hurt.x, hurt.y, hurt.radius, hurt.halfLen, 0xfb7185, hurt.axis ?? "y");
     drawCapsule(gfx, cap.x, cap.y, cap.radius, cap.halfLen, 0xef4444, cap.axis ?? "y");
   });
 }

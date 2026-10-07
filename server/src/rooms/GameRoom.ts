@@ -50,7 +50,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.setState(new GameState());
     this.state.waveIndex = 1;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
-    scatterResourceNodes(this.state);
+    scatterResourceNodes(this.state, this.hash);
     scatterDecorations(this.state);
     this.setSimulationInterval(() => {
       const events = stepSimulation(

@@ -1,5 +1,9 @@
 import {
+  GAME_CONFIG,
+  circleOverlapsCapsule,
   isBossZombie,
+  playerHurtbox,
+  playerHurtboxExtent,
   zombieAoeRadius,
   zombieDef,
   zombieStats,
@@ -79,18 +83,23 @@ export function detonateBoomer(
     return;
   }
 
-  for (const player of state.players.values()) {
-    if (player.hp <= 0 || godMode.has(player.id)) {
+  for (const id of buildings.hash.nearbyPlayerIds(x, y, radius + playerHurtboxExtent())) {
+    const player = state.players.get(id);
+    if (!player || player.hp <= 0 || godMode.has(player.id)) {
       continue;
     }
-    if (Math.hypot(player.x - x, player.y - y) > radius) {
+    if (!circleOverlapsCapsule({ x, y, radius }, playerHurtbox(player.x, player.y))) {
       continue;
     }
     player.hp = Math.max(0, player.hp - damage);
     markPlayerDamaged(regen, player.id);
   }
 
-  for (const [id, building] of [...state.buildings.entries()]) {
+  for (const id of buildings.hash.nearbyBuildingIds(x, y, radius + GAME_CONFIG.WORLD.GRID_SIZE / 2)) {
+    const building = state.buildings.get(id);
+    if (!building) {
+      continue;
+    }
     if (Math.hypot(building.x - x, building.y - y) > radius) {
       continue;
     }

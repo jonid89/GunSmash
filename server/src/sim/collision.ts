@@ -9,7 +9,7 @@ import {
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
   zombieCapsule,
-  zombieExtentMax,
+  MAX_RESOURCE_EXTENT,
   type Aabb,
   type Capsule,
   type CapsuleAxis,
@@ -34,7 +34,7 @@ export function separateFromBuildings(
   const boxes = hash.nearbyBuildingAabbs(x, y, extent + BUILDING_QUERY_PAD);
   const capsules = nearbyZombieCapsules(state, hash, x, y, extent, excludeZombieId);
   appendPlayerCapsules(state, hash, x, y, extent, capsules);
-  appendResourceSolids(state, boxes, capsules);
+  appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   return separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules);
 }
 
@@ -50,7 +50,7 @@ export function separatePlayer(
   const extent = playerExtent();
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
-  appendResourceSolids(state, boxes, capsules);
+  appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
 }
 
@@ -75,8 +75,20 @@ function nearbyPlayerBlockingBuildingAabbs(
   return boxes;
 }
 
-function appendResourceSolids(state: GameState, boxes: Aabb[], capsules: Capsule[]): void {
-  for (const node of state.resources.values()) {
+function appendResourceSolids(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  extent: number,
+  boxes: Aabb[],
+  capsules: Capsule[],
+): void {
+  for (const id of hash.nearbyResourceIds(x, y, extent + MAX_RESOURCE_EXTENT)) {
+    const node = state.resources.get(id);
+    if (!node) {
+      continue;
+    }
     if (node.type === ResourceType.WOOD) {
       capsules.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS, halfLen: 0 });
       continue;
@@ -93,7 +105,7 @@ function appendPlayerCapsules(
   extent: number,
   capsules: Capsule[],
 ): void {
-  const queryR = extent + playerExtent();
+  const queryR = extent;
   for (const id of hash.nearbyPlayerIds(x, y, queryR)) {
     const player = state.players.get(id);
     if (!player) {
@@ -116,7 +128,7 @@ function nearbyZombieCapsules(
   extent: number,
   excludeZombieId?: string,
 ): Capsule[] {
-  const queryR = extent + zombieExtentMax();
+  const queryR = extent;
   const capsules: Capsule[] = [];
   for (const id of hash.nearbyZombieIds(x, y, queryR)) {
     if (id === excludeZombieId) {

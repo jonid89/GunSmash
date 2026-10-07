@@ -1,4 +1,13 @@
-import { BuildingType, buildingLevelStats, GAME_CONFIG, type TowerShotEvent } from "@zombs/shared";
+import {
+  BuildingType,
+  buildingLevelStats,
+  circleOverlapsCapsule,
+  GAME_CONFIG,
+  getHurtbox,
+  MAX_HURTBOX_EXTENT,
+  pointCapsuleGap,
+  type TowerShotEvent,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
 import { destroyZombie, type ZombieKillCtx } from "./zombieSpecial.js";
@@ -67,7 +76,7 @@ function applyAoe(
   damage: number,
   killCtx: ZombieKillCtx,
 ): void {
-  const ids = hash.nearbyZombieIds(x, y, radius);
+  const ids = hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT);
   for (const id of ids) {
     if (id === primaryId) {
       continue;
@@ -76,7 +85,7 @@ function applyAoe(
     if (!zombie) {
       continue;
     }
-    if (Math.hypot(zombie.x - x, zombie.y - y) > radius) {
+    if (!circleOverlapsCapsule({ x, y, radius }, getHurtbox(zombie.x, zombie.y, zombie.type))) {
       continue;
     }
     damageZombie(state, hash, id, damage, killCtx);
@@ -112,12 +121,12 @@ function closestZombieInRange(
   let closestZombie: { x: number; y: number; hp: number } | undefined;
   let closestDist: number = range;
 
-  for (const id of hash.nearbyZombieIds(x, y, range)) {
+  for (const id of hash.nearbyZombieIds(x, y, range + MAX_HURTBOX_EXTENT)) {
     const zombie = state.zombies.get(id);
     if (!zombie) {
       continue;
     }
-    const dist = Math.hypot(zombie.x - x, zombie.y - y);
+    const dist = pointCapsuleGap(x, y, getHurtbox(zombie.x, zombie.y, zombie.type));
     if (dist > range) {
       continue;
     }

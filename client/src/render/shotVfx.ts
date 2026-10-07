@@ -22,7 +22,7 @@ import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
 import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
-import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, heldSpriteRightWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
+import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, heldSpriteCenterWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -254,7 +254,7 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
     if (view) {
       aimHeldWeaponAt(view, shot.aim);
     }
-    const origin = view ? heldSpriteRightWorld(view) : { x: shot.x, y: shot.y };
+    const origin = view ? heldSpriteCenterWorld(view) : { x: shot.x, y: shot.y };
     spawnFirebolt(
       fx,
       origin.x,

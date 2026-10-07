@@ -337,6 +337,20 @@ export function closestPlayerView(x: number, y: number, maxDist = 24): PlayerVie
   return closest;
 }
 
+/** World position of the held sprite's center (anchor). */
+export function heldSpriteCenterWorld(view: PlayerView): { x: number; y: number } {
+  const sprite = view.weaponSprite;
+  const mount = view.weaponMount;
+  const mc = Math.cos(mount.rotation);
+  const ms = Math.sin(mount.rotation);
+  const mx = sprite.x * mc - sprite.y * ms + mount.x;
+  const my = sprite.x * ms + sprite.y * mc + mount.y;
+  return {
+    x: view.root.x + view.figure.x + mx * view.figure.scale.x,
+    y: view.root.y + view.figure.y + my * view.figure.scale.y,
+  };
+}
+
 /** World position of the held sprite's local right edge (art-space +x). */
 export function heldSpriteRightWorld(view: PlayerView): { x: number; y: number } {
   const sprite = view.weaponSprite;

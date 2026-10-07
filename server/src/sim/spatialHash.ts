@@ -1,6 +1,6 @@
-import { GAME_CONFIG, aabbFromCenter, playerExtent, type Aabb } from "@zombs/shared";
+import { GAME_CONFIG, aabbFromCenter, playerExtent, resourceHashExtent, type Aabb } from "@zombs/shared";
 
-export type SpatialKind = "building" | "zombie" | "player";
+export type SpatialKind = "building" | "zombie" | "player" | "resource";
 
 type HashRecord = {
   id: string;
@@ -25,6 +25,10 @@ export class SpatialHash {
     const aabb = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
     this.buildingAabbs.set(id, aabb);
     this.upsert("building", id, x, y, this.keysForAabb(aabb));
+  }
+
+  insertResource(id: string, type: string, x: number, y: number): void {
+    this.upsert("resource", id, x, y, this.keysForCircle(x, y, resourceHashExtent(type)));
   }
 
   upsertPlayer(id: string, x: number, y: number, radius: number = playerExtent()): void {
@@ -92,6 +96,10 @@ export class SpatialHash {
 
   nearbyPlayerIds(x: number, y: number, radius: number): string[] {
     return this.nearbyIds("player", x, y, radius);
+  }
+
+  nearbyResourceIds(x: number, y: number, radius: number): string[] {
+    return this.nearbyIds("resource", x, y, radius);
   }
 
   private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: string[]): void {

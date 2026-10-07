@@ -1,21 +1,22 @@
 import {
   GAME_CONFIG,
+  MAX_HURTBOX_EXTENT,
   WeaponType,
   clampToMap,
-  distSqPointToVerticalCapsule,
+  capsuleGap,
+  circleOverlapsCapsule,
   closestPointOnCapsuleSpine,
+  getHurtbox,
   playerWeaponLevel,
-  rayHitsVerticalCapsule,
+  pointCapsuleGap,
+  rayHitsCapsule,
   weaponConeRad,
   weaponStats,
-  zombieCapsule,
   zombieCapsuleAxis,
-  zombieExtentMax,
   zombieHalfLen,
   zombieQueryExtent,
   zombieRadius,
   playerHalfLen,
-  verticalCapsuleGap,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -60,11 +61,11 @@ export function resolveHitscan(
       const fireball = weaponStats(WeaponType.FIREBALL, playerWeaponLevel(player, WeaponType.FIREBALL));
       const hit = firstZombieInAim(
         state,
+        hash,
         player.x,
         player.y,
         player.aim,
         fireball.range,
-        weaponConeRad(fireball.cone),
       );
       const endX = hit ? hit.x : player.x + Math.cos(player.aim) * fireball.range;
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * fireball.range;
@@ -91,11 +92,11 @@ export function resolveHitscan(
       const staff = weaponStats(WeaponType.STAFF, playerWeaponLevel(player, WeaponType.STAFF));
       const hit = firstZombieInAim(
         state,
+        hash,
         player.x,
         player.y,
         player.aim,
         staff.range,
-        weaponConeRad(staff.cone),
       );
       const endX = hit ? hit.x : player.x + Math.cos(player.aim) * staff.range;
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * staff.range;
@@ -126,11 +127,11 @@ export function resolveHitscan(
     const bow = weaponStats(WeaponType.BOW, playerWeaponLevel(player, WeaponType.BOW));
     const hit = firstZombieInAim(
       state,
+      hash,
       player.x,
       player.y,
       player.aim,
       bow.range,
-      weaponConeRad(bow.cone),
     );
     if (hit) {
       damageZombie(state, player, hit.id, bow.damage, hash, killCtx);
@@ -240,17 +241,24 @@ export function hitZombiesInCone(
   killCtx: ZombieKillCtx,
 ): string[] {
   const hits: string[] = [];
-  for (const [id, zombie] of state.zombies) {
-    const closest = closestPointOnCapsuleSpine(zombieCapsule(zombie.x, zombie.y, zombie.type), player.x, player.y);
-    const dx = closest.x - player.x;
-    const dy = closest.y - player.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist <= 0 || dist > range) {
+  for (const id of hash.nearbyZombieIds(player.x, player.y, range + MAX_HURTBOX_EXTENT)) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
       continue;
     }
-    const angleTo = Math.atan2(dy, dx);
-    if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
+    const hurt = getHurtbox(zombie.x, zombie.y, zombie.type);
+    const closest = closestPointOnCapsuleSpine(hurt, player.x, player.y);
+    const dx = closest.x - player.x;
+    const dy = closest.y - player.y;
+    const dist = Math.hypot(dx, dy) - hurt.radius;
+    if (dist > range) {
       continue;
+    }
+    if (dist > 0.001) {
+      const angleTo = Math.atan2(dy, dx);
+      if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
+        continue;
+      }
     }
     hits.push(id);
   }
@@ -281,10 +289,14 @@ function hitZombiesAlongThrust(
     halfLen: playerHalfLen(),
   };
   const hits: string[] = [];
-  for (const [id, zombie] of state.zombies) {
-    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
-    const alongRay = rayHitsVerticalCapsule(player.x, player.y, dirX, dirY, range, cap);
-    const touching = verticalCapsuleGap(playerCap, cap) <= 2;
+  for (const id of hash.nearbyZombieIds(player.x, player.y, range + MAX_HURTBOX_EXTENT)) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    const hurt = getHurtbox(zombie.x, zombie.y, zombie.type);
+    const alongRay = rayHitsCapsule(player.x, player.y, dirX, dirY, range, hurt);
+    const touching = capsuleGap(playerCap, hurt) <= 2;
     if (alongRay === undefined && !touching) {
       continue;
     }
@@ -334,7 +346,7 @@ function nearestZombieInRange(
   visited: Set<string>,
 ): { id: string; x: number; y: number } | undefined {
   let closest: { id: string; x: number; y: number; dist: number } | undefined;
-  for (const id of hash.nearbyZombieIds(x, y, range)) {
+  for (const id of hash.nearbyZombieIds(x, y, range + MAX_HURTBOX_EXTENT)) {
     if (visited.has(id)) {
       continue;
     }
@@ -342,8 +354,8 @@ function nearestZombieInRange(
     if (!zombie) {
       continue;
     }
-    const dist = Math.hypot(zombie.x - x, zombie.y - y);
-    if (dist <= 0 || dist > range) {
+    const dist = pointCapsuleGap(x, y, getHurtbox(zombie.x, zombie.y, zombie.type));
+    if (dist > range) {
       continue;
     }
     if (!closest || dist < closest.dist) {
@@ -364,7 +376,7 @@ function applyAoe(
   damage: number,
   killCtx: ZombieKillCtx,
 ): void {
-  for (const id of hash.nearbyZombieIds(x, y, radius + zombieExtentMax())) {
+  for (const id of hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT)) {
     if (id === primaryId) {
       continue;
     }
@@ -372,8 +384,7 @@ function applyAoe(
     if (!zombie) {
       continue;
     }
-    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
-    if (distSqPointToVerticalCapsule(x, y, cap) > radius * radius) {
+    if (!circleOverlapsCapsule({ x, y, radius }, getHurtbox(zombie.x, zombie.y, zombie.type))) {
       continue;
     }
     damageZombie(state, player, id, damage, hash, killCtx);
@@ -443,20 +454,23 @@ function damageZombie(
 
 function firstZombieInAim(
   state: GameState,
+  hash: SpatialHash,
   originX: number,
   originY: number,
   aim: number,
   range: number,
-  _cone: number,
 ): { id: string; x: number; y: number } | undefined {
   const dirX = Math.cos(aim);
   const dirY = Math.sin(aim);
   let closest: { id: string; x: number; y: number } | undefined;
   let closestT = range + 1;
 
-  for (const [id, zombie] of state.zombies) {
-    const cap = zombieCapsule(zombie.x, zombie.y, zombie.type);
-    const t = rayHitsVerticalCapsule(originX, originY, dirX, dirY, range, cap);
+  for (const id of hash.nearbyZombieIds(originX, originY, range + MAX_HURTBOX_EXTENT)) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
+    const t = rayHitsCapsule(originX, originY, dirX, dirY, range, getHurtbox(zombie.x, zombie.y, zombie.type));
     if (t === undefined || t >= closestT) {
       continue;
     }
@@ -483,9 +497,5 @@ function wrapAngle(radians: number): number {
     value += Math.PI * 2;
   }
   return value;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 

@@ -13,6 +13,7 @@ import {
   playerHalfLen,
   zombieCapsule,
   zombieExtentMax,
+  MAX_RESOURCE_EXTENT,
   clampToMap,
   isBuildingType,
   isCombatTower,
@@ -241,7 +242,7 @@ function cellOccupied(state: GameState, hash: SpatialHash, x: number, y: number)
   if (findBuildingAt(state, hash, x, y)) {
     return true;
   }
-  return resourceBlocksCell(state, x, y) || actorBlocksCell(state, hash, x, y);
+  return resourceBlocksCell(state, hash, x, y) || actorBlocksCell(state, hash, x, y);
 }
 
 function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
@@ -278,9 +279,13 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
   return false;
 }
 
-function resourceBlocksCell(state: GameState, x: number, y: number): boolean {
+function resourceBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
   const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
-  for (const node of state.resources.values()) {
+  for (const id of hash.nearbyResourceIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE + MAX_RESOURCE_EXTENT)) {
+    const node = state.resources.get(id);
+    if (!node) {
+      continue;
+    }
     if (node.type === ResourceType.WOOD) {
       if (
         circleOverlapsAabb(

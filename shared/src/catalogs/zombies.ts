@@ -112,7 +112,7 @@ export function zombieVisualId(type: number): string {
 export function zombieRadius(type: number): number {
   const height = zombieCollisionHeight(type);
   if (zombieCapsuleAxis(type) === "x") {
-    return height / 2;
+    return (height / 2) * DOG_SLIM;
   }
   const configured = zombieDef(type).radius ?? GAME_CONFIG.ZOMBIES.RADIUS;
   return Math.min(configured, height / 2);
@@ -120,7 +120,7 @@ export function zombieRadius(type: number): number {
 
 export function zombieHalfLen(type: number): number {
   if (zombieCapsuleAxis(type) === "x") {
-    return zombieDef(type).halfLen ?? GAME_CONFIG.ZOMBIES.HALF_LEN;
+    return Math.max(0, dogBodyWorldWidth(type) / 2 - zombieRadius(type));
   }
   return Math.max(0, zombieCollisionHeight(type) / 2 - zombieRadius(type));
 }
@@ -130,17 +130,14 @@ export function zombieCapsuleAxis(type: number): CapsuleAxis {
 }
 
 export function zombieCapsule(x: number, y: number, type: number): Capsule {
-  return {
-    x,
-    y,
-    radius: zombieRadius(type),
-    halfLen: zombieHalfLen(type),
-    axis: zombieCapsuleAxis(type),
-  };
+  const radius = zombieRadius(type);
+  const halfLen = zombieHalfLen(type);
+  const axis = zombieCapsuleAxis(type);
+  return axis === "x" ? { x, y, radius, halfLen, axis } : { x, y, radius, halfLen };
 }
 
 export function playerHalfLen(): number {
-  return gridFitHalfLen(GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN);
+  return gridFitHalfLen(GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN) * COLLISION_SHORTEN;
 }
 
 export function zombieExtent(type: number): number {
@@ -152,7 +149,12 @@ export function zombieExtent(type: number): number {
 }
 
 export function zombieQueryExtent(type: number): number {
-  return zombieRadius(type) + zombieHalfLen(type);
+  const capsule = zombieCapsule(0, 0, type);
+  const along = capsule.radius + capsule.halfLen;
+  if (capsule.axis === "x") {
+    return Math.abs(capsule.x) + along;
+  }
+  return along;
 }
 
 export function zombieVisualScale(type: number): number {
@@ -174,9 +176,28 @@ export function playerExtent(): number {
   return GAME_CONFIG.PLAYER.RADIUS + playerHalfLen();
 }
 
-/** ~3/4 of this type's sprite height, matching the player's collision-to-sprite ratio. */
+/** Horizontal dog colliders/hurtboxes are shorter on Y than a biped of the same scale. */
+export const DOG_SLIM = 0.62;
+
+/** Must match `ZombieView` source-scaled dog body (`176px` at `36/122` display). */
+const DOG_BODY_SRC_W = 176;
+const RIG_BODY_W = 36;
+const RIG_BODY_SRC_W = 122;
+
+function dogBodyWorldWidth(type: number): number {
+  return DOG_BODY_SRC_W * (RIG_BODY_W / RIG_BODY_SRC_W) * zombieVisualScale(type);
+}
+
+/** A bit under the ~3/4 sprite-height collider, matching the player's collision-to-sprite ratio. */
+const COLLISION_SHORTEN = 0.9;
+
 function zombieCollisionHeight(type: number): number {
-  return 2 * playerExtent() * (zombieVisualScale(type) / GAME_CONFIG.PLAYER.SPRITE_SCALE);
+  return (
+    2 *
+    playerExtent() *
+    (zombieVisualScale(type) / GAME_CONFIG.PLAYER.SPRITE_SCALE) *
+    COLLISION_SHORTEN
+  );
 }
 
 /** Keep vertical capsules inside one grid cell so they can walk a 1-tile corridor. */

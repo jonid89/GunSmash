@@ -1,5 +1,6 @@
 import {
   GAME_CONFIG,
+  MAX_RESOURCE_EXTENT,
   ResourceType,
   WeaponType,
   aabbFromCenter,
@@ -44,7 +45,7 @@ export function applyHarvest(
     }
 
     const pickaxe = weaponStats(WeaponType.PICKAXE, playerWeaponLevel(player, WeaponType.PICKAXE));
-    const node = closestNodeInHarvestCone(state, player.x, player.y, player.aim, pickaxe.range, pickaxe.cone);
+    const node = closestNodeInHarvestCone(state, hash, player.x, player.y, player.aim, pickaxe.range, pickaxe.cone);
     if (node) {
       if (node.type === ResourceType.WOOD) {
         player.wood += pickaxe.amount ?? 0;
@@ -104,6 +105,7 @@ function repairOwnedBuildingsInCone(
 
 function closestNodeInHarvestCone(
   state: GameState,
+  hash: SpatialHash,
   x: number,
   y: number,
   aim: number,
@@ -113,7 +115,11 @@ function closestNodeInHarvestCone(
   const coneHalf = weaponConeRad(cone);
   let closest: { type: string; x: number; y: number } | undefined;
   let closestDist: number = range;
-  for (const node of state.resources.values()) {
+  for (const id of hash.nearbyResourceIds(x, y, range + MAX_RESOURCE_EXTENT)) {
+    const node = state.resources.get(id);
+    if (!node) {
+      continue;
+    }
     const dx = node.x - x;
     const dy = node.y - y;
     const dist = Math.hypot(dx, dy);

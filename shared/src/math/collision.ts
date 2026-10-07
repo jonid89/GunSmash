@@ -82,6 +82,48 @@ export function circleOverlapsAabb(circle: Circle, box: Aabb): boolean {
   return dx * dx + dy * dy <= circle.radius * circle.radius;
 }
 
+/** Parametric t along a ray of length `range`, or undefined if the slab is a miss. */
+export function rayHitsAabb(
+  originX: number,
+  originY: number,
+  dirX: number,
+  dirY: number,
+  range: number,
+  box: Aabb,
+): number | undefined {
+  if (originX > box.minX && originX < box.maxX && originY > box.minY && originY < box.maxY) {
+    return 0;
+  }
+  let tMin = 0;
+  let tMax = range;
+  if (!slab(originX, dirX, box.minX, box.maxX)) {
+    return undefined;
+  }
+  if (!slab(originY, dirY, box.minY, box.maxY)) {
+    return undefined;
+  }
+  if (tMin > tMax) {
+    return undefined;
+  }
+  return tMin;
+
+  function slab(origin: number, dir: number, min: number, max: number): boolean {
+    if (Math.abs(dir) < 1e-8) {
+      return origin >= min && origin <= max;
+    }
+    let t0 = (min - origin) / dir;
+    let t1 = (max - origin) / dir;
+    if (t0 > t1) {
+      const swap = t0;
+      t0 = t1;
+      t1 = swap;
+    }
+    tMin = Math.max(tMin, t0);
+    tMax = Math.min(tMax, t1);
+    return tMin <= tMax;
+  }
+}
+
 export function resolveCircleAabb(circle: Circle, box: Aabb): { x: number; y: number } {
   const closest = closestPointOnAabb(circle.x, circle.y, box);
   let dx = circle.x - closest.x;
@@ -219,6 +261,15 @@ export function distSqPointToCapsule(px: number, py: number, capsule: Capsule): 
   const dx = px - closest.x;
   const dy = py - closest.y;
   return dx * dx + dy * dy;
+}
+
+export function circleOverlapsCapsule(circle: Circle, capsule: Capsule): boolean {
+  const reach = circle.radius + capsule.radius;
+  return distSqPointToCapsule(circle.x, circle.y, capsule) <= reach * reach;
+}
+
+export function pointCapsuleGap(px: number, py: number, capsule: Capsule): number {
+  return Math.max(0, Math.sqrt(distSqPointToCapsule(px, py, capsule)) - capsule.radius);
 }
 
 /** Distance along a unit-dir ray to the closest point on the capsule, or undefined. */

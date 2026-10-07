@@ -82,6 +82,15 @@ export {
   zombieVisualId,
   zombieVisualScale,
 } from "./catalogs/zombies.js";
+export {
+  MAX_HURTBOX_EXTENT,
+  MAX_RESOURCE_EXTENT,
+  getHurtbox,
+  hurtboxExtent,
+  playerHurtbox,
+  playerHurtboxExtent,
+  resourceHashExtent,
+} from "./catalogs/hurtboxes.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
 export {
   aabbFromCenter,
@@ -90,8 +99,10 @@ export {
   capsuleExtent,
   capsuleOverlapsAabb,
   circleOverlapsAabb,
+  circleOverlapsCapsule,
   closestPointOnAabb,
   closestPointOnCapsuleSpine,
+  rayHitsAabb,
   distSqPointToCapsule,
   distSqPointToVerticalCapsule,
   rayHitsCapsule,
@@ -99,6 +110,7 @@ export {
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
   capsuleGap,
+  pointCapsuleGap,
   verticalCapsuleGap,
   resolveCircleAabb,
   resolveCircleAabbs,
