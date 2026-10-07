@@ -389,3 +389,9 @@
 - [ ] FX (projectiles, splashes, floating emojis) always render on top of entities without sorting behind them.
 - [ ] Frame rate remains smooth with 500+ dynamic entities on screen.
 
+## 60. Game Balancing (Waves 1-20)
+- [ ] Weapon stats, cooldowns, and upgrade costs match the designer's progression curve.
+- [ ] Building upgrade costs and HP/damage scaling correctly reflect the new balance.
+- [ ] Zombie stats and wave spawn budgets scale properly through Wave 20.
+- [ ] Economy and quest gem rewards align with the early to mid-game progression loop.
+

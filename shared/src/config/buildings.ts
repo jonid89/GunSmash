@@ -21,30 +21,43 @@ function buildingLevels(make: (level: number) => BuildingLevelRow): Record<numbe
 }
 
 function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, BuildingLevelRow> {
-  const cannon = kind === "cannon";
   const visualId = kind === "arrow" ? "arrowTower" : kind === "mage" ? "mageTower" : "cannonTower";
   return buildingLevels((level) => {
+    if (kind === "arrow") {
+      return {
+        wood: 25 + 10 * level,
+        stone: 15 * level,
+        gold: 15 * level,
+        maxHp: 120 + 60 * level,
+        damage: 6 + 4 * level,
+        cooldown: Math.max(200, 650 - 100 * level),
+        range: 160 + (level > 2 ? 25 * (level - 2) : 0),
+        visualId,
+      };
+    }
+    if (kind === "mage") {
+      return {
+        wood: 30 + 10 * level,
+        stone: 20 * level,
+        gold: 20 * level,
+        maxHp: 100 + 50 * level,
+        damage: 10 + 8 * level,
+        cooldown: Math.max(400, 1000 - 100 * level),
+        range: 180 + (level > 2 ? 30 * (level - 2) : 0),
+        visualId,
+      };
+    }
     const row: BuildingLevelRow = {
-      wood: level === 1 ? 20 : 30 + 10 * level,
-      stone: cannon
-        ? level === 1
-          ? 10
-          : 12 * level
-        : level === 1
-          ? 10
-          : level === 2
-            ? 20
-            : 16 * level,
-      gold: level === 1 ? 0 : 15 * level,
-      maxHp: cannon ? 130 + 50 * level : 100 + 50 * level,
-      damage: cannon ? 10 + 4 * level : 5 + 5 * level,
-      cooldown: cannon ? Math.max(400, 1600 - 200 * level) : Math.max(150, 600 - 100 * level),
+      wood: 25 + 10 * level,
+      stone: 15 * level,
+      gold: 15 * level,
+      maxHp: 150 + 70 * level,
+      damage: 12 + 6 * level,
+      cooldown: Math.max(500, 1500 - 150 * level),
       range: 150 + Math.max(0, level - 2) * 25,
       visualId,
+      aoeRadius: 65 + 15 * level,
     };
-    if (cannon) {
-      row.aoeRadius = 60 + 10 * level;
-    }
     return row;
   });
 }
@@ -55,12 +68,12 @@ export const BUILDINGS = {
   stash: {
     displayName: "Castle",
     limit: 1,
-    goldPerSecond: 4,
+    goldPerSecond: 5,
     levels: buildingLevels((level) => ({
-      wood: level === 1 ? 0 : 24 * level,
-      stone: level === 1 ? 0 : 24 * level,
-      gold: level === 1 ? 0 : 40 * level,
-      maxHp: 400 + 100 * level,
+      wood: 20 * level,
+      stone: 20 * level,
+      gold: 30 * level,
+      maxHp: 500 + 150 * level,
       damage: 0,
       cooldown: 0,
       range: 0,
@@ -71,10 +84,10 @@ export const BUILDINGS = {
     displayName: "Wall",
     limit: 50,
     levels: buildingLevels((level) => ({
-      wood: level === 1 ? 10 : level % 2 === 1 ? 8 * level : 0,
-      stone: level === 1 ? 0 : 12 * level,
-      gold: level === 1 ? 0 : 10 * level,
-      maxHp: level === 1 ? 100 : 100 + 100 * level,
+      wood: level % 2 === 1 ? 10 * level : 0,
+      stone: 10 * level,
+      gold: 10 * level,
+      maxHp: 150 + 120 * level,
       damage: 0,
       cooldown: 0,
       range: 0,

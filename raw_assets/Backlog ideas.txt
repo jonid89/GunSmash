@@ -1,13 +1,6 @@
 
 
 
-Sprites sizes
-
-
-
-Balancing
-
-
 
 Start Menu: Name selection, Join Room, Join game ?
 
@@ -21,6 +14,9 @@ Party. Can Join parties
 Party quests.
 Leave and when coming back join party. How does joining a room work? Can we have "worlds" instead like on terraria? I want players to be able to come back to their same room/world, and continue. Maybe rooms/worlds should be per party? What's best?
 
+
+
+Building area. Other parties cannot build there.
 
 
 
@@ -39,12 +35,15 @@ Aesthetics: Can purchase with Gems
 
 
 
+Damage feedback.
 
 
-Room chat. Party Chat. (Necessary? Better not, to halt predators)
+
+Balancing and monetization.
+
+
+NO Room chat. Party Chat. (Necessary? Better not, to halt predators)
 ("Never reveal personal information!")
-
-
 
 
 
@@ -62,13 +61,17 @@ Upgrade weapons 20 times.
 
 
 
+
 Monetization: Can buy Gems.
+
 
 
 Ads
 
 
+
 Monetization: Can remove Ads.
+
 
 
 Emojis speech bubble.
