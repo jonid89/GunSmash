@@ -18,6 +18,7 @@ import {
 import { getStateCallbacks } from "../net/colyseus";
 import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
+import { paintCostButton } from "./costIcons";
 import { spawnFloatEmoji } from "./floatFx";
 
 type ShopPlayer = {
@@ -363,6 +364,7 @@ function addWeaponCard(
   left.className = "shop-card-left";
   const lookWrap = document.createElement("div");
   lookWrap.className = "shop-look-wrap";
+  lookWrap.dataset.weapon = item.type;
   const look = document.createElement("canvas");
   look.className = "shop-look";
   look.width = 56;
@@ -397,8 +399,7 @@ function addWeaponCard(
         buy.textContent = "Need Castle Lvl 5.";
         buy.disabled = true;
       } else {
-        const cost = gemsCost > 0 ? gemsCost : goldCost;
-        buy.textContent = `Buy ${cost}`;
+        paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
         buy.disabled = item.gold < goldCost || item.gems < gemsCost;
       }
     }
@@ -419,7 +420,7 @@ function addWeaponCard(
       upgrade.textContent = "Need Castle Lvl 5.";
       upgrade.disabled = true;
     } else {
-      upgrade.textContent = `Upgrade (${cost} gems)`;
+      paintCostButton(upgrade, "Upgrade", { gems: cost });
       upgrade.disabled = item.gems < cost;
     }
     left.appendChild(upgrade);
@@ -429,6 +430,9 @@ function addWeaponCard(
   right.append(title, statsEl);
   card.append(left, right);
   content.appendChild(card);
+  if (pendingShopFlash.has(item.type)) {
+    flashElement(lookWrap);
+  }
 }
 
 function addItem(
@@ -466,9 +470,7 @@ function addItem(
     buy.textContent = item.ownedLabel ?? "Owned";
     buy.disabled = true;
   } else {
-    const currency = gemsCost > 0 ? "gems" : "gold";
-    const cost = gemsCost > 0 ? gemsCost : goldCost;
-    buy.textContent = `Buy (${cost} ${currency})`;
+    paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
     buy.disabled = item.gold < goldCost || item.gems < gemsCost;
   }
   if (item.visualId) {
@@ -526,6 +528,26 @@ function hasAffordableWeapon(player: ShopPlayer | undefined, stashLevel: number)
     return false;
   }
   return WEAPON_SHOP_ITEMS.some((item) => !weaponOwned(player, item) && canAffordWeapon(player, item));
+}
+
+const pendingShopFlash = new Set<string>();
+
+export function flashShopWeapon(type: string): void {
+  pendingShopFlash.add(type);
+  const wrap = document.querySelector<HTMLElement>(`.shop-look-wrap[data-weapon="${type}"]`);
+  if (wrap) {
+    flashElement(wrap);
+  }
+}
+
+function flashElement(el: HTMLElement): void {
+  el.classList.remove("slot-flash");
+  void el.offsetWidth;
+  el.classList.add("slot-flash");
+  window.setTimeout(() => {
+    el.classList.remove("slot-flash");
+    pendingShopFlash.delete(el.dataset.weapon ?? "");
+  }, 1200);
 }
 
 function syncShopBadge(toggle: HTMLElement, player: ShopPlayer | undefined, stashLevel: number): void {

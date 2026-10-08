@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite } from "pixi.js";
-import { GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
 import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "../visualRegistry";
 
@@ -12,6 +12,7 @@ export type BuildingView = {
   body: Sprite;
   ribbon?: Sprite;
   hpFill: Graphics;
+  upgradeDot?: Graphics;
   barY: number;
   lastHp: number;
   lastLevel: number;
@@ -44,9 +45,24 @@ export function createBuildingView(
   root.addChild(hpFill);
   setBuildingHealthBar(hpFill, type, hp, barY, level);
 
-  return ribbon
-    ? { root, body, ribbon, hpFill, barY, lastHp: hp, lastLevel: level }
-    : { root, body, hpFill, barY, lastHp: hp, lastLevel: level };
+  let upgradeDot: Graphics | undefined;
+  if (type === BuildingType.STASH) {
+    upgradeDot = new Graphics();
+    upgradeDot.visible = false;
+    root.addChild(upgradeDot);
+    layoutUpgradeDot(upgradeDot, body);
+  }
+
+  return {
+    root,
+    body,
+    hpFill,
+    barY,
+    lastHp: hp,
+    lastLevel: level,
+    ...(ribbon ? { ribbon } : {}),
+    ...(upgradeDot ? { upgradeDot } : {}),
+  };
 }
 
 export function registerTowerShooter(id: string, shooter: Sprite | undefined): void {
@@ -78,6 +94,19 @@ export function setBuildingAppearance(
   if (view.ribbon) {
     applyTowerRibbon(view.ribbon, view.body, level);
   }
+  if (view.upgradeDot) {
+    layoutUpgradeDot(view.upgradeDot, view.body);
+  }
+}
+
+export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void {
+  if (!view.upgradeDot) {
+    return;
+  }
+  view.upgradeDot.visible = visible;
+  if (visible) {
+    layoutUpgradeDot(view.upgradeDot, view.body);
+  }
 }
 
 export function setBuildingHealthBar(
@@ -93,6 +122,13 @@ export function setBuildingHealthBar(
   hpFill
     .rect(-BAR_WIDTH / 2, barY, BAR_WIDTH * ratio, BAR_HEIGHT)
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
+}
+
+function layoutUpgradeDot(dot: Graphics, body: Sprite): void {
+  const x = body.x - body.width / 2 + 6;
+  const y = body.y - body.height / 2 + 6;
+  dot.clear();
+  dot.circle(x, y, 5).fill(0xef4444).stroke({ width: 1, color: 0x7f1d1d, alpha: 0.9 });
 }
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {

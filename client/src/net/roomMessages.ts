@@ -4,7 +4,7 @@ import type { Container } from "pixi.js";
 import { playBuildingDestroyed, playPlayerDead, playSell } from "../audio";
 import { listenForBaseDestroyed } from "../render/baseDestroyed";
 import { listenForShots } from "../render/shotVfx";
-import { findPlayerView, playPlayerDeath } from "../render/views/PlayerView";
+import { findPlayerView, playPlayerDeath, showPlayerEmoji } from "../render/views/PlayerView";
 import { addLog } from "../ui/eventLog";
 import type { PlayerLike } from "./schemaMaps";
 
@@ -15,6 +15,11 @@ export function bindRoomMessages(
   getViewSize: () => { width: number; height: number },
 ): void {
   listenForShots(room, fx);
+  room.onMessage(MESSAGE.EMOJI, (payload: { sessionId?: string; emoji?: string }) => {
+    if (payload?.sessionId && payload.emoji) {
+      showPlayerEmoji(payload.sessionId, payload.emoji);
+    }
+  });
   room.onMessage(MESSAGE.BUILDING_REMOVED, (payload: { reason?: string }) => {
     if (payload?.reason === "sold") {
       playSell();

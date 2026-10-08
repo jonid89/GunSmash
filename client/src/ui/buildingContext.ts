@@ -1,4 +1,5 @@
 import type { Room } from "@colyseus/sdk";
+import type { Container } from "pixi.js";
 import {
   BuildingType,
   GAME_CONFIG,
@@ -11,6 +12,8 @@ import {
   type UpgradeIntent,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { hideBuildingRange, initRangeOverlay, showBuildingRange } from "../render/rangeOverlay";
+import { paintCostButton } from "./costIcons";
 
 let pendingSell: SellIntent | undefined;
 let pendingUpgrade: UpgradeIntent | undefined;
@@ -27,6 +30,7 @@ type BuildingRecord = {
 
 let contextRoom: Room | undefined;
 let selected: BuildingRecord | undefined;
+let openAt = { x: 0, y: 0 };
 
 export function queueSellAt(x: number, y: number): void {
   pendingSell = { x, y };
@@ -58,8 +62,9 @@ export function ownedBuildingAt(room: Room, x: number, y: number): BuildingRecor
   return match;
 }
 
-export function startBuildingContext(room: Room): () => void {
+export function startBuildingContext(room: Room, world: Container): () => void {
   contextRoom = room;
+  initRangeOverlay(world);
   const panel = document.getElementById("building-context");
   const close = document.getElementById("building-context-close");
   const sell = document.getElementById("building-context-sell");
@@ -95,9 +100,18 @@ export function startBuildingContext(room: Room): () => void {
   };
 
   const renderIfOpen = (): void => {
-    if (selected) {
-      renderContext();
+    if (!selected) {
+      return;
     }
+    const local = room.state.players?.get(room.sessionId) as { x?: number; y?: number } | undefined;
+    if (
+      local &&
+      Math.hypot((local.x ?? 0) - openAt.x, (local.y ?? 0) - openAt.y) > 4
+    ) {
+      closeBuildingContext();
+      return;
+    }
+    renderContext();
   };
   const callbacks = getStateCallbacks(room);
   const player = room.state.players?.get(room.sessionId);
@@ -141,12 +155,15 @@ export function openBuildingContext(room: Room, building: BuildingRecord, client
     return;
   }
   panel.hidden = false;
+  const local = room.state.players?.get(room.sessionId) as { x?: number; y?: number } | undefined;
+  openAt = { x: local?.x ?? 0, y: local?.y ?? 0 };
   placePanel(panel, clientX, clientY);
   renderContext();
 }
 
 export function closeBuildingContext(): void {
   selected = undefined;
+  hideBuildingRange();
   const panel = document.getElementById("building-context");
   if (panel instanceof HTMLElement) {
     panel.hidden = true;
@@ -156,6 +173,7 @@ export function closeBuildingContext(): void {
 function renderContext(): void {
   const room = contextRoom;
   const building = selected;
+  const nameEl = document.getElementById("building-context-name");
   const currentEl = document.getElementById("building-context-current");
   const nextEl = document.getElementById("building-context-next");
   const sell = document.getElementById("building-context-sell");
@@ -175,24 +193,24 @@ function renderContext(): void {
   selected = live;
   const level = live.level ?? 1;
   const current = buildingLevelStats(type, level);
+  if (nameEl) {
+    nameEl.textContent = buildingDisplayName(type);
+  }
+  if (typeof live.x === "number" && typeof live.y === "number") {
+    showBuildingRange(live.x, live.y, current.range);
+  }
   currentEl.replaceChildren();
-  currentEl.append(
-    heading("Current Level Info"),
-    ...infoLines(type, level, current, live.hp),
-  );
+  currentEl.append(heading(`Current Level ${level}`), ...infoLines(type, current, live.hp, level));
 
   nextEl.replaceChildren();
-  nextEl.appendChild(heading("Next Level Info"));
   const next = nextBuildingLevel(type, level);
   if (!next) {
-    nextEl.appendChild(line("Max level"));
+    nextEl.append(heading("Next Level"), line("Max level"));
   } else {
-    nextEl.append(...infoLines(type, next.level, next.stats));
-    nextEl.appendChild(costLine(next.stats.wood, next.stats.stone, next.stats.gold, "Upgrade cost"));
+    nextEl.append(heading(`Next Level ${next.level}`), ...infoLines(type, next.stats, undefined, next.level));
     const upgrade = document.createElement("button");
     upgrade.type = "button";
     upgrade.id = "building-context-upgrade";
-    upgrade.textContent = "Upgrade";
     const player = room.state.players?.get(room.sessionId) as
       | { wood?: number; stone?: number; gold?: number }
       | undefined;
@@ -202,6 +220,16 @@ function renderContext(): void {
       (player?.wood ?? 0) < next.stats.wood ||
       (player?.stone ?? 0) < next.stats.stone ||
       (player?.gold ?? 0) < next.stats.gold;
+    paintCostButton(
+      upgrade,
+      "(U) Upgrade",
+      {
+        wood: next.stats.wood,
+        stone: next.stats.stone,
+        gold: next.stats.gold,
+      },
+      { stacked: true },
+    );
     upgrade.disabled = gated || unaffordable;
     upgrade.addEventListener("click", () => {
       if (typeof live.x !== "number" || typeof live.y !== "number") {
@@ -216,15 +244,16 @@ function renderContext(): void {
     return;
   }
   if (type === BuildingType.STASH) {
-    sell.textContent = "Sell";
+    paintCostButton(sell, "(T) Sell", {});
     sell.disabled = true;
     return;
   }
   const refund = GAME_CONFIG.BUILDINGS.SELL_REFUND;
-  const wood = Math.floor(current.wood * refund);
-  const stone = Math.floor(current.stone * refund);
-  const gold = Math.floor(current.gold * refund);
-  sell.textContent = `Sell (${formatCost(wood, stone, gold)})`;
+  paintCostButton(sell, "(T) Sell", {
+    wood: Math.floor(current.wood * refund),
+    stone: Math.floor(current.stone * refund),
+    gold: Math.floor(current.gold * refund),
+  });
   sell.disabled = false;
 }
 
@@ -243,14 +272,11 @@ function line(text: string): HTMLElement {
 
 function infoLines(
   type: string,
-  level: number,
   stats: ReturnType<typeof buildingLevelStats>,
   hp?: number,
+  level = 1,
 ): HTMLElement[] {
-  const rows = [
-    line(`${buildingDisplayName(type)} · Level ${level}`),
-    line(hp !== undefined ? `HP ${Math.round(hp)}/${stats.maxHp}` : `HP ${stats.maxHp}`),
-  ];
+  const rows = [line(hp !== undefined ? `HP ${Math.round(hp)}/${stats.maxHp}` : `HP ${stats.maxHp}`)];
   if (type === BuildingType.STASH) {
     rows.push(line(`Gold/s ${stashGoldPerSecond(level)}`));
   }
@@ -263,14 +289,6 @@ function infoLines(
     rows.push(line(`AoE ${stats.aoeRadius}`));
   }
   return rows;
-}
-
-function costLine(wood: number, stone: number, gold: number, label: string): HTMLElement {
-  return line(`${label} ${formatCost(wood, stone, gold)}`);
-}
-
-function formatCost(wood: number, stone: number, gold: number): string {
-  return `${wood} wood / ${stone} stone / ${gold} gold`;
 }
 
 function placePanel(panel: HTMLElement, clientX: number, clientY: number): void {

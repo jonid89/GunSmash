@@ -1,5 +1,6 @@
 import type { BuildingType } from "./catalogs/buildings.js";
 import type { WeaponType } from "./catalogs/weapons.js";
+import { CHAT } from "./config/chat.js";
 
 export const ROOM_NAME = "game";
 
@@ -23,6 +24,7 @@ export const MESSAGE = {
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
   CHEAT_HEAL: "cheat_heal",
+  EMOJI: "emoji",
 } as const;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];
@@ -160,4 +162,17 @@ export type ClaimQuestPayload = {
 
 export type AuthAdminPayload = {
   secret: string;
+};
+
+export const EMOJI_CHAT = CHAT.EMOJIS;
+
+export type EmojiChatId = (typeof EMOJI_CHAT)[number];
+
+export type EmojiPayload = {
+  emoji: string;
+};
+
+export type EmojiEvent = {
+  sessionId: string;
+  emoji: string;
 };

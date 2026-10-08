@@ -43,8 +43,8 @@ export function startLooks(room: Room): () => void {
     lastKey = key;
     content.replaceChildren();
     content.append(
-      looksSection("Skin Color", "skin", listSkinColors(), player?.skinColor, skinTint),
-      looksSection("Shirt Color", "shirt", listShirtColors(), player?.shirtColor, shirtTint),
+      looksSection("Face", "skin", listSkinColors(), player?.skinColor, skinTint),
+      looksSection("Shirt", "shirt", listShirtColors(), player?.shirtColor, shirtTint),
     );
   };
 

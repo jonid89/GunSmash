@@ -1,12 +1,12 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType } from "@zombs/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, nextBuildingLevel } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
-import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
+import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
 
@@ -103,8 +103,34 @@ export function bindWorld(
         lastStaff = Boolean(player.staffUnlocked);
         lastArmor = Boolean(player.armorUnlocked);
         lastPotions = player.potions ?? 0;
+        syncCastleUpgradeDots();
       }
     });
+  };
+
+  const syncCastleUpgradeDots = (): void => {
+    const player = room.state.players.get(room.sessionId) as PlayerLike | undefined;
+    forEachMap(
+      room.state.buildings,
+      (
+        building: { type?: string; ownerId?: string; level?: number },
+        id: string,
+      ) => {
+        const view = buildingViews.get(id);
+        if (!view || building.type !== BuildingType.STASH || building.ownerId !== room.sessionId) {
+          return;
+        }
+        const next = nextBuildingLevel(BuildingType.STASH, building.level ?? 1);
+        const affordable = Boolean(
+          next &&
+            player &&
+            (player.wood ?? 0) >= next.stats.wood &&
+            (player.stone ?? 0) >= next.stats.stone &&
+            (player.gold ?? 0) >= next.stats.gold,
+        );
+        setCastleUpgradeDot(view, affordable);
+      },
+    );
   };
 
   players.onAdd(addPlayer);
@@ -221,6 +247,9 @@ export function bindWorld(
     buildingViews.set(id, view);
     view.lastHp = building.hp ?? 0;
     view.lastLevel = level;
+    if (building.type === BuildingType.STASH) {
+      syncCastleUpgradeDots();
+    }
     if (buildingsReady) {
       events.onBuildingPlaced(building);
     }
@@ -242,6 +271,9 @@ export function bindWorld(
       }
       view.lastHp = building.hp ?? 0;
       view.lastLevel = nextLevel;
+      if (building.type === BuildingType.STASH) {
+        syncCastleUpgradeDots();
+      }
     });
   };
 
@@ -266,4 +298,5 @@ export function bindWorld(
   forEachMap(room.state.buildings, addBuilding);
   events.refreshZombieCounts();
   buildingsReady = true;
+  syncCastleUpgradeDots();
 }

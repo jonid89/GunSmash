@@ -147,4 +147,8 @@ export {
   type SwordSwingEvent,
   type TowerShotEvent,
   type UpgradeIntent,
+  EMOJI_CHAT,
+  type EmojiChatId,
+  type EmojiPayload,
+  type EmojiEvent,
 } from "./protocol.js";

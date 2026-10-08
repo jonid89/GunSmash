@@ -409,3 +409,11 @@
 - [ ] Building hotbar hotkeys start at 1 for the first building after the Castle.
 - [ ] Right-clicking an owned building opens the context menu with Upgrade/Sell options.
 
+## 63. UI Polish and Onboarding
+- [ ] Emoji chat picker works and displays a speech bubble over the player.
+- [ ] Onboarding hints display sequentially and dismiss upon player action.
+- [ ] Building panel shows correct layout, hotkeys (U/T), range overlay, and resource icons.
+- [ ] Castle displays a red upgrade dot when an upgrade is affordable.
+- [ ] Hotbar shows locked weapons with 🔒, potion counts, and the updated building order.
+- [ ] Shop and hotbar flash upon weapon unlock or upgrade.
+

@@ -1,18 +1,28 @@
-export function startControlsHint(): void {
+export function setControlsHintOpen(open: boolean): void {
   const hint = document.getElementById("controls-hint");
-  const close = document.getElementById("controls-hint-close");
   if (!(hint instanceof HTMLElement)) {
     return;
   }
-  hint.hidden = false;
-  if (!(close instanceof HTMLButtonElement)) {
+  hint.hidden = !open;
+  document.getElementById("controls-toggle")?.classList.toggle("open", open);
+}
+
+export function startControlsHint(): void {
+  const hint = document.getElementById("controls-hint");
+  const close = document.getElementById("controls-hint-close");
+  const toggle = document.getElementById("controls-toggle");
+  if (!(hint instanceof HTMLElement)) {
     return;
   }
+  setControlsHintOpen(true);
   const onClose = (): void => {
-    hint.hidden = true;
-    close.removeEventListener("click", onClose);
+    setControlsHintOpen(false);
   };
-  close.addEventListener("click", onClose);
+  const onToggle = (): void => {
+    setControlsHintOpen(hint.hasAttribute("hidden"));
+  };
+  close?.addEventListener("click", onClose);
+  toggle?.addEventListener("click", onToggle);
 }
 
 export function startSpawnBanner(): void {

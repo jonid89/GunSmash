@@ -4,6 +4,7 @@ import { playBuild, playDamage, playUpgrade } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
+import { noteTutorialAction } from "../ui/tutorial";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
 export function createWorldEvents(room: Room) {
@@ -86,6 +87,9 @@ export function createWorldEvents(room: Room) {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);
     },
     onBuildingPlaced(building: { type?: string; ownerId?: string }): void {
+      if (building.ownerId === room.sessionId) {
+        noteTutorialAction("build");
+      }
       playBuild();
       if (building.type === BuildingType.STASH) {
         if (building.ownerId === room.sessionId) {

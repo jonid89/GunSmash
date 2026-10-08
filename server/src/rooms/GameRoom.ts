@@ -6,6 +6,7 @@ import {
   DEFAULT_SKIN_COLOR,
   GAME_CONFIG,
   MESSAGE,
+  EMOJI_CHAT,
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
@@ -45,6 +46,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly gold = { accumulator: 0 };
   private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
   private readonly boomerFuses = new Map<string, number>();
+  private readonly lastEmojiAt = new Map<string, number>();
 
   onCreate(): void {
     this.setState(new GameState());
@@ -137,6 +139,22 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
       applyQuestClaim(this.state, client.sessionId, message);
+    });
+
+    this.onMessage(MESSAGE.EMOJI, (client, message: unknown) => {
+      if (!this.state.players.has(client.sessionId)) {
+        return;
+      }
+      const emoji = parseEmoji(message);
+      if (!emoji) {
+        return;
+      }
+      const now = Date.now();
+      if (now - (this.lastEmojiAt.get(client.sessionId) ?? 0) < 1200) {
+        return;
+      }
+      this.lastEmojiAt.set(client.sessionId, now);
+      this.broadcast(MESSAGE.EMOJI, { sessionId: client.sessionId, emoji });
     });
 
     this.onMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
@@ -259,7 +277,19 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.godMode.delete(client.sessionId);
     this.fastMove.delete(client.sessionId);
     this.regen.lastHitRemaining.delete(client.sessionId);
+    this.lastEmojiAt.delete(client.sessionId);
   }
+}
+
+function parseEmoji(message: unknown): string | undefined {
+  let value = "";
+  if (typeof message === "string") {
+    value = message;
+  } else if (message !== null && typeof message === "object" && "emoji" in message && typeof message.emoji === "string") {
+    value = message.emoji;
+  }
+  const emoji = value.trim();
+  return (EMOJI_CHAT as readonly string[]).includes(emoji) ? emoji : undefined;
 }
 
 function parseAuthSecret(message: unknown): string | undefined {

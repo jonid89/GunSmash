@@ -10,7 +10,7 @@
   background: rgba(15, 15, 18, 0.88);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
-  font-size: 13px;
+  font-size: 0.8125em;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -41,7 +41,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 12px 8px;
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
 }
 #logs-close {
@@ -52,7 +52,7 @@
   background: var(--ui-panel, #27272a);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75em;
   cursor: pointer;
 }
 #logs-panel {
@@ -62,7 +62,7 @@
 }
 #logs-list {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75em;
   line-height: 1.45;
   white-space: pre-wrap;
   user-select: text;
@@ -95,27 +95,28 @@
 #library-toggle,
 #shop-toggle,
 #quests-toggle,
-#looks-toggle {
+#looks-toggle,
+#controls-toggle {
   position: relative;
   margin: 0;
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgba(15, 15, 18, 0.88);
   color: var(--ui-text, #e8e8ed);
-  font-size: 26px;
-  line-height: 56px;
+  font-size: 20px;
+  line-height: 42px;
   text-align: center;
   cursor: pointer;
 }
 .dock-badge {
   position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 10px;
-  height: 10px;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: #ef4444;
   box-shadow: 0 0 0 1px rgba(15, 15, 18, 0.9);
@@ -133,7 +134,9 @@
 #library-toggle:hover,
 #shop-toggle:hover,
 #quests-toggle:hover,
-#looks-toggle:hover {
+#looks-toggle:hover,
+#controls-toggle:hover,
+#controls-toggle.open {
   background: var(--ui-border, #3f3f46);
 }
 #library,
@@ -167,7 +170,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px 8px;
-  font-size: 16px;
+  font-size: 1em;
   font-weight: 600;
 }
 #library-tabs {
@@ -181,6 +184,14 @@
 #quests-close,
 #looks-close,
 .shop-buy,
+.shop-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.shop-buy,
 .shop-upgrade,
 .quest-claim {
   margin: 0;
@@ -190,7 +201,7 @@
   background: var(--ui-panel, #27272a);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75em;
   cursor: pointer;
 }
 #library-tabs button.selected {
@@ -229,6 +240,10 @@
   position: relative;
   width: 56px;
   height: 56px;
+  overflow: visible;
+}
+.shop-look-wrap.slot-flash {
+  animation: slot-flash 1.15s ease;
 }
 .shop-look {
   width: 56px;
@@ -245,18 +260,32 @@
   border-radius: 4px;
   background: rgba(15, 15, 18, 0.82);
   color: #fde68a;
-  font-size: 12px;
+  font-size: 0.75em;
   font-weight: 800;
   line-height: 1.15;
   text-align: center;
 }
 .shop-card-left .shop-buy,
 .shop-card-left .shop-upgrade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   width: 100%;
-  font-size: 10px;
+  font-size: 0.625em;
   line-height: 1.2;
   padding: 5px 4px;
   white-space: normal;
+}
+.cost-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.cost-icon {
+  flex-shrink: 0;
+  line-height: 1;
 }
 .shop-card-right {
   min-width: 0;
@@ -272,13 +301,13 @@
 .shop-name,
 .quest-name {
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: 0.875em;
   font-weight: 600;
 }
 .shop-stats,
 .quest-stats {
   margin-bottom: 8px;
-  font-size: 12px;
+  font-size: 0.75em;
   line-height: 1.45;
   opacity: 0.92;
 }
@@ -310,17 +339,17 @@
 }
 .library-name {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 600;
 }
 .library-stats {
-  font-size: 11px;
+  font-size: 0.6875em;
   line-height: 1.45;
   opacity: 0.92;
 }
 .library-empty {
   padding: 12px 4px;
-  font-size: 12px;
+  font-size: 0.75em;
   opacity: 0.75;
   line-height: 1.45;
 }
@@ -372,7 +401,7 @@
 }
 .looks-section h3 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: 0.8125em;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--ui-muted, #a1a1aa);

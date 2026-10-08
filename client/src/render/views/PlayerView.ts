@@ -43,6 +43,10 @@ export type PlayerView = {
   weaponSprite: Sprite;
   slash: Graphics;
   hpFill: Graphics;
+  chatBubble: Container;
+  chatBg: Graphics;
+  chat: Text;
+  chatUntil: number;
   sessionId: string;
   x: number;
   y: number;
@@ -125,6 +129,16 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const hpFill = new Graphics();
   living.addChild(hpFill);
   setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP, barY);
+  const chatBubble = new Container();
+  chatBubble.visible = false;
+  const chatBg = new Graphics();
+  const chat = new Text({
+    text: "",
+    style: { fontFamily: "ui-sans-serif, system-ui, sans-serif", fontSize: 13 },
+  });
+  chat.anchor.set(0.5);
+  chatBubble.addChild(chatBg, chat);
+  living.addChild(chatBubble);
   root.addChild(living);
 
   const view: PlayerView = {
@@ -139,6 +153,10 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     weaponSprite: weapon,
     slash,
     hpFill,
+    chatBubble,
+    chatBg,
+    chat,
+    chatUntil: 0,
     sessionId,
     x: 0,
     y: 0,
@@ -300,6 +318,30 @@ export function playPlayerHeal(view: PlayerView): void {
   }
 }
 
+export function showPlayerEmoji(sessionId: string, emoji: string): void {
+  const view = findPlayerView(sessionId);
+  if (!view) {
+    return;
+  }
+  view.chat.text = emoji;
+  view.chatBubble.visible = true;
+  view.chatUntil = performance.now() + 2800;
+  layoutSpeechBubble(view);
+}
+
+function layoutSpeechBubble(view: PlayerView): void {
+  const padX = 5;
+  const padY = 3;
+  const w = Math.max(20, view.chat.width + padX * 2);
+  const h = Math.max(16, view.chat.height + padY * 2);
+  view.chat.position.set(w / 2, h / 2);
+  view.chatBg.clear();
+  view.chatBg.roundRect(0, 0, w, h, 5).fill({ color: 0xfffbeb, alpha: 0.95 }).stroke({ width: 1, color: 0x57534e });
+  view.chatBg.moveTo(5, h).lineTo(-1, h + 5).lineTo(11, h).fill({ color: 0xfffbeb, alpha: 0.95 });
+  const barY = (view.hpFill as Graphics & { barY?: number }).barY ?? -28;
+  view.chatBubble.position.set(BAR_WIDTH / 2 + 4, barY - h - 4);
+}
+
 export function findPlayerView(sessionId: string): PlayerView | undefined {
   for (const view of rigs) {
     if (view.sessionId === sessionId) {
@@ -439,6 +481,10 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
       }
     }
     view.weaponSprite.visible = now >= view.heldHiddenUntil;
+    if (view.chatUntil > 0 && now >= view.chatUntil) {
+      view.chatUntil = 0;
+      view.chatBubble.visible = false;
+    }
   }
 }
 

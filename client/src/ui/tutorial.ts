@@ -1,0 +1,76 @@
+const BANNER_MS = 4500;
+const GAP_MS = 5000;
+
+type Step = "move" | "gather" | "build";
+
+const done: Record<Step, boolean> = {
+  move: false,
+  gather: false,
+  build: false,
+};
+
+const STEPS: { id: Step; text: string }[] = [
+  { id: "move", text: "Press WASD to move" },
+  { id: "gather", text: "Left click to gather resources" },
+  { id: "build", text: "Right click to build" },
+];
+
+let hint: HTMLElement | undefined;
+let waitingFor: Step | undefined;
+let timer = 0;
+let started = false;
+
+export function noteTutorialAction(step: Step): void {
+  done[step] = true;
+  if (waitingFor === step) {
+    waitingFor = undefined;
+    hideHint();
+    scheduleNext(STEPS.findIndex((entry) => entry.id === step) + 1);
+  }
+}
+
+export function startOnboarding(): void {
+  if (started) {
+    return;
+  }
+  started = true;
+  const el = document.getElementById("tutorial-hint");
+  if (el instanceof HTMLElement) {
+    hint = el;
+  }
+  window.setTimeout(() => {
+    scheduleNext(0);
+  }, BANNER_MS);
+}
+
+function scheduleNext(index: number): void {
+  window.clearTimeout(timer);
+  waitingFor = undefined;
+  hideHint();
+  const step = STEPS[index];
+  if (!step) {
+    return;
+  }
+  timer = window.setTimeout(() => {
+    if (done[step.id]) {
+      scheduleNext(index + 1);
+      return;
+    }
+    waitingFor = step.id;
+    showHint(step.text);
+  }, GAP_MS);
+}
+
+function showHint(text: string): void {
+  if (!hint) {
+    return;
+  }
+  hint.textContent = text;
+  hint.hidden = false;
+}
+
+function hideHint(): void {
+  if (hint) {
+    hint.hidden = true;
+  }
+}

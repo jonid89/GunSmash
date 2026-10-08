@@ -3,6 +3,7 @@ import { BuildingType, GAME_CONFIG, buildingLimit, buildingVisualId, isBuildingT
 import { getStateCallbacks } from "../net/colyseus";
 import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { selectBuildingType } from "./hud";
+import { flashShopWeapon } from "./shop";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
@@ -122,7 +123,7 @@ export function setSwordUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("sword");
+    flashWeaponGain("sword");
   }
 }
 
@@ -143,7 +144,7 @@ export function setBowUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("bow");
+    flashWeaponGain("bow");
   }
 }
 
@@ -155,7 +156,7 @@ export function setHammerUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("hammer");
+    flashWeaponGain("hammer");
   }
 }
 
@@ -167,7 +168,7 @@ export function setFireballUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("fireball");
+    flashWeaponGain("fireball");
   }
 }
 
@@ -179,7 +180,7 @@ export function setSpearUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("spear");
+    flashWeaponGain("spear");
   }
 }
 
@@ -191,7 +192,7 @@ export function setStaffUnlocked(unlocked: boolean): void {
   }
   syncHotbarChrome();
   if (gained) {
-    flashToolSlot("staff");
+    flashWeaponGain("staff");
   }
 }
 
@@ -201,6 +202,15 @@ export function setPotionCount(count: number): void {
 }
 
 export function setWeaponLevels(next: Partial<typeof weaponLevels>): void {
+  for (const [id, level] of Object.entries(next)) {
+    if (typeof level !== "number") {
+      continue;
+    }
+    const prev = weaponLevels[id] ?? 1;
+    if (level > prev) {
+      flashWeaponGain(id);
+    }
+  }
   Object.assign(weaponLevels, next);
   syncHotbarChrome();
 }
@@ -321,7 +331,7 @@ function paintHotbarIcons(): void {
     if (!(canvas instanceof HTMLCanvasElement) || !type || !isBuildingType(type)) {
       continue;
     }
-    drawAtlasFrame(canvas, lookupBuildingVisual(buildingVisualId(type, 1)).frame, 36);
+    drawAtlasFrame(canvas, lookupBuildingVisual(buildingVisualId(type, 1)).frame, 54);
   }
 }
 
@@ -423,10 +433,16 @@ function syncHotbarChrome(): void {
       const count = button.querySelector(".hotbar-count");
       if (count) {
         count.textContent = `${ownedBuildingCount(type)}/${buildingLimit(type)}`;
+        count.classList.toggle("at-max", atMax);
       }
     }
     button.classList.toggle("selected", type === selectedType);
   }
+}
+
+function flashWeaponGain(tool: string): void {
+  flashToolSlot(tool);
+  flashShopWeapon(tool);
 }
 
 function flashToolSlot(tool: string): void {

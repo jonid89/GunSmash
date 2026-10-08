@@ -9,6 +9,8 @@ import { startLooks } from "./looks";
 import { startQuests } from "./quests";
 import { startShop } from "./shop";
 import { startBuildingContext } from "./buildingContext";
+import { startEmojiChat } from "./emojiChat";
+import { startOnboarding } from "./tutorial";
 
 export function startSessionUi(
   room: Room,
@@ -20,7 +22,9 @@ export function startSessionUi(
   startShop(room);
   startQuests(room);
   startInputDispatch(room, world);
-  startBuildingContext(room);
+  startBuildingContext(room, world);
+  startEmojiChat(room);
+  startOnboarding();
   startBuildHotbar(room);
   startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {

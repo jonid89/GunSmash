@@ -26,6 +26,7 @@ import {
   queueSellAt,
   queueUpgradeAt,
 } from "../ui/buildingContext";
+import { noteTutorialAction } from "../ui/tutorial";
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
@@ -92,6 +93,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     ) {
       return;
     }
+    if (event.code === "KeyW" || event.code === "KeyA" || event.code === "KeyS" || event.code === "KeyD") {
+      noteTutorialAction("move");
+    }
     if (event.code === "Space") {
       event.preventDefault();
     }
@@ -102,14 +106,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("PICKAXE");
       } else {
-        setSelectedBuilding(BuildingType.WALL);
+        setSelectedBuilding(BuildingType.ARROW_TOWER);
       }
     }
     if (event.code === "Digit2") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("BOW");
       } else {
-        setSelectedBuilding(BuildingType.ARROW_TOWER);
+        setSelectedBuilding(BuildingType.CANNON_TOWER);
       }
     }
     if (event.code === "Digit3") {
@@ -123,7 +127,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("HAMMER");
       } else {
-        setSelectedBuilding(BuildingType.CANNON_TOWER);
+        setSelectedBuilding(BuildingType.WALL);
       }
     }
     if (event.code === "Digit5") {
@@ -152,7 +156,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       lastPaintCell = undefined;
       paintFromPointer(false);
     }
-    if (event.code === "KeyE") {
+    if (event.code === "KeyT") {
       queueSell();
     }
     if (event.code === "KeyU") {
@@ -179,6 +183,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.button === 0) {
       toolHeld = true;
+      noteTutorialAction("gather");
       return;
     }
     if (event.button === RIGHT_BUTTON) {
@@ -192,6 +197,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
         return;
       }
       closeBuildingContext();
+      noteTutorialAction("build");
       if (getSelectedBuilding() === BuildingType.STASH) {
         isPainting = false;
         paintFromPointer(false);
