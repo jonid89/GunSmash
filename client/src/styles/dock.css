@@ -98,24 +98,24 @@
 #looks-toggle {
   position: relative;
   margin: 0;
-  width: 44px;
-  height: 44px;
+  width: 58px;
+  height: 58px;
   padding: 0;
   border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 8px;
+  border-radius: 10px;
   background: rgba(15, 15, 18, 0.88);
   color: var(--ui-text, #e8e8ed);
-  font-size: 20px;
-  line-height: 42px;
+  font-size: 26px;
+  line-height: 56px;
   text-align: center;
   cursor: pointer;
 }
 .dock-badge {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 8px;
-  height: 8px;
+  top: 6px;
+  right: 6px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #ef4444;
   box-shadow: 0 0 0 1px rgba(15, 15, 18, 0.9);
@@ -253,8 +253,10 @@
 .shop-card-left .shop-buy,
 .shop-card-left .shop-upgrade {
   width: 100%;
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.2;
   padding: 5px 4px;
+  white-space: normal;
 }
 .shop-card-right {
   min-width: 0;

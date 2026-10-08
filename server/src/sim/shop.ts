@@ -1,14 +1,17 @@
 import {
   GAME_CONFIG,
   isShopItemId,
+  isWeaponType,
   shopGemsCost,
   shopGoldCost,
   shopGrants,
+  weaponUpgradeMinStash,
   type BuyItemPayload,
   type ShopItemId,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
+import { ownerStashLevel } from "./buildings.js";
 
 const UINT32_MAX = 0xffffffff;
 
@@ -19,6 +22,9 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
   }
   const item = parseShopItem(payload);
   if (!item || !canAfford(player, item) || !canReceive(player, item)) {
+    return;
+  }
+  if (isWeaponType(item) && ownerStashLevel(state, sessionId) < weaponUpgradeMinStash()) {
     return;
   }
   charge(player, item);

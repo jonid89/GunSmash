@@ -6,8 +6,6 @@ import {
   snapToGrid,
   type BuildIntent,
   type PlayerInput,
-  type SellIntent,
-  type UpgradeIntent,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
@@ -19,6 +17,15 @@ import {
   setSelectedBuilding,
   toggleHotbarMode,
 } from "../ui/buildHotbar";
+import {
+  closeBuildingContext,
+  consumeSellIntent,
+  consumeUpgradeIntent,
+  openBuildingContext,
+  ownedBuildingAt,
+  queueSellAt,
+  queueUpgradeAt,
+} from "../ui/buildingContext";
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
@@ -34,8 +41,6 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   let pointerY = window.innerHeight / 2;
   let toolHeld = false;
   let isPainting = false;
-  let pendingSell: SellIntent | undefined;
-  let pendingUpgrade: UpgradeIntent | undefined;
   let lastPaintCell: { x: number; y: number } | undefined;
   const paintQueue: BuildIntent[] = [];
 
@@ -75,7 +80,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   };
 
   const queueSell = () => {
-    pendingSell = pointerCell();
+    const cell = pointerCell();
+    queueSellAt(cell.x, cell.y);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -96,42 +102,40 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("PICKAXE");
       } else {
-        setSelectedBuilding(BuildingType.STASH);
+        setSelectedBuilding(BuildingType.WALL);
       }
     }
     if (event.code === "Digit2") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("BOW");
       } else {
-        setSelectedBuilding(BuildingType.WALL);
+        setSelectedBuilding(BuildingType.ARROW_TOWER);
       }
     }
     if (event.code === "Digit3") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("SWORD");
       } else {
-        setSelectedBuilding(BuildingType.ARROW_TOWER);
+        setSelectedBuilding(BuildingType.MAGE_TOWER);
       }
     }
     if (event.code === "Digit4") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("HAMMER");
       } else {
-        setSelectedBuilding(BuildingType.MAGE_TOWER);
+        setSelectedBuilding(BuildingType.CANNON_TOWER);
       }
     }
     if (event.code === "Digit5") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("FIREBALL");
       } else {
-        setSelectedBuilding(BuildingType.CANNON_TOWER);
+        setSelectedBuilding(BuildingType.DOOR);
       }
     }
     if (event.code === "Digit6") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("SPEAR");
-      } else {
-        setSelectedBuilding(BuildingType.DOOR);
       }
     }
     if (event.code === "Digit7") {
@@ -152,7 +156,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       queueSell();
     }
     if (event.code === "KeyU") {
-      pendingUpgrade = pointerCell();
+      const cell = pointerCell();
+      queueUpgradeAt(cell.x, cell.y);
     }
     pressed.add(event.code);
   };
@@ -179,6 +184,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.button === RIGHT_BUTTON) {
       event.preventDefault();
       lastPaintCell = undefined;
+      const cell = pointerCell();
+      const owned = ownedBuildingAt(room, cell.x, cell.y);
+      if (owned) {
+        isPainting = false;
+        openBuildingContext(room, owned, event.clientX, event.clientY);
+        return;
+      }
+      closeBuildingContext();
       if (getSelectedBuilding() === BuildingType.STASH) {
         isPainting = false;
         paintFromPointer(false);
@@ -237,13 +250,13 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (nextBuild) {
       input.buildIntent = nextBuild;
     }
-    if (pendingSell) {
-      input.sellIntent = pendingSell;
-      pendingSell = undefined;
+    const nextSell = consumeSellIntent();
+    if (nextSell) {
+      input.sellIntent = nextSell;
     }
-    if (pendingUpgrade) {
-      input.upgradeIntent = pendingUpgrade;
-      pendingUpgrade = undefined;
+    const nextUpgrade = consumeUpgradeIntent();
+    if (nextUpgrade) {
+      input.upgradeIntent = nextUpgrade;
     }
     if (lastSent && sameInput(lastSent, input)) {
       return;

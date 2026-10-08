@@ -58,10 +58,11 @@ export function startShop(room: Room): () => void {
   let lastShopKey = "";
 
   const render = (): void => {
+    const player = room.state.players?.get(room.sessionId) as ShopPlayer | undefined;
+    syncShopBadge(toggle, player, localStashLevel(room));
     if (!panel.classList.contains("open")) {
       return;
     }
-    const player = room.state.players?.get(room.sessionId) as ShopPlayer | undefined;
     const gold = player?.gold ?? 0;
     const gems = player?.gems ?? 0;
     const wood = player?.wood ?? 0;
@@ -244,6 +245,7 @@ export function startShop(room: Room): () => void {
     render();
   });
   room.state.buildings?.forEach(watchBuilding);
+  render();
 
   const onBuy = (event: Event): void => {
     const target = event.target;
@@ -390,10 +392,15 @@ function addWeaponCard(
     } else {
       const goldCost = shopGoldCost(item.type as ShopItemId);
       const gemsCost = shopGemsCost(item.type as ShopItemId);
-      const currency = gemsCost > 0 ? "gems" : "gold";
-      const cost = gemsCost > 0 ? gemsCost : goldCost;
-      buy.textContent = `Buy (${cost} ${currency})`;
-      buy.disabled = item.gold < goldCost || item.gems < gemsCost;
+      const minStash = weaponUpgradeMinStash();
+      if (item.stashLevel < minStash) {
+        buy.textContent = "Need Castle Lvl 5.";
+        buy.disabled = true;
+      } else {
+        const cost = gemsCost > 0 ? gemsCost : goldCost;
+        buy.textContent = `Buy ${cost}`;
+        buy.disabled = item.gold < goldCost || item.gems < gemsCost;
+      }
     }
     left.appendChild(buy);
   }
@@ -409,7 +416,7 @@ function addWeaponCard(
       upgrade.textContent = "Maxed";
       upgrade.disabled = true;
     } else if (item.stashLevel < minStash) {
-      upgrade.textContent = `Stash ${minStash}+`;
+      upgrade.textContent = "Need Castle Lvl 5.";
       upgrade.disabled = true;
     } else {
       upgrade.textContent = `Upgrade (${cost} gems)`;
@@ -484,4 +491,47 @@ function addItem(
     card.append(title, stats, buy);
   }
   content.appendChild(card);
+}
+
+const WEAPON_SHOP_ITEMS: ShopItemId[] = ["bow", "sword", "hammer", "fireball", "spear", "staff"];
+
+function weaponOwned(player: ShopPlayer | undefined, item: ShopItemId): boolean {
+  if (item === "bow") {
+    return Boolean(player?.bowUnlocked);
+  }
+  if (item === "sword") {
+    return Boolean(player?.swordUnlocked);
+  }
+  if (item === "hammer") {
+    return Boolean(player?.hammerUnlocked);
+  }
+  if (item === "fireball") {
+    return Boolean(player?.fireballUnlocked);
+  }
+  if (item === "spear") {
+    return Boolean(player?.spearUnlocked);
+  }
+  if (item === "staff") {
+    return Boolean(player?.staffUnlocked);
+  }
+  return false;
+}
+
+function canAffordWeapon(player: ShopPlayer | undefined, item: ShopItemId): boolean {
+  return (player?.gold ?? 0) >= shopGoldCost(item) && (player?.gems ?? 0) >= shopGemsCost(item);
+}
+
+function hasAffordableWeapon(player: ShopPlayer | undefined, stashLevel: number): boolean {
+  if (stashLevel < weaponUpgradeMinStash()) {
+    return false;
+  }
+  return WEAPON_SHOP_ITEMS.some((item) => !weaponOwned(player, item) && canAffordWeapon(player, item));
+}
+
+function syncShopBadge(toggle: HTMLElement, player: ShopPlayer | undefined, stashLevel: number): void {
+  const badge = toggle.querySelector<HTMLElement>(".dock-badge");
+  if (!badge) {
+    return;
+  }
+  badge.hidden = !hasAffordableWeapon(player, stashLevel);
 }

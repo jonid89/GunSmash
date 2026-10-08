@@ -8,6 +8,7 @@ import { startLibrary } from "./library";
 import { startLooks } from "./looks";
 import { startQuests } from "./quests";
 import { startShop } from "./shop";
+import { startBuildingContext } from "./buildingContext";
 
 export function startSessionUi(
   room: Room,
@@ -19,6 +20,7 @@ export function startSessionUi(
   startShop(room);
   startQuests(room);
   startInputDispatch(room, world);
+  startBuildingContext(room);
   startBuildHotbar(room);
   startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {

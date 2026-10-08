@@ -402,3 +402,10 @@
 - [ ] Player and biped zombie hurtbox capsules perfectly fit the sprite height.
 - [ ] Player and biped zombie collision (movement) capsules sit at exactly 3/4 of the sprite height.
 
+## 62. UI Overhaul and Context Menu
+- [ ] Weapon buy button shows "Need Castle Lvl 5." then "Buy [price]".
+- [ ] Shop button shows a red notification dot when a weapon is affordable.
+- [ ] HP, wave, and resource UI elements are enclosed in panels.
+- [ ] Building hotbar hotkeys start at 1 for the first building after the Castle.
+- [ ] Right-clicking an owned building opens the context menu with Upgrade/Sell options.
+
