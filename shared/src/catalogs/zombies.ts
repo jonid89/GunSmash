@@ -1,5 +1,11 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 import type { Capsule, CapsuleAxis } from "../math/collision.js";
+import {
+  BIPED_RIG,
+  bipedSpriteWorldHeight,
+  COLLISION_TO_SPRITE,
+  playerSpriteWorldHeight,
+} from "./rig.js";
 
 export type ZombieTypeDef = {
   id: string;
@@ -136,8 +142,13 @@ export function zombieCapsule(x: number, y: number, type: number): Capsule {
   return axis === "x" ? { x, y, radius, halfLen, axis } : { x, y, radius, halfLen };
 }
 
+export function playerRadius(): number {
+  const height = playerCollisionHeight();
+  return Math.min(GAME_CONFIG.PLAYER.RADIUS, height / 2);
+}
+
 export function playerHalfLen(): number {
-  return gridFitHalfLen(GAME_CONFIG.PLAYER.RADIUS, GAME_CONFIG.PLAYER.HALF_LEN) * COLLISION_SHORTEN;
+  return Math.max(0, playerCollisionHeight() / 2 - playerRadius());
 }
 
 export function zombieExtent(type: number): number {
@@ -173,7 +184,7 @@ export function zombieExtentMax(): number {
 }
 
 export function playerExtent(): number {
-  return GAME_CONFIG.PLAYER.RADIUS + playerHalfLen();
+  return playerRadius() + playerHalfLen();
 }
 
 /** Horizontal dog colliders/hurtboxes are shorter on Y than a biped of the same scale. */
@@ -188,23 +199,22 @@ function dogBodyWorldWidth(type: number): number {
   return DOG_BODY_SRC_W * (RIG_BODY_W / RIG_BODY_SRC_W) * zombieVisualScale(type);
 }
 
-/** A bit under the ~3/4 sprite-height collider, matching the player's collision-to-sprite ratio. */
-const COLLISION_SHORTEN = 0.9;
-
-function zombieCollisionHeight(type: number): number {
-  return (
-    2 *
-    playerExtent() *
-    (zombieVisualScale(type) / GAME_CONFIG.PLAYER.SPRITE_SCALE) *
-    COLLISION_SHORTEN
-  );
+function playerCollisionHeight(): number {
+  return playerSpriteWorldHeight() * COLLISION_TO_SPRITE;
 }
 
-/** Keep vertical capsules inside one grid cell so they can walk a 1-tile corridor. */
-function gridFitHalfLen(radius: number, halfLen: number): number {
-  const slack = 2;
-  const cap = (GAME_CONFIG.WORLD.GRID_SIZE - slack) / 2 - radius;
-  return Math.min(halfLen, Math.max(0, cap));
+function zombieSpriteWorldHeight(type: number): number {
+  const def = zombieDef(type);
+  const headSrcH = def.id === "puker" ? BIPED_RIG.pukerHeadSrcH : BIPED_RIG.headSrcH;
+  const bodySrcW = def.id === "boomer" ? BIPED_RIG.boomerBodySrcW : BIPED_RIG.bodySrcW;
+  return bipedSpriteWorldHeight(zombieVisualScale(type), headSrcH, bodySrcW);
+}
+
+function zombieCollisionHeight(type: number): number {
+  if (zombieCapsuleAxis(type) === "x") {
+    return playerSpriteWorldHeight() * (zombieVisualScale(type) / GAME_CONFIG.PLAYER.SPRITE_SCALE) * COLLISION_TO_SPRITE;
+  }
+  return zombieSpriteWorldHeight(type) * COLLISION_TO_SPRITE;
 }
 
 export function isBossZombie(type: number): boolean {

@@ -70,9 +70,9 @@ export const BUILDINGS = {
     limit: 1,
     goldPerSecond: 5,
     levels: buildingLevels((level) => ({
-      wood: 20 * level,
-      stone: 20 * level,
-      gold: 30 * level,
+      wood: level === 1 ? 0 : 20 * level,
+      stone: level === 1 ? 0 : 20 * level,
+      gold: level === 1 ? 0 : 30 * level,
       maxHp: 500 + 150 * level,
       damage: 0,
       cooldown: 0,

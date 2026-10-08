@@ -12,15 +12,15 @@ export const ZOMBIES = {
     5: { id: "boomer", speed: 120, maxHp: 60, damage: 30, spawnWeight: 0.3, minWave: 13, visualId: "zombieBoomer", visualScale: 0.65, radius: 14, halfLen: 10, attackRange: 52, aoeRadius: 80, explodes: true, fuseMs: 1200 },
     6: { id: "bigTank", speed: 60, maxHp: 650, damage: 35, spawnWeight: 0, bossCost: 10, visualId: "zombieTank", visualScale: 1.28, radius: 26, halfLen: 20, knockback: 200, focus: "stash", attackRange: 60, attackCooldownMs: 1500 },
     7: { id: "warlock", speed: 80, maxHp: 400, damage: 25, spawnWeight: 0, bossCost: 20, visualId: "zombieWarlock", visualScale: 0.62, radius: 13, halfLen: 11, attackRange: 300, attackCooldownMs: 1800, ranged: true, projectile: "fireball" },
-    8: { id: "bigDog", speed: 210, maxHp: 450, damage: 30, spawnWeight: 0, bossCost: 30, visualId: "zombieDog", visualScale: 0.88, radius: 18, halfLen: 16, capsuleAxis: "x", focus: "player", attackRange: 50, attackCooldownMs: 800, knockback: 150 },
+    8: { id: "bigDog", speed: 210, maxHp: 450, damage: 30, spawnWeight: 0, bossCost: 30, visualId: "zombieDog", visualScale: 0.88, radius: 18, halfLen: 16, capsuleAxis: "x", focus: "player", attackRange: 50, attackCooldownMs: 800 },
   },
 } as const;
 
 export const WAVES = {
   PHASE_DAY: 0,
   PHASE_NIGHT: 1,
-  DAY_DURATION_MS: 30000,
-  NIGHT_DURATION_MS: 35000,
+  DAY_DURATION_MS: 60000,
+  NIGHT_DURATION_MS: 60000,
   SPAWN_CAP_BASE: 6,
   SPAWN_CAP_PER_WAVE: 2.5,
   SPAWN_COOLDOWN_MIN: 1.5,

@@ -1,21 +1,21 @@
-const HINT_STORAGE_KEY = "zombs-controls-hint-closed";
-
-export function startTips(): void {
+export function startControlsHint(): void {
   const hint = document.getElementById("controls-hint");
   const close = document.getElementById("controls-hint-close");
-  if (hint instanceof HTMLElement) {
-    if (window.localStorage.getItem(HINT_STORAGE_KEY) === "1") {
-      hint.hidden = true;
-    } else if (close instanceof HTMLButtonElement) {
-      const onClose = (): void => {
-        hint.hidden = true;
-        window.localStorage.setItem(HINT_STORAGE_KEY, "1");
-        close.removeEventListener("click", onClose);
-      };
-      close.addEventListener("click", onClose);
-    }
+  if (!(hint instanceof HTMLElement)) {
+    return;
   }
+  hint.hidden = false;
+  if (!(close instanceof HTMLButtonElement)) {
+    return;
+  }
+  const onClose = (): void => {
+    hint.hidden = true;
+    close.removeEventListener("click", onClose);
+  };
+  close.addEventListener("click", onClose);
+}
 
+export function startSpawnBanner(): void {
   const banner = document.getElementById("spawn-banner");
   if (!(banner instanceof HTMLElement)) {
     return;

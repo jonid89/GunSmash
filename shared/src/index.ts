@@ -77,6 +77,7 @@ export {
   zombieCapsuleAxis,
   playerExtent,
   playerHalfLen,
+  playerRadius,
   zombieStats,
   zombieTypeById,
   zombieVisualId,

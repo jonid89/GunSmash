@@ -1,15 +1,15 @@
 export const SHOP = {
-  bow: { gems: 40 },
-  sword: { gems: 40 },
-  hammer: { gems: 60 },
-  fireball: { gems: 75 },
-  spear: { gems: 50 },
-  staff: { gems: 80 },
+  bow: { gems: 30 },
+  sword: { gems: 30 },
+  hammer: { gems: 100 },
+  fireball: { gems: 150 },
+  spear: { gems: 80 },
+  staff: { gems: 150 },
   armor: { gems: 50, maxHp: 50 },
   potion: { gold: 100 },
-  woodbundle: { gems: 10, grants: { wood: 250 } },
-  stonebundle: { gems: 10, grants: { stone: 250 } },
-  goldbundle: { gems: 15, grants: { gold: 200 } },
+  woodbundle: { gems: 10, grants: { wood: 500 } },
+  stonebundle: { gems: 10, grants: { stone: 500 } },
+  goldbundle: { gems: 10, grants: { gold: 400 } },
 } as const;
 
 /** Gem cost to go from level L → L+1 is `gems[weapon] * L`. Requires stash ≥ `minStashLevel`. */

@@ -395,3 +395,10 @@
 - [ ] Zombie stats and wave spawn budgets scale properly through Wave 20.
 - [ ] Economy and quest gem rewards align with the early to mid-game progression loop.
 
+## 61. Bug Fixes (UI, Placement, Hitboxes)
+- [ ] Control UI appears immediately when opening the game.
+- [ ] Castle successfully builds on right-click after selection.
+- [ ] Big Dog zombie no longer applies a pushback effect to players.
+- [ ] Player and biped zombie hurtbox capsules perfectly fit the sprite height.
+- [ ] Player and biped zombie collision (movement) capsules sit at exactly 3/4 of the sprite height.
+

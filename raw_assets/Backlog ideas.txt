@@ -1,4 +1,8 @@
 
+Weapons: "Need Stash Lvl 5.
+Buildings UI on right click? -> Sell, Upgrade, info, upgrade info. Small close button. Click anywhere to close. 
+
+
 
 
 
@@ -13,6 +17,10 @@ Party. Can Join parties
 
 Party quests.
 Leave and when coming back join party. How does joining a room work? Can we have "worlds" instead like on terraria? I want players to be able to come back to their same room/world, and continue. Maybe rooms/worlds should be per party? What's best?
+
+
+
+fix: some times  zombie is next to the player back on his back and thus doesn't hurt him.
 
 
 

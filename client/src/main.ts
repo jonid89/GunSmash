@@ -11,7 +11,7 @@ import { createMinimap, layoutMinimap } from "./render/minimap";
 import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { startSessionLoop } from "./render/sessionLoop";
 import { setStatus } from "./ui/hud";
-import { startTips } from "./ui/tips";
+import { startControlsHint, startSpawnBanner } from "./ui/tips";
 import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
@@ -21,6 +21,7 @@ applyPaletteToDocument();
 
 async function boot(): Promise<void> {
   startEventLog();
+  startControlsHint();
   const app = await createPixiApp();
   await loadAtlas();
   const portrait = document.getElementById("hp-portrait");
@@ -46,7 +47,7 @@ async function boot(): Promise<void> {
   const room = await connectGameRoom();
   await waitForInitialState(room);
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
-  startTips();
+  startSpawnBanner();
 
   bindWorld(room, { entities, decorations, fx });
   startSessionUi(room, app, world);

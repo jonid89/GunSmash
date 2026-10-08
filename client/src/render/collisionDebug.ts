@@ -7,6 +7,7 @@ import {
   playerHurtbox,
   zombieCapsule,
   playerHalfLen,
+  playerRadius,
   type Aabb,
   type CapsuleAxis,
 } from "@zombs/shared";
@@ -67,7 +68,7 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     }
     const hurt = playerHurtbox(player.x, player.y);
     drawCapsule(gfx, hurt.x, hurt.y, hurt.radius, hurt.halfLen, 0xfb923c, hurt.axis ?? "y");
-    drawCapsule(gfx, player.x, player.y, GAME_CONFIG.PLAYER.RADIUS, playerHalfLen(), 0xfde047);
+    drawCapsule(gfx, player.x, player.y, playerRadius(), playerHalfLen(), 0xfde047);
   });
 
   forEachMap(room.state.zombies, (zombie: { x?: number; y?: number; type?: number }) => {

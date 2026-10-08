@@ -42,6 +42,7 @@ export function setSelectedBuilding(type: SelectedBuilding): void {
     return;
   }
   selectedType = type;
+  setHotbarMode("BUILDINGS");
   selectBuildingType(type);
   for (const listener of listeners) {
     listener(type);

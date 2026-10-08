@@ -6,6 +6,7 @@ import {
   capsuleExtent,
   playerExtent,
   playerHalfLen,
+  playerRadius,
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
   zombieCapsule,
@@ -45,7 +46,7 @@ export function separatePlayer(
   y: number,
   collideWithZombies: boolean,
 ): { x: number; y: number } {
-  const radius = GAME_CONFIG.PLAYER.RADIUS;
+  const radius = playerRadius();
   const halfLen = playerHalfLen();
   const extent = playerExtent();
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
@@ -114,7 +115,7 @@ function appendPlayerCapsules(
     capsules.push({
       x: player.x,
       y: player.y,
-      radius: GAME_CONFIG.PLAYER.RADIUS,
+      radius: playerRadius(),
       halfLen: playerHalfLen(),
     });
   }

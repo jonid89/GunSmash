@@ -11,6 +11,7 @@ import {
   circleOverlapsAabb,
   playerExtent,
   playerHalfLen,
+  playerRadius,
   zombieCapsule,
   zombieExtentMax,
   MAX_RESOURCE_EXTENT,
@@ -258,7 +259,7 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
         {
           x: player.x,
           y: player.y,
-          radius: GAME_CONFIG.PLAYER.RADIUS,
+          radius: playerRadius(),
           halfLen: playerHalfLen(),
         },
         cell,

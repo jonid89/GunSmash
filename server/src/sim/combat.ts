@@ -17,6 +17,7 @@ import {
   zombieQueryExtent,
   zombieRadius,
   playerHalfLen,
+  playerRadius,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@zombs/shared";
@@ -285,7 +286,7 @@ function hitZombiesAlongThrust(
   const playerCap = {
     x: player.x,
     y: player.y,
-    radius: GAME_CONFIG.PLAYER.RADIUS,
+    radius: playerRadius(),
     halfLen: playerHalfLen(),
   };
   const hits: string[] = [];

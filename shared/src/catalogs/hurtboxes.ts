@@ -1,6 +1,7 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 import { ResourceType } from "../protocol.js";
 import type { Aabb, Capsule } from "../math/collision.js";
+import { BIPED_RIG, bipedLocal, type LocalBox } from "./rig.js";
 import {
   listZombieTypes,
   playerExtent,
@@ -9,40 +10,6 @@ import {
   zombieVisualScale,
   ZombieType,
 } from "./zombies.js";
-
-/** Must match `PlayerView` / `ZombieView` part layout (unscaled figure space). */
-const RIG = {
-  bodyW: 36,
-  headW: 42,
-  headSrcW: 164,
-  headSrcH: 124,
-  pukerHeadSrcH: 145,
-  bodySrcW: 122,
-  bodySrcH: 91,
-  boomerBodySrcW: 139,
-  headOverlap: 5,
-  legInset: 6,
-  legW: 10,
-  legSrcW: 16,
-  legSrcH: 24,
-} as const;
-
-type LocalBox = { minX: number; minY: number; maxX: number; maxY: number };
-
-function bipedLocal(headSrcH: number, bodySrcW: number = RIG.bodySrcW, bodySrcH: number = RIG.bodySrcH): LocalBox {
-  const bodyH = RIG.bodyW * (bodySrcH / bodySrcW);
-  const headH = RIG.headW * (headSrcH / RIG.headSrcW);
-  const legH = RIG.legW * (RIG.legSrcH / RIG.legSrcW);
-  const bodyTop = -bodyH / 2;
-  const bodyBottom = bodyH / 2;
-  const halfW = RIG.headW / 2;
-  return {
-    minX: -halfW,
-    minY: bodyTop + RIG.headOverlap - headH,
-    maxX: halfW,
-    maxY: bodyBottom - RIG.legInset + legH,
-  };
-}
 
 function plantBox(x: number, y: number, local: LocalBox, scale: number, plant: number): Aabb {
   const figY = plant - local.maxY * scale;
@@ -70,16 +37,18 @@ function capsuleInBox(box: Aabb): Capsule {
 
 function spriteLocalForType(type: number): LocalBox {
   if (type === ZombieType.BOOMER) {
-    return bipedLocal(RIG.headSrcH, RIG.boomerBodySrcW, RIG.bodySrcH);
+    return bipedLocal(BIPED_RIG.headSrcH, BIPED_RIG.boomerBodySrcW, BIPED_RIG.bodySrcH);
   }
   if (type === ZombieType.PUKER) {
-    return bipedLocal(RIG.pukerHeadSrcH);
+    return bipedLocal(BIPED_RIG.pukerHeadSrcH);
   }
-  return bipedLocal(RIG.headSrcH);
+  return bipedLocal(BIPED_RIG.headSrcH);
 }
 
 export function playerHurtbox(x: number, y: number): Capsule {
-  return capsuleInBox(plantBox(x, y, bipedLocal(RIG.headSrcH), GAME_CONFIG.PLAYER.SPRITE_SCALE, playerExtent()));
+  return capsuleInBox(
+    plantBox(x, y, bipedLocal(BIPED_RIG.headSrcH), GAME_CONFIG.PLAYER.SPRITE_SCALE, playerExtent()),
+  );
 }
 
 /** Combat capsule fitted inside the character sprite. Not stored in the spatial hash. */
