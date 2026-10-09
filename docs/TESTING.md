@@ -435,4 +435,6 @@
 - [ ] Opening the invite link correctly sets the Start Menu to join the specific room.
 - [ ] Clicking Play with a valid party link connects the player to the exact same room as the host.
 - [ ] Clicking Play with an invalid/expired party link shows an error and allows the player to join a normal game.
+- [ ] Logs show correct entries for Party connectivity.
+
 

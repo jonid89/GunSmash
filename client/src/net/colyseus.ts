@@ -1,5 +1,6 @@
 import { Client, MatchMakeError, getStateCallbacks, type Room } from "@colyseus/sdk";
 import { ROOM_NAME } from "@zombs/shared";
+import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
 const PARTY_PARAM = "party";
@@ -17,8 +18,12 @@ export function colyseusHost(): string {
   }
 }
 
+export function rawPartyParam(search = window.location.search): string | null {
+  return new URLSearchParams(search).get(PARTY_PARAM);
+}
+
 export function partyRoomIdFromUrl(search = window.location.search): string | undefined {
-  const raw = new URLSearchParams(search).get(PARTY_PARAM)?.trim() ?? "";
+  const raw = rawPartyParam(search)?.trim() ?? "";
   if (!raw || !/^[A-Za-z0-9_-]{2,64}$/.test(raw)) {
     return undefined;
   }
@@ -52,14 +57,31 @@ export async function connectGameRoom(playerName: string, partyId?: string): Pro
   const url = colyseusUrl();
   const client = new Client(url);
   const options = { name: playerName };
-  if (partyId) {
-    try {
-      return await client.joinById(partyId, options);
-    } catch (error) {
+  const method = partyId ? "joinById" : "joinOrCreate";
+  addLog(`connect, method: ${method}${partyId ? `, party: ${partyId}` : ""}`);
+  try {
+    const room = partyId
+      ? await client.joinById(partyId, options)
+      : await client.joinOrCreate(ROOM_NAME, options);
+    bindRoomConnectionLogs(room, method);
+    return room;
+  } catch (error) {
+    addErrorLog(`connect, fail, method: ${method}${partyId ? `, party: ${partyId}` : ""}, ${formatConnectError(error)}`);
+    if (partyId) {
       throw new Error(partyJoinMessage(error));
     }
+    throw error;
   }
-  return client.joinOrCreate(ROOM_NAME, options);
+}
+
+export function bindRoomConnectionLogs(room: Room, method: string): void {
+    addLog(`connect, ok, method: ${method}, room: ${room.roomId}, session: ${room.sessionId}`);
+  room.onLeave((code) => {
+    addLog(`disconnect, room: ${room.roomId}, session: ${room.sessionId}, code: ${code}`);
+  });
+  room.onError((code, message) => {
+    addErrorLog(`room, code: ${code}, ${message ?? ""}`);
+  });
 }
 
 export function waitForInitialState(room: Room): Promise<void> {
@@ -77,6 +99,16 @@ export function waitForInitialState(room: Room): Promise<void> {
     };
     room.onStateChange(onChange);
   });
+}
+
+function formatConnectError(error: unknown): string {
+  if (error instanceof MatchMakeError) {
+    return `code: ${error.code}, ${error.message}`;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  return String(error);
 }
 
 function partyJoinMessage(error: unknown): string {

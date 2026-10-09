@@ -1,5 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { inviteLinkForRoom } from "../net/colyseus";
+import { addErrorLog, addLog } from "./eventLog";
 
 export function startInviteButton(room: Room): void {
   const button = document.getElementById("invite-copy");
@@ -12,6 +13,11 @@ export function startInviteButton(room: Room): void {
   button.addEventListener("click", () => {
     const link = inviteLinkForRoom(room.roomId);
     void copyText(link).then((ok) => {
+      if (ok) {
+        addLog(`invite, copied, room: ${room.roomId}`);
+      } else {
+        addErrorLog(`invite, copy failed, room: ${room.roomId}`);
+      }
       button.textContent = ok ? "Copied!" : "Copy failed";
       if (reset !== undefined) {
         window.clearTimeout(reset);

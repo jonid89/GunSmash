@@ -8,6 +8,7 @@ import {
   colyseusUrl,
   connectGameRoom,
   partyRoomIdFromUrl,
+  rawPartyParam,
   setPartyInUrl,
   waitForInitialState,
 } from "./net/colyseus";
@@ -27,19 +28,26 @@ import { startAudioControls } from "./ui/audioControls";
 import { startMenu, type PlayMode } from "./ui/startMenu";
 
 applyPaletteToDocument();
+startEventLog();
 startMenu(bootSession);
 
 async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
-  addLog(`server, ${colyseusUrl()}`);
+  const rawParty = rawPartyParam();
   const partyId = mode === "party" ? partyRoomIdFromUrl() : undefined;
+  addLog(`server, ${colyseusUrl()}`);
+  addLog(`play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, partyParam: ${rawParty ?? "none"}`);
+  if (mode === "party" && !partyId) {
+    addLog(`play, party param ignored, raw: ${rawParty ?? ""}`);
+  }
   const room = await connectGameRoom(playerName, partyId);
   await waitForInitialState(room);
   if (mode === "public") {
     clearPartyFromUrl();
   }
   setPartyInUrl(room.roomId);
-
-  startEventLog();
+  const players = room.state.players as { size?: number } | undefined;
+  addLog(`connect, ready, room: ${room.roomId}, players: ${players?.size ?? "?"}`);
+  addLog(`invite, url: ${window.location.href}`);
   startControlsHint();
   const app = await createPixiApp();
   await loadAtlas();

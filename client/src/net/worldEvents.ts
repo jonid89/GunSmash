@@ -56,7 +56,9 @@ export function createWorldEvents(room: Room) {
         setHpPortrait(player.skinColor);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
-      addLog(`join, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}`);
+      addLog(
+        `join, Name: ${player.name ?? "Survivor"}, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, Room: ${room.roomId}`,
+      );
     },
     onLocalPlayerDamaged(): void {
       playDamage();

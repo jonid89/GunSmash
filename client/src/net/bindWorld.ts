@@ -2,6 +2,7 @@ import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
 import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, nextBuildingLevel } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
+import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
@@ -144,7 +145,10 @@ export function bindWorld(
   };
 
   players.onAdd(addPlayer);
-  players.onRemove((_player, sessionId) => {
+  players.onRemove((player, sessionId) => {
+    addLog(
+      `leave, Name: ${(player as PlayerLike).name ?? "Survivor"}, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, Room: ${room.roomId}`,
+    );
     const view = playerViews.get(sessionId);
     if (!view) {
       return;

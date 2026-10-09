@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from "@zombs/shared";
 import { partyRoomIdFromUrl } from "../net/colyseus";
+import { addErrorLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
 
@@ -72,6 +73,7 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
           publicButton.hidden = false;
         }
         const message = failed instanceof Error ? failed.message : "Could not join a room";
+        addErrorLog(`play, ${message}`);
         if (error) {
           error.hidden = false;
           error.textContent = message;

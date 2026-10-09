@@ -137,8 +137,16 @@ body:not(.in-session) #looks,
 body:not(.in-session) #quests,
 body:not(.in-session) #shop,
 body:not(.in-session) #library,
-body:not(.in-session) #building-context,
-body:not(.in-session) #logs-toggle,
-body:not(.in-session) #logs {
+body:not(.in-session) #building-context {
   display: none !important;
+}
+body:not(.in-session) #logs-toggle {
+  left: 12px;
+  top: 12px;
+  z-index: 90;
+}
+body:not(.in-session) #logs {
+  left: 12px;
+  top: 52px;
+  z-index: 90;
 }
