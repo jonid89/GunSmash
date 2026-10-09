@@ -7,10 +7,12 @@ import {
   colyseusHost,
   colyseusUrl,
   connectGameRoom,
+  hasReconnection,
   inviteLinkForRoom,
   partyRoomIdFromUrl,
   rawPartyParam,
   setPartyInUrl,
+  tryReconnect,
   waitForInitialState,
 } from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
@@ -26,11 +28,27 @@ import { addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
-import { startMenu, type PlayMode } from "./ui/startMenu";
+import { hideStartMenu, setStartMenuReconnecting, startMenu, type PlayMode } from "./ui/startMenu";
+import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
 startEventLog();
 startMenu(bootSession);
+if (hasReconnection()) {
+  setStartMenuReconnecting(true);
+  void resumeSession();
+}
+
+async function resumeSession(): Promise<void> {
+  addLog(`server, ${colyseusUrl()}`);
+  const room = await tryReconnect();
+  if (!room) {
+    setStartMenuReconnecting(false);
+    return;
+  }
+  hideStartMenu();
+  await enterWorld(room, true);
+}
 
 async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   const rawParty = rawPartyParam();
@@ -40,9 +58,15 @@ async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   if (mode === "party" && !partyId) {
     addLog(`play, party param ignored, raw: ${rawParty ?? ""}`);
   }
-  const room = await connectGameRoom(playerName, partyId);
+  const joined = await connectGameRoom(playerName, partyId);
+  await enterWorld(joined.room, joined.resumed);
+}
+
+async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   await waitForInitialState(room);
-  if (mode === "party") {
+  if (resumed) {
+    clearPartyFromUrl();
+  } else if (partyRoomIdFromUrl()) {
     setPartyInUrl(room.roomId);
   } else {
     clearPartyFromUrl();
@@ -73,7 +97,9 @@ async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
   startAudio();
   startAudioControls();
-  startSpawnBanner();
+  if (!resumed) {
+    startSpawnBanner();
+  }
 
   bindWorld(room, { entities, decorations, fx });
   startSessionUi(room, app, world);

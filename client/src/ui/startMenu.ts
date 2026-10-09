@@ -41,6 +41,7 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
   if (publicButton instanceof HTMLButtonElement) {
     publicButton.hidden = !showParty;
   }
+  setStartMenuReconnecting(false);
   input.focus();
 
   const submit = (mode: PlayMode): void => {
@@ -88,4 +89,23 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
   publicButton?.addEventListener("click", () => {
     submit("public");
   });
+}
+
+export function hideStartMenu(): void {
+  const overlay = document.getElementById("start-menu");
+  if (overlay) {
+    overlay.hidden = true;
+  }
+  document.body.classList.add("in-session");
+}
+
+export function setStartMenuReconnecting(active: boolean): void {
+  const form = document.getElementById("start-menu-form");
+  const status = document.getElementById("start-menu-status");
+  if (form) {
+    form.hidden = active;
+  }
+  if (status) {
+    status.hidden = !active;
+  }
 }

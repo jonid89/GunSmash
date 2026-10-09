@@ -37,6 +37,9 @@
   gap: 12px;
   text-align: left;
 }
+#start-menu-form[hidden] {
+  display: none;
+}
 #start-menu-form label {
   display: flex;
   flex-direction: column;
@@ -80,6 +83,15 @@
 #play-button:disabled {
   cursor: wait;
   opacity: 0.7;
+}
+#start-menu-status {
+  margin: 0 0 16px;
+  color: var(--accent-night, #38bdf8);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+#start-menu-status[hidden] {
+  display: none;
 }
 #party-note {
   margin: 0;

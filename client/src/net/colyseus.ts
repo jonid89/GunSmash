@@ -56,23 +56,39 @@ export function setPartyInUrl(roomId: string): void {
 const TOKEN_KEY = "reconnectionToken";
 const TOKEN_ROOM_KEY = "reconnectionRoomId";
 
-export async function connectGameRoom(playerName: string, partyId?: string): Promise<Room> {
-  const url = colyseusUrl();
-  const client = new Client(url);
-  const options = { name: playerName };
+export function hasReconnection(): boolean {
+  return Boolean(loadReconnection());
+}
+
+export async function tryReconnect(): Promise<Room | undefined> {
   const saved = loadReconnection();
-  if (saved) {
-    addLog(`connect, method: reconnect, room: ${saved.roomId}`);
-    try {
-      const room = await client.reconnect(saved.token);
-      bindRoomConnectionLogs(room, "reconnect");
-      saveReconnection(room);
-      return room;
-    } catch (error) {
-      addErrorLog(`connect, fail, method: reconnect, room: ${saved.roomId}, ${formatConnectError(error)}`);
-      clearReconnection();
-    }
+  if (!saved) {
+    return undefined;
   }
+  addLog(`connect, method: reconnect, room: ${saved.roomId}`);
+  try {
+    const client = new Client(colyseusUrl());
+    const room = await client.reconnect(saved.token);
+    bindRoomConnectionLogs(room, "reconnect");
+    saveReconnection(room);
+    return room;
+  } catch (error) {
+    addErrorLog(`connect, fail, method: reconnect, room: ${saved.roomId}, ${formatConnectError(error)}`);
+    clearReconnection();
+    return undefined;
+  }
+}
+
+export async function connectGameRoom(
+  playerName: string,
+  partyId?: string,
+): Promise<{ room: Room; resumed: boolean }> {
+  const resumed = await tryReconnect();
+  if (resumed) {
+    return { room: resumed, resumed: true };
+  }
+  const client = new Client(colyseusUrl());
+  const options = { name: playerName };
   const method = partyId ? "joinById" : "joinOrCreate";
   addLog(`connect, method: ${method}${partyId ? `, party: ${partyId}` : ""}`);
   try {
@@ -81,7 +97,7 @@ export async function connectGameRoom(playerName: string, partyId?: string): Pro
       : await client.joinOrCreate(ROOM_NAME, options);
     bindRoomConnectionLogs(room, method);
     saveReconnection(room);
-    return room;
+    return { room, resumed: false };
   } catch (error) {
     addErrorLog(`connect, fail, method: ${method}${partyId ? `, party: ${partyId}` : ""}, ${formatConnectError(error)}`);
     if (partyId) {
