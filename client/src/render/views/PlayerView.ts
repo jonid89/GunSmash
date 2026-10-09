@@ -45,6 +45,7 @@ export type PlayerView = {
   weaponSprite: Sprite;
   slash: Graphics;
   hpFill: Graphics;
+  nameTag: Text;
   chatBubble: Container;
   chatBg: Graphics;
   chat: Text;
@@ -132,6 +133,25 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const hpFill = new Graphics();
   living.addChild(hpFill);
   setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP, barY);
+  const zoom = GAME_CONFIG.VIEW.ZOOM;
+  const nameTag = new Text({
+    text: GAME_CONFIG.PLAYER.DEFAULT_NAME,
+    resolution: Math.max(1, window.devicePixelRatio || 1),
+    roundPixels: true,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 8 * zoom,
+      fontWeight: "700",
+      fill: PALETTE.ui.text,
+      stroke: { color: PALETTE.ui.bg, width: 3 },
+      align: "center",
+      padding: 4,
+    },
+  });
+  nameTag.anchor.set(0.5, 1);
+  nameTag.scale.set(1 / zoom);
+  nameTag.position.set(0, barY - 1);
+  living.addChild(nameTag);
   const chatBubble = new Container();
   chatBubble.visible = false;
   const chatBg = new Graphics();
@@ -156,6 +176,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     weaponSprite: weapon,
     slash,
     hpFill,
+    nameTag,
     chatBubble,
     chatBg,
     chat,
@@ -269,6 +290,14 @@ export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: n
     ghost.destroy();
   };
   tick();
+}
+
+export function setPlayerNameTag(view: PlayerView, name: string | undefined): void {
+  const next = name && name.trim().length > 0 ? name.trim() : GAME_CONFIG.PLAYER.DEFAULT_NAME;
+  if (view.nameTag.text === next) {
+    return;
+  }
+  view.nameTag.text = next;
 }
 
 export function applyPlayerLooks(

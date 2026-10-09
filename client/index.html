@@ -6,6 +6,19 @@
     <title>zombs-clone</title>
   </head>
   <body>
+    <div id="start-menu">
+      <div id="start-menu-card">
+        <h1 id="start-title">Nomad Defense</h1>
+        <form id="start-menu-form">
+          <label>
+            Name
+            <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
+          </label>
+          <button type="submit" id="play-button">Play</button>
+          <p id="start-menu-error" hidden></p>
+        </form>
+      </div>
+    </div>
     <div id="hud-top-left">
       <div id="status">Starting…</div>
       <div id="zombie-counts">Normal: 0 | Fast: 0 | Tank: 0</div>

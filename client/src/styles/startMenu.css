@@ -1,0 +1,113 @@
+#start-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(56, 189, 248, 0.12), transparent 55%),
+    radial-gradient(ellipse at 50% 100%, rgba(34, 197, 94, 0.1), transparent 45%),
+    var(--ui-bg, #1e1e2f);
+}
+#start-menu[hidden] {
+  display: none;
+}
+#start-menu-card {
+  width: min(360px, 100%);
+  padding: 28px 24px 24px;
+  border: 1px solid var(--ui-border, #4a4e69);
+  border-radius: 14px;
+  background: var(--ui-panel, #2b2d42);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+#start-title {
+  margin: 0 0 20px;
+  color: var(--accent-gold, #fbbf24);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+#start-menu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+#start-menu-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--ui-text, #f8fafc);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+#player-name {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--ui-border, #4a4e69);
+  border-radius: 8px;
+  background: rgba(15, 15, 18, 0.72);
+  color: var(--ui-text, #f8fafc);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+#player-name:focus {
+  outline: 2px solid var(--accent-gold, #fbbf24);
+  outline-offset: 1px;
+}
+#play-button {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-gold, #fbbf24);
+  color: #1c1408;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+#play-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+#play-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+#start-menu-error {
+  margin: 0;
+  color: var(--ui-danger-text, #fecdd3);
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+#start-menu-error[hidden] {
+  display: none;
+}
+
+body:not(.in-session) #hud-top-left,
+body:not(.in-session) #hud-bottom-left,
+body:not(.in-session) #boss-hud,
+body:not(.in-session) #controls-hint,
+body:not(.in-session) #spawn-banner,
+body:not(.in-session) #tutorial-hint,
+body:not(.in-session) #top-right,
+body:not(.in-session) #cheats,
+body:not(.in-session) #cycle-bar,
+body:not(.in-session) #hotbar,
+body:not(.in-session) #dock-stack,
+body:not(.in-session) #looks,
+body:not(.in-session) #quests,
+body:not(.in-session) #shop,
+body:not(.in-session) #library,
+body:not(.in-session) #building-context,
+body:not(.in-session) #logs-toggle,
+body:not(.in-session) #logs {
+  display: none !important;
+}

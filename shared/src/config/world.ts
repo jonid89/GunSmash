@@ -1,7 +1,7 @@
 export const WORLD = {
   TICK_RATE: 20,
   TICK_MS: 50,
-  MAX_PLAYERS: 32,
+  MAX_PLAYERS: 16,
   GRID_SIZE: 48,
   /** Build-mode overlay. Slightly darker than client grass (0x568440). */
   GRID_COLOR: 0x4a7338,

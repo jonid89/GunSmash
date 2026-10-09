@@ -7,4 +7,12 @@ export const PLAYER = {
   SPRITE_SCALE: 0.65,
   REGEN_PER_SECOND: 3,
   REGEN_DELAY_MS: 5000,
+  DEFAULT_NAME: "Survivor",
+  NAME_MAX_LENGTH: 16,
 } as const;
+
+export function sanitizePlayerName(raw: unknown): string {
+  const text = typeof raw === "string" ? raw : "";
+  const trimmed = text.replace(/\s+/g, " ").trim().slice(0, PLAYER.NAME_MAX_LENGTH);
+  return trimmed.length > 0 ? trimmed : PLAYER.DEFAULT_NAME;
+}

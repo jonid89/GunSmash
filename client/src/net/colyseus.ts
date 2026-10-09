@@ -16,10 +16,10 @@ export function colyseusHost(): string {
   }
 }
 
-export async function connectGameRoom(): Promise<Room> {
+export async function connectGameRoom(playerName: string): Promise<Room> {
   const url = colyseusUrl();
   const client = new Client(url);
-  return client.joinOrCreate(ROOM_NAME);
+  return client.joinOrCreate(ROOM_NAME, { name: playerName });
 }
 
 export function waitForInitialState(room: Room): Promise<void> {

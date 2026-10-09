@@ -7,6 +7,7 @@ import {
   GAME_CONFIG,
   MESSAGE,
   EMOJI_CHAT,
+  sanitizePlayerName,
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
@@ -48,6 +49,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly lastEmojiAt = new Map<string, number>();
 
   onCreate(): void {
+    this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
     this.setState(new GameState());
     this.state.waveIndex = 1;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
@@ -195,10 +197,11 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
   }
 
-  onJoin(client: Client): void {
+  onJoin(client: Client, options?: unknown): void {
     const index = this.state.players.size;
     const player = new Player();
     player.id = client.sessionId;
+    player.name = sanitizePlayerName(joinOption(options, "name"));
     player.x = GAME_CONFIG.WORLD.MAP.width / 2 + (index % 8) * 48;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.aim = 0;
@@ -277,6 +280,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.lastEmojiAt.delete(client.sessionId);
     this.joinedAt.delete(client.sessionId);
   }
+}
+
+function joinOption(options: unknown, key: string): unknown {
+  if (options === null || typeof options !== "object" || !(key in options)) {
+    return undefined;
+  }
+  return (options as Record<string, unknown>)[key];
 }
 
 function parseEmoji(message: unknown): string | undefined {

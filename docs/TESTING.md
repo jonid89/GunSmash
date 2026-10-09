@@ -417,3 +417,16 @@
 - [ ] Hotbar shows locked weapons with 🔒, potion counts, and the updated building order.
 - [ ] Shop and hotbar flash upon weapon unlock or upgrade.
 
+## 64. Combat Feedback and Hotbar Defaults
+- [ ] Players and zombies flash a lightened red (38%) upon taking damage.
+- [ ] Floating 9px damage numbers (-N) appear over players when hit.
+- [ ] Floating heal numbers (+heal) appear over players when using a potion.
+- [ ] The game correctly defaults to Weapons mode instead of Buildings mode on startup.
+
+## 65. Start Menu and Matchmaking
+- [ ] Game waits on the Start Menu and does not auto-connect on load.
+- [ ] Name input persists in `localStorage` and defaults to "Survivor" if empty.
+- [ ] Player name renders correctly above the HP bar in-game.
+- [ ] Game successfully connects via `joinOrCreate` and boots PixiJS upon clicking Play.
+- [ ] Max players correctly capped at 16 per room.
+

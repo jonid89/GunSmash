@@ -1,6 +1,7 @@
 export type PosLike = { x: number; y: number; onChange?: unknown };
 
 export type PlayerLike = PosLike & {
+  name?: string;
   aim?: number;
   hp?: number;
   maxHp?: number;

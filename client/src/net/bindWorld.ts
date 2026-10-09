@@ -4,7 +4,7 @@ import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, Res
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -38,7 +38,9 @@ export function bindWorld(
     syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
     applyPlayerLooks(view, player.skinColor, player.shirtColor);
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+    setPlayerNameTag(view, player.name);
     let lastHp = player.hp ?? 0;
+    let lastName = player.name ?? "";
     let lastSword = Boolean(player.swordUnlocked);
     let lastBow = Boolean(player.bowUnlocked);
     let lastHammer = Boolean(player.hammerUnlocked);
@@ -56,6 +58,11 @@ export function bindWorld(
     callbacks(player).onChange(() => {
       syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
       setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+      const nextName = player.name ?? "";
+      if (nextName !== lastName) {
+        lastName = nextName;
+        setPlayerNameTag(view, nextName);
+      }
       const hp = player.hp ?? 0;
       if (hp < lastHp) {
         playPlayerHurt(view, lastHp - hp);

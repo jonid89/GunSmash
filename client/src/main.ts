@@ -12,14 +12,20 @@ import { createNightOverlay, resizeNightOverlay } from "./render/nightOverlay";
 import { startSessionLoop } from "./render/sessionLoop";
 import { setStatus } from "./ui/hud";
 import { startControlsHint, startSpawnBanner } from "./ui/tips";
-import { addErrorLog, addLog, startEventLog } from "./ui/eventLog";
+import { addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
+import { startMenu } from "./ui/startMenu";
 
 applyPaletteToDocument();
+startMenu(bootSession);
 
-async function boot(): Promise<void> {
+async function bootSession(playerName: string): Promise<void> {
+  addLog(`server, ${colyseusUrl()}`);
+  const room = await connectGameRoom(playerName);
+  await waitForInitialState(room);
+
   startEventLog();
   startControlsHint();
   const app = await createPixiApp();
@@ -40,13 +46,9 @@ async function boot(): Promise<void> {
     layoutMinimap(minimap, app.renderer.width, app.renderer.height);
   });
 
-  setStatus(`Connecting · ${colyseusHost()}`);
-  addLog(`server, ${colyseusUrl()}`);
+  setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
   startAudio();
   startAudioControls();
-  const room = await connectGameRoom();
-  await waitForInitialState(room);
-  setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
   startSpawnBanner();
 
   bindWorld(room, { entities, decorations, fx });
@@ -57,10 +59,3 @@ async function boot(): Promise<void> {
   }));
   startSessionLoop(room, app, world, nightOverlay, minimap, grid);
 }
-
-boot().catch((error: unknown) => {
-  console.error(error);
-  const message = error instanceof Error ? error.message : "Failed to start";
-  addErrorLog(error instanceof Error ? error.stack ?? error.message : String(error));
-  setStatus(`Failed: ${message}`);
-});
