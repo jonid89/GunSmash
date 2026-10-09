@@ -3,8 +3,9 @@ import { schema, t, type SchemaType } from "@colyseus/schema";
 export const Party = schema(
   {
     id: t.string(),
-    questIndex: t.uint16(),
-    progress: t.uint32(),
+    zombiesKilled: t.uint32(),
+    bossesKilled: t.uint32(),
+    towersUpgraded: t.uint32(),
   },
   "Party",
 );

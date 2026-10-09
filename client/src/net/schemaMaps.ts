@@ -29,6 +29,9 @@ export type PlayerLike = PosLike & {
     questUpgradeBuildings?: number;
     questPlayTime?: number;
     questKillBosses?: number;
+    partyQuestKillZombies?: number;
+    partyQuestKillBosses?: number;
+    partyQuestUpgradeTowers?: number;
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
   hammerUnlocked?: boolean;

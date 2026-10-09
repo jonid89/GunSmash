@@ -16,7 +16,6 @@ import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { hitZombiesInCone } from "./combat.js";
-import { addPartyQuestProgress } from "./partyQuests.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { ZombieKillCtx } from "./zombieSpecial.js";
 
@@ -51,11 +50,9 @@ export function applyHarvest(
       if (node.type === ResourceType.WOOD) {
         player.wood += pickaxe.amount ?? 0;
         player.lifetimeWoodGathered = Math.min(0xffffffff, (player.lifetimeWoodGathered ?? 0) + (pickaxe.amount ?? 0));
-        addPartyQuestProgress(state, player, "gather_wood", pickaxe.amount ?? 0);
       } else if (node.type === ResourceType.STONE) {
         player.stone += pickaxe.amount ?? 0;
         player.lifetimeStoneGathered = Math.min(0xffffffff, (player.lifetimeStoneGathered ?? 0) + (pickaxe.amount ?? 0));
-        addPartyQuestProgress(state, player, "gather_stone", pickaxe.amount ?? 0);
       }
       collectVfx.push({ x: node.x, y: node.y });
     }

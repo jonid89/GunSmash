@@ -1,20 +1,28 @@
 import { GAME_CONFIG } from "../GameConfig.js";
-import type { PartyQuestKind } from "../config/partyQuests.js";
 
-export type PartyQuestDef = (typeof GAME_CONFIG.PARTY_QUESTS.sequence)[number];
+export type PartyQuestId = keyof typeof GAME_CONFIG.PARTY_QUESTS;
+export type PartyQuestStat = (typeof GAME_CONFIG.PARTY_QUESTS)[PartyQuestId]["stat"];
+export type PartyQuestTier = { requirement: number; gems: number; gold: number };
 
-export function listPartyQuests(): readonly PartyQuestDef[] {
-  return GAME_CONFIG.PARTY_QUESTS.sequence;
+export const PARTY_QUEST_CLAIMED_FIELD = {
+  kill_zombies: "partyQuestKillZombies",
+  kill_bosses: "partyQuestKillBosses",
+  upgrade_towers: "partyQuestUpgradeTowers",
+} as const;
+
+export function isPartyQuestId(value: string): value is PartyQuestId {
+  return Object.hasOwn(GAME_CONFIG.PARTY_QUESTS, value);
 }
 
-export function partyQuestAt(index: number): PartyQuestDef | undefined {
-  return GAME_CONFIG.PARTY_QUESTS.sequence[index];
+export function listPartyQuestIds(): PartyQuestId[] {
+  return Object.keys(GAME_CONFIG.PARTY_QUESTS) as PartyQuestId[];
 }
 
-export function partyQuestCount(): number {
-  return GAME_CONFIG.PARTY_QUESTS.sequence.length;
+export function partyQuestDef(id: PartyQuestId) {
+  return GAME_CONFIG.PARTY_QUESTS[id];
 }
 
-export function isPartyQuestKind(value: string): value is PartyQuestKind {
-  return Object.hasOwn(GAME_CONFIG.PARTY_QUEST_KINDS, value);
+export function partyQuestTierAt(id: PartyQuestId, claimedCount: number): PartyQuestTier | undefined {
+  const tiers = GAME_CONFIG.PARTY_QUESTS[id].tiers;
+  return tiers[claimedCount] as PartyQuestTier | undefined;
 }

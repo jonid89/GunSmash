@@ -16,7 +16,7 @@ import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { applyLooks } from "../sim/looks.js";
-import { ensureParty, forgetPartyIfEmpty, setPartyQuestPresence } from "../sim/partyQuests.js";
+import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
 import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
@@ -65,7 +65,6 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const client of this.clients) {
         this.gold.connectedIds.add(client.sessionId);
       }
-      setPartyQuestPresence(this.gold.connectedIds);
       const events = stepSimulation(
         this.state,
         this.moveIntents,
@@ -146,6 +145,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
       applyQuestClaim(this.state, client.sessionId, message);
+    });
+
+    this.onMessage(MESSAGE.CLAIM_PARTY_QUEST, (client, message: unknown) => {
+      applyPartyQuestClaim(this.state, client.sessionId, message);
     });
 
     this.onMessage(MESSAGE.EMOJI, (client, message: unknown) => {
@@ -238,6 +241,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.questUpgradeBuildings = 0;
     player.questPlayTime = 0;
     player.questKillBosses = 0;
+    player.partyQuestKillZombies = 0;
+    player.partyQuestKillBosses = 0;
+    player.partyQuestUpgradeTowers = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;
     player.hammerUnlocked = false;

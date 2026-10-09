@@ -1,15 +1,18 @@
-import { partyQuestAt, partyQuestCount, type PartyQuestKind } from "@zombs/shared";
+import {
+  PARTY_QUEST_CLAIMED_FIELD,
+  isPartyQuestId,
+  partyQuestDef,
+  partyQuestTierAt,
+  type ClaimPartyQuestPayload,
+  type PartyQuestId,
+} from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import { Party } from "../state/Party.js";
 import type { Player } from "../state/Player.js";
 
 const UINT32_MAX = 0xffffffff;
 
-let connectedIds = new Set<string>();
-
-export function setPartyQuestPresence(ids: Iterable<string>): void {
-  connectedIds = new Set(ids);
-}
+type PartyQuestClaimedField = (typeof PARTY_QUEST_CLAIMED_FIELD)[PartyQuestId];
 
 export function ensureParty(state: GameState, partyId: string): Party | undefined {
   if (!partyId) {
@@ -21,8 +24,9 @@ export function ensureParty(state: GameState, partyId: string): Party | undefine
   }
   const party = new Party();
   party.id = partyId;
-  party.questIndex = 0;
-  party.progress = 0;
+  party.zombiesKilled = 0;
+  party.bossesKilled = 0;
+  party.towersUpgraded = 0;
   state.parties.set(partyId, party);
   return party;
 }
@@ -42,45 +46,74 @@ export function forgetPartyIfEmpty(state: GameState, partyId: string): void {
 export function addPartyQuestProgress(
   state: GameState,
   player: Player | undefined,
-  kind: PartyQuestKind,
+  kind: PartyQuestId,
   amount: number,
 ): void {
   if (!player || amount <= 0) {
     return;
   }
-  const partyId = player.partyId || player.id;
-  const party = ensureParty(state, partyId);
+  const party = ensureParty(state, player.partyId || player.id);
   if (!party) {
     return;
   }
-  const current = partyQuestAt(party.questIndex);
-  if (!current || current.kind !== kind) {
-    return;
-  }
-  party.progress = Math.min(UINT32_MAX, party.progress + amount);
-  if (party.progress < current.requirement) {
-    return;
-  }
-  payPartyQuest(state, partyId, current);
-  party.questIndex = Math.min(partyQuestCount(), party.questIndex + 1);
-  party.progress = 0;
+  const stat = partyQuestDef(kind).stat;
+  party[stat] = Math.min(UINT32_MAX, (party[stat] ?? 0) + amount);
 }
 
-function payPartyQuest(
-  state: GameState,
-  partyId: string,
-  quest: NonNullable<ReturnType<typeof partyQuestAt>>,
-): void {
-  for (const [sessionId, member] of state.players) {
-    if ((member.partyId || sessionId) !== partyId) {
-      continue;
-    }
-    if (connectedIds.size > 0 && !connectedIds.has(sessionId)) {
-      continue;
-    }
-    member.gold = Math.min(UINT32_MAX, member.gold + (quest.gold ?? 0));
-    member.wood = Math.min(UINT32_MAX, member.wood + (quest.wood ?? 0));
-    member.stone = Math.min(UINT32_MAX, member.stone + (quest.stone ?? 0));
-    member.gems = Math.min(UINT32_MAX, member.gems + (quest.gems ?? 0));
+export function applyPartyQuestClaim(state: GameState, sessionId: string, payload: unknown): void {
+  const player = state.players.get(sessionId);
+  if (!player) {
+    return;
   }
+  const quest = parsePartyQuestId(payload);
+  if (!quest) {
+    return;
+  }
+  const party = ensureParty(state, player.partyId || sessionId);
+  if (!party) {
+    return;
+  }
+  const claimed = claimedCount(player, quest);
+  const tier = partyQuestTierAt(quest, claimed);
+  if (!tier) {
+    return;
+  }
+  if (partyQuestStat(party, quest) < tier.requirement) {
+    return;
+  }
+  player.gems = Math.min(UINT32_MAX, player.gems + tier.gems);
+  player.gold = Math.min(UINT32_MAX, player.gold + tier.gold);
+  setClaimedCount(player, quest, claimed + 1);
+}
+
+function partyQuestStat(party: Party, quest: PartyQuestId): number {
+  return party[partyQuestDef(quest).stat] ?? 0;
+}
+
+function claimedCount(player: Player, quest: PartyQuestId): number {
+  return player[PARTY_QUEST_CLAIMED_FIELD[quest]] ?? 0;
+}
+
+function setClaimedCount(player: Player, quest: PartyQuestId, value: number): void {
+  const field: PartyQuestClaimedField = PARTY_QUEST_CLAIMED_FIELD[quest];
+  player[field] = Math.min(255, value);
+}
+
+function parsePartyQuestId(payload: unknown): PartyQuestId | undefined {
+  if (typeof payload === "string") {
+    return namedPartyQuest(payload);
+  }
+  if (payload === null || typeof payload !== "object") {
+    return undefined;
+  }
+  const raw = payload as ClaimPartyQuestPayload;
+  if (typeof raw.quest !== "string") {
+    return undefined;
+  }
+  return namedPartyQuest(raw.quest);
+}
+
+function namedPartyQuest(value: string): PartyQuestId | undefined {
+  const id = value.trim().toLowerCase();
+  return isPartyQuestId(id) ? id : undefined;
 }

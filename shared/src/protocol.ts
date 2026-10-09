@@ -21,6 +21,7 @@ export const MESSAGE = {
   UPGRADE_WEAPON: "upgrade_weapon",
   SET_LOOKS: "set_looks",
   CLAIM_QUEST: "claim_quest",
+  CLAIM_PARTY_QUEST: "claim_party_quest",
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
   CHEAT_HEAL: "cheat_heal",
@@ -157,6 +158,10 @@ export type SetLooksPayload = {
 };
 
 export type ClaimQuestPayload = {
+  quest: string;
+};
+
+export type ClaimPartyQuestPayload = {
   quest: string;
 };
 
