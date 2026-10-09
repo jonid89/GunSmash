@@ -219,6 +219,10 @@ export function setLocalHeldVisual(visualId: string): void {
   }
 }
 
+export function setPlayerHeldVisual(view: PlayerView, visualId: string): void {
+  applyHeldVisual(view, visualId);
+}
+
 function applyHeldVisual(view: PlayerView, visualId: string): void {
   if (view.heldVisualId === visualId) {
     return;

@@ -1,4 +1,4 @@
-import { GAME_CONFIG, isWeaponType, weaponVisualId } from "@zombs/shared";
+import { GAME_CONFIG, heldVisualId } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
@@ -30,7 +30,7 @@ export function startSessionLoop(
   app.ticker.add(() => {
     const now = performance.now();
     tickPlayerRigs(now, app.ticker.deltaMS);
-    setLocalHeldVisual(heldVisualId());
+    setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
     tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number }
@@ -49,13 +49,3 @@ export function startSessionLoop(
   }));
 }
 
-function heldVisualId(): string {
-  const tool = getActiveTool().toLowerCase();
-  if (tool === "potion") {
-    return GAME_CONFIG.ITEMS.potion.visualId;
-  }
-  if (isWeaponType(tool)) {
-    return weaponVisualId(tool);
-  }
-  return GAME_CONFIG.WEAPONS.pickaxe.visualId;
-}

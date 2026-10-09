@@ -13,6 +13,18 @@
   pointer-events: auto;
   font-size: 12px;
 }
+#cheats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  max-height: calc(10 * 30px + 9 * 6px);
+  padding-right: 2px;
+}
+#cheats-list > button {
+  box-sizing: border-box;
+  min-height: 30px;
+}
 #cheats button,
 #cheats input,
 #wave-input,

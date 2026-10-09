@@ -18,6 +18,8 @@ export {
 } from "./catalogs/buildings.js";
 export {
   WeaponType,
+  heldVisualId,
+  isHeldWeapon,
   isWeaponType,
   playerWeaponLevel,
   weaponConeRad,

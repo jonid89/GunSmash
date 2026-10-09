@@ -249,7 +249,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       isHarvesting: usingTool && tool === "PICKAXE",
       isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
       isUsingPotion: usingTool && tool === "POTION",
-      weapon: (tool === "POTION" ? "pickaxe" : tool.toLowerCase()) as PlayerInput["weapon"],
+      weapon: (tool === "POTION" ? "potion" : tool.toLowerCase()) as PlayerInput["weapon"],
       bits: 0,
     };
     const nextBuild = paintQueue.shift();

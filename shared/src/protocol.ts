@@ -60,7 +60,7 @@ export type PlayerInput = {
   isHarvesting: boolean;
   isMelee: boolean;
   isUsingPotion: boolean;
-  weapon: WeaponType;
+  weapon: WeaponType | "potion";
   bits: number;
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;

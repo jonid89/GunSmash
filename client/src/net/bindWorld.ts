@@ -1,11 +1,11 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, nextBuildingLevel } from "@zombs/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, nextBuildingLevel } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -40,7 +40,9 @@ export function bindWorld(
     applyPlayerLooks(view, player.skinColor, player.shirtColor);
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     setPlayerNameTag(view, player.name);
+    setPlayerHeldVisual(view, heldVisualId(player.weapon));
     let lastHp = player.hp ?? 0;
+    let lastWeapon = player.weapon ?? "pickaxe";
     let lastName = player.name ?? "";
     let lastSword = Boolean(player.swordUnlocked);
     let lastBow = Boolean(player.bowUnlocked);
@@ -63,6 +65,11 @@ export function bindWorld(
       if (nextName !== lastName) {
         lastName = nextName;
         setPlayerNameTag(view, nextName);
+      }
+      const nextWeapon = player.weapon ?? "pickaxe";
+      if (nextWeapon !== lastWeapon) {
+        lastWeapon = nextWeapon;
+        setPlayerHeldVisual(view, heldVisualId(nextWeapon));
       }
       const hp = player.hp ?? 0;
       if (hp < lastHp) {

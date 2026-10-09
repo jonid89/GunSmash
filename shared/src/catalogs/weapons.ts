@@ -51,6 +51,20 @@ export function isWeaponType(value: string): value is WeaponType {
   return Object.hasOwn(GAME_CONFIG.WEAPONS, value);
 }
 
+export function isHeldWeapon(value: string): value is WeaponType | "potion" {
+  return isWeaponType(value) || value === "potion";
+}
+
+export function heldVisualId(held: string | undefined): string {
+  if (held === "potion") {
+    return GAME_CONFIG.ITEMS.potion.visualId;
+  }
+  if (held && isWeaponType(held)) {
+    return weaponVisualId(held);
+  }
+  return GAME_CONFIG.WEAPONS.pickaxe.visualId;
+}
+
 export function weaponDef(type: WeaponType) {
   return GAME_CONFIG.WEAPONS[type];
 }

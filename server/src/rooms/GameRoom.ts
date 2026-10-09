@@ -7,6 +7,7 @@ import {
   GAME_CONFIG,
   MESSAGE,
   EMOJI_CHAT,
+  isHeldWeapon,
   sanitizePartyId,
   sanitizePlayerName,
 } from "@zombs/shared";
@@ -124,6 +125,10 @@ export class GameRoom extends Room<{ state: GameState }> {
         return;
       }
       this.moveIntents.set(client.sessionId, input);
+      const player = this.state.players.get(client.sessionId);
+      if (player) {
+        player.weapon = heldWeaponFromMessage(message, input.weapon);
+      }
     });
 
     this.onMessage(MESSAGE.BUY_ITEM, (client, message: unknown) => {
@@ -210,6 +215,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.id = client.sessionId;
     player.name = sanitizePlayerName(joinOption(options, "name"));
     player.partyId = resolvePartyId(this.state.players, client.sessionId, joinOption(options, "partyId"));
+    player.weapon = "pickaxe";
     player.x = GAME_CONFIG.WORLD.MAP.width / 2 + (index % 8) * 48;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.aim = 0;
@@ -351,6 +357,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.joinedAt.delete(sessionId);
     removeOwnedBuildings(this.state, sessionId, this.buildings);
   }
+}
+
+function heldWeaponFromMessage(message: unknown, fallback: string): string {
+  if (message === null || typeof message !== "object" || !("weapon" in message)) {
+    return fallback;
+  }
+  const weapon = (message as { weapon: unknown }).weapon;
+  return typeof weapon === "string" && isHeldWeapon(weapon) ? weapon : fallback;
 }
 
 function resolvePartyId(
