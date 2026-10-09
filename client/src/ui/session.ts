@@ -12,6 +12,7 @@ import { startBuildingContext } from "./buildingContext";
 import { startEmojiChat } from "./emojiChat";
 import { startOnboarding } from "./tutorial";
 import { startInviteButton } from "./invite";
+import { startTeamHud } from "./teamHud";
 
 export function startSessionUi(
   room: Room,
@@ -19,6 +20,7 @@ export function startSessionUi(
   world: Container,
 ): void {
   startInviteButton(room);
+  startTeamHud(room);
   startLooks(room);
   startLibrary(room);
   startShop(room);

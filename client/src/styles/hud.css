@@ -46,6 +46,54 @@
   border-radius: 10px;
   background: rgba(15, 15, 18, 0.55);
 }
+#team-hud {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 260px;
+}
+#team-hud[hidden] {
+  display: none;
+}
+.team-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 8px;
+  background: rgba(15, 15, 18, 0.78);
+}
+.team-face {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: rgba(15, 15, 18, 0.72);
+}
+.team-meta {
+  flex: 1;
+  min-width: 0;
+}
+.team-name {
+  overflow: hidden;
+  font-size: 0.75em;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.team-hp {
+  height: 8px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--hp-track, #1f2937);
+}
+.team-hp-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--hp-good, #22c55e);
+}
 #hp-row {
   position: relative;
   display: flex;

@@ -7,6 +7,7 @@ import {
   GAME_CONFIG,
   MESSAGE,
   EMOJI_CHAT,
+  sanitizePartyId,
   sanitizePlayerName,
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
@@ -208,6 +209,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const player = new Player();
     player.id = client.sessionId;
     player.name = sanitizePlayerName(joinOption(options, "name"));
+    player.partyId = resolvePartyId(this.state.players, client.sessionId, joinOption(options, "partyId"));
     player.x = GAME_CONFIG.WORLD.MAP.width / 2 + (index % 8) * 48;
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.aim = 0;
@@ -349,6 +351,28 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.joinedAt.delete(sessionId);
     removeOwnedBuildings(this.state, sessionId, this.buildings);
   }
+}
+
+function resolvePartyId(
+  players: GameState["players"],
+  sessionId: string,
+  requested: unknown,
+): string {
+  const partyId = sanitizePartyId(requested);
+  if (partyId && partyExists(players, partyId)) {
+    return partyId;
+  }
+  return sessionId;
+}
+
+function partyExists(players: GameState["players"], partyId: string): boolean {
+  let found = false;
+  players.forEach((player) => {
+    if (player.partyId === partyId) {
+      found = true;
+    }
+  });
+  return found;
 }
 
 function joinOption(options: unknown, key: string): unknown {

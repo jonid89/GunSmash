@@ -1,5 +1,5 @@
 export { GAME_CONFIG, type GameConfig } from "./GameConfig.js";
-export { sanitizePlayerName } from "./config/player.js";
+export { sanitizePartyId, sanitizePlayerName } from "./config/player.js";
 export {
   BuildingType,
   buildingDef,

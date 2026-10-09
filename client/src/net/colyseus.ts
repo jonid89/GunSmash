@@ -1,9 +1,15 @@
 import { Client, MatchMakeError, getStateCallbacks, type Room } from "@colyseus/sdk";
-import { ROOM_NAME } from "@zombs/shared";
+import { ROOM_NAME, sanitizePartyId } from "@zombs/shared";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
+const ROOM_PARAM = "room";
 const PARTY_PARAM = "party";
+
+export type InviteJoin = {
+  roomId: string;
+  partyId?: string;
+};
 
 export function colyseusUrl(): string {
   return import.meta.env.VITE_SERVER_URL || DEFAULT_COLYSEUS_URL;
@@ -18,36 +24,49 @@ export function colyseusHost(): string {
   }
 }
 
+export function rawRoomParam(search = window.location.search): string | null {
+  return new URLSearchParams(search).get(ROOM_PARAM);
+}
+
 export function rawPartyParam(search = window.location.search): string | null {
   return new URLSearchParams(search).get(PARTY_PARAM);
 }
 
-export function partyRoomIdFromUrl(search = window.location.search): string | undefined {
-  const raw = rawPartyParam(search)?.trim() ?? "";
-  if (!raw || !/^[A-Za-z0-9_-]{2,64}$/.test(raw)) {
-    return undefined;
+export function inviteFromUrl(search = window.location.search): InviteJoin | undefined {
+  const roomRaw = rawRoomParam(search);
+  const partyRaw = rawPartyParam(search);
+  if (roomRaw !== null) {
+    const roomId = sanitizePartyId(roomRaw);
+    if (!roomId) {
+      return undefined;
+    }
+    const partyId = sanitizePartyId(partyRaw);
+    return partyId ? { roomId, partyId } : { roomId };
   }
-  return raw;
+  const legacyRoom = sanitizePartyId(partyRaw);
+  return legacyRoom ? { roomId: legacyRoom } : undefined;
 }
 
-export function inviteLinkForRoom(roomId: string): string {
+export function inviteLinkForRoom(roomId: string, partyId: string): string {
   const url = new URL(window.location.href);
-  url.searchParams.set(PARTY_PARAM, roomId);
+  url.searchParams.set(ROOM_PARAM, roomId);
+  url.searchParams.set(PARTY_PARAM, partyId);
   url.hash = "";
   return url.toString();
 }
 
-export function clearPartyFromUrl(): void {
+export function clearInviteFromUrl(): void {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has(PARTY_PARAM)) {
+  if (!url.searchParams.has(ROOM_PARAM) && !url.searchParams.has(PARTY_PARAM)) {
     return;
   }
+  url.searchParams.delete(ROOM_PARAM);
   url.searchParams.delete(PARTY_PARAM);
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
-export function setPartyInUrl(roomId: string): void {
-  const next = inviteLinkForRoom(roomId);
+export function setInviteInUrl(roomId: string, partyId: string): void {
+  const next = inviteLinkForRoom(roomId, partyId);
   if (next !== window.location.href) {
     window.history.replaceState(null, "", next);
   }
@@ -81,26 +100,29 @@ export async function tryReconnect(): Promise<Room | undefined> {
 
 export async function connectGameRoom(
   playerName: string,
-  partyId?: string,
+  invite?: InviteJoin,
 ): Promise<{ room: Room; resumed: boolean }> {
   const resumed = await tryReconnect();
   if (resumed) {
     return { room: resumed, resumed: true };
   }
   const client = new Client(colyseusUrl());
-  const options = { name: playerName };
-  const method = partyId ? "joinById" : "joinOrCreate";
-  addLog(`connect, method: ${method}${partyId ? `, party: ${partyId}` : ""}`);
+  const options: { name: string; partyId?: string } = { name: playerName };
+  if (invite?.partyId) {
+    options.partyId = invite.partyId;
+  }
+  const method = invite ? "joinById" : "joinOrCreate";
+  addLog(`connect, method: ${method}${formatInviteLog(invite)}`);
   try {
-    const room = partyId
-      ? await client.joinById(partyId, options)
+    const room = invite
+      ? await client.joinById(invite.roomId, options)
       : await client.joinOrCreate(ROOM_NAME, options);
     bindRoomConnectionLogs(room, method);
     saveReconnection(room);
     return { room, resumed: false };
   } catch (error) {
-    addErrorLog(`connect, fail, method: ${method}${partyId ? `, party: ${partyId}` : ""}, ${formatConnectError(error)}`);
-    if (partyId) {
+    addErrorLog(`connect, fail, method: ${method}${formatInviteLog(invite)}, ${formatConnectError(error)}`);
+    if (invite) {
       throw new Error(partyJoinMessage(error));
     }
     throw error;
@@ -168,6 +190,14 @@ export function waitForInitialState(room: Room): Promise<void> {
     };
     room.onStateChange(onChange);
   });
+}
+
+function formatInviteLog(invite?: InviteJoin): string {
+  if (!invite) {
+    return "";
+  }
+  const party = invite.partyId ? `, party: ${invite.partyId}` : ", party: none";
+  return `, room: ${invite.roomId}${party}`;
 }
 
 function formatConnectError(error: unknown): string {

@@ -57,7 +57,7 @@ export function createWorldEvents(room: Room) {
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
       addLog(
-        `join, Name: ${player.name ?? "Survivor"}, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, Room: ${room.roomId}`,
+        `join, Name: ${player.name ?? "Survivor"}, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, Room: ${room.roomId}, Party: ${player.partyId ?? "none"}`,
       );
     },
     onLocalPlayerDamaged(): void {

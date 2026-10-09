@@ -444,3 +444,10 @@
 - [ ] Waiting longer than 3 minutes after disconnect correctly triggers cleanup (deleting the player and unclaiming/destroying their buildings).
 - [ ] Attempting to join with an expired or invalid token gracefully falls back to the normal matchmaking flow without errors.
 
+## 68. Party System and Team HUD
+- [ ] "Copy Invite Link" generates a URL with both room and party parameters.
+- [ ] Joining via the invite link correctly places the player in the host's party.
+- [ ] Joining normally without a link assigns a new, unique party ID.
+- [ ] Team HUD (bottom-left) dynamically lists party members.
+- [ ] Team HUD correctly updates teammates' live HP, face icon, and name.
+

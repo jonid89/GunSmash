@@ -3,18 +3,20 @@ import { applyPaletteToDocument } from "./render/palette";
 import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
 import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
 import {
-  clearPartyFromUrl,
+  clearInviteFromUrl,
   colyseusHost,
   colyseusUrl,
   connectGameRoom,
   hasReconnection,
+  inviteFromUrl,
   inviteLinkForRoom,
-  partyRoomIdFromUrl,
   rawPartyParam,
-  setPartyInUrl,
+  rawRoomParam,
+  setInviteInUrl,
   tryReconnect,
   waitForInitialState,
 } from "./net/colyseus";
+import type { PlayerLike } from "./net/schemaMaps";
 import { bindWorld } from "./net/bindWorld";
 import { bindRoomMessages } from "./net/roomMessages";
 import { createPixiApp } from "./render/app";
@@ -51,29 +53,34 @@ async function resumeSession(): Promise<void> {
 }
 
 async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
-  const rawParty = rawPartyParam();
-  const partyId = mode === "party" ? partyRoomIdFromUrl() : undefined;
+  const invite = mode === "party" ? inviteFromUrl() : undefined;
   addLog(`server, ${colyseusUrl()}`);
-  addLog(`play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, partyParam: ${rawParty ?? "none"}`);
-  if (mode === "party" && !partyId) {
-    addLog(`play, party param ignored, raw: ${rawParty ?? ""}`);
+  addLog(
+    `play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, roomParam: ${rawRoomParam() ?? "none"}, partyParam: ${rawPartyParam() ?? "none"}`,
+  );
+  if (mode === "party" && !invite) {
+    addLog(`play, invite ignored, room: ${rawRoomParam() ?? ""}, party: ${rawPartyParam() ?? ""}`);
   }
-  const joined = await connectGameRoom(playerName, partyId);
+  const joined = await connectGameRoom(playerName, invite);
   await enterWorld(joined.room, joined.resumed);
 }
 
 async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   await waitForInitialState(room);
-  if (resumed) {
-    clearPartyFromUrl();
-  } else if (partyRoomIdFromUrl()) {
-    setPartyInUrl(room.roomId);
+  const partyId = localPartyId(room);
+  const cameFromInvite = Boolean(inviteFromUrl());
+  if (resumed || !cameFromInvite || !partyId) {
+    clearInviteFromUrl();
   } else {
-    clearPartyFromUrl();
+    setInviteInUrl(room.roomId, partyId);
   }
   const players = room.state.players as { size?: number } | undefined;
-  addLog(`connect, ready, room: ${room.roomId}, players: ${players?.size ?? "?"}`);
-  addLog(`invite, link: ${inviteLinkForRoom(room.roomId)}`);
+  addLog(
+    `connect, ready, room: ${room.roomId}, party: ${partyId ?? "none"}, players: ${players?.size ?? "?"}`,
+  );
+  if (partyId) {
+    addLog(`invite, link: ${inviteLinkForRoom(room.roomId, partyId)}`);
+  }
   addLog(`page, ${window.location.href}`);
   startControlsHint();
   const app = await createPixiApp();
@@ -108,4 +115,10 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
     height: app.renderer.height,
   }));
   startSessionLoop(room, app, world, nightOverlay, minimap, grid);
+}
+
+function localPartyId(room: Room): string | undefined {
+  const local = room.state.players?.get(room.sessionId) as PlayerLike | undefined;
+  const partyId = local?.partyId?.trim() ?? "";
+  return partyId.length > 0 ? partyId : undefined;
 }

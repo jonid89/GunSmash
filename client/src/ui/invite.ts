@@ -1,5 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { inviteLinkForRoom } from "../net/colyseus";
+import type { PlayerLike } from "../net/schemaMaps";
 import { addErrorLog, addLog } from "./eventLog";
 
 export function startInviteButton(room: Room): void {
@@ -11,12 +12,18 @@ export function startInviteButton(room: Room): void {
   const idle = "Copy Invite Link";
   let reset: number | undefined;
   button.addEventListener("click", () => {
-    const link = inviteLinkForRoom(room.roomId);
+    const local = room.state.players?.get(room.sessionId) as PlayerLike | undefined;
+    const partyId = local?.partyId?.trim() ?? "";
+    if (!partyId) {
+      addErrorLog(`invite, copy failed, room: ${room.roomId}, party: none`);
+      return;
+    }
+    const link = inviteLinkForRoom(room.roomId, partyId);
     void copyText(link).then((ok) => {
       if (ok) {
-        addLog(`invite, copied, room: ${room.roomId}`);
+        addLog(`invite, copied, room: ${room.roomId}, party: ${partyId}`);
       } else {
-        addErrorLog(`invite, copy failed, room: ${room.roomId}`);
+        addErrorLog(`invite, copy failed, room: ${room.roomId}, party: ${partyId}`);
       }
       button.textContent = ok ? "Copied!" : "Copy failed";
       if (reset !== undefined) {

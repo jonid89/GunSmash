@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from "@zombs/shared";
-import { partyRoomIdFromUrl } from "../net/colyseus";
+import { inviteFromUrl } from "../net/colyseus";
 import { addErrorLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
@@ -34,9 +34,11 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
     /* ignore quota / private mode */
   }
 
-  const showParty = Boolean(partyRoomIdFromUrl());
+  const invite = inviteFromUrl();
+  const showParty = Boolean(invite);
   if (partyNote) {
     partyNote.hidden = !showParty;
+    partyNote.textContent = invite?.partyId ? "Joining a friend's party" : "Joining a friend's room";
   }
   if (publicButton instanceof HTMLButtonElement) {
     publicButton.hidden = !showParty;
@@ -84,7 +86,7 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    submit(partyRoomIdFromUrl() ? "party" : "public");
+    submit(inviteFromUrl() ? "party" : "public");
   });
   publicButton?.addEventListener("click", () => {
     submit("public");

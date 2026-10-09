@@ -15,7 +15,7 @@
             Name
             <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
           </label>
-          <p id="party-note" hidden>Joining a friend's room</p>
+          <p id="party-note" hidden>Joining a friend's party</p>
           <button type="submit" id="play-button">Play</button>
           <button type="button" id="play-public-button" hidden>Join a public game</button>
           <p id="start-menu-error" hidden></p>
@@ -32,6 +32,7 @@
       </div>
     </div>
     <div id="hud-bottom-left">
+      <div id="team-hud" hidden></div>
       <div id="hp-row" class="hud-panel">
         <canvas id="hp-portrait" width="36" height="36" aria-hidden="true"></canvas>
         <div id="hp-meta">

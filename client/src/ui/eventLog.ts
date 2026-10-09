@@ -70,12 +70,15 @@ function appendLog(message: string, isError: boolean): void {
   const row = document.createElement("div");
   row.className = isError ? "logs-entry logs-error" : "logs-entry";
   row.textContent = `[${formatTime()}] ${message}`;
+  const panel = document.getElementById("logs-panel");
+  const stickToBottom = panel
+    ? panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 16
+    : true;
   list.appendChild(row);
   while (list.childElementCount > MAX_ENTRIES) {
     list.firstElementChild?.remove();
   }
-  const panel = document.getElementById("logs-panel");
-  if (panel) {
+  if (panel && stickToBottom) {
     panel.scrollTop = panel.scrollHeight;
   }
 }

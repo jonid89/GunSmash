@@ -16,3 +16,8 @@ export function sanitizePlayerName(raw: unknown): string {
   const trimmed = text.replace(/\s+/g, " ").trim().slice(0, PLAYER.NAME_MAX_LENGTH);
   return trimmed.length > 0 ? trimmed : PLAYER.DEFAULT_NAME;
 }
+
+export function sanitizePartyId(raw: unknown): string | undefined {
+  const text = typeof raw === "string" ? raw.trim() : "";
+  return /^[A-Za-z0-9_-]{2,64}$/.test(text) ? text : undefined;
+}
