@@ -1,13 +1,18 @@
 import { GAME_CONFIG } from "@zombs/shared";
+import { partyRoomIdFromUrl } from "../net/colyseus";
 
 const STORAGE_KEY = "playerName";
 
-export function startMenu(onPlay: (name: string) => Promise<void>): void {
+export type PlayMode = "party" | "public";
+
+export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void>): void {
   const overlay = document.getElementById("start-menu");
   const form = document.getElementById("start-menu-form");
   const input = document.getElementById("player-name");
   const error = document.getElementById("start-menu-error");
   const button = document.getElementById("play-button");
+  const publicButton = document.getElementById("play-public-button");
+  const partyNote = document.getElementById("party-note");
   if (
     !(overlay instanceof HTMLElement) ||
     !(form instanceof HTMLFormElement) ||
@@ -27,10 +32,17 @@ export function startMenu(onPlay: (name: string) => Promise<void>): void {
   } catch {
     /* ignore quota / private mode */
   }
+
+  const showParty = Boolean(partyRoomIdFromUrl());
+  if (partyNote) {
+    partyNote.hidden = !showParty;
+  }
+  if (publicButton instanceof HTMLButtonElement) {
+    publicButton.hidden = !showParty;
+  }
   input.focus();
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
+  const submit = (mode: PlayMode): void => {
     if (button.disabled) {
       return;
     }
@@ -41,22 +53,37 @@ export function startMenu(onPlay: (name: string) => Promise<void>): void {
       /* ignore */
     }
     button.disabled = true;
+    if (publicButton instanceof HTMLButtonElement) {
+      publicButton.disabled = true;
+    }
     if (error) {
       error.hidden = true;
       error.textContent = "";
     }
-    void onPlay(typed)
+    void onPlay(typed, mode)
       .then(() => {
         overlay.hidden = true;
         document.body.classList.add("in-session");
       })
       .catch((failed: unknown) => {
         button.disabled = false;
+        if (publicButton instanceof HTMLButtonElement) {
+          publicButton.disabled = false;
+          publicButton.hidden = false;
+        }
         const message = failed instanceof Error ? failed.message : "Could not join a room";
         if (error) {
           error.hidden = false;
           error.textContent = message;
         }
       });
+  };
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submit(partyRoomIdFromUrl() ? "party" : "public");
+  });
+  publicButton?.addEventListener("click", () => {
+    submit("public");
   });
 }

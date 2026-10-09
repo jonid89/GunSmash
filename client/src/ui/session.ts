@@ -11,12 +11,14 @@ import { startShop } from "./shop";
 import { startBuildingContext } from "./buildingContext";
 import { startEmojiChat } from "./emojiChat";
 import { startOnboarding } from "./tutorial";
+import { startInviteButton } from "./invite";
 
 export function startSessionUi(
   room: Room,
   app: Application,
   world: Container,
 ): void {
+  startInviteButton(room);
   startLooks(room);
   startLibrary(room);
   startShop(room);

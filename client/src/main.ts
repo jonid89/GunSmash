@@ -2,7 +2,15 @@ import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
 import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
-import { colyseusHost, colyseusUrl, connectGameRoom, waitForInitialState } from "./net/colyseus";
+import {
+  clearPartyFromUrl,
+  colyseusHost,
+  colyseusUrl,
+  connectGameRoom,
+  partyRoomIdFromUrl,
+  setPartyInUrl,
+  waitForInitialState,
+} from "./net/colyseus";
 import { bindWorld } from "./net/bindWorld";
 import { bindRoomMessages } from "./net/roomMessages";
 import { createPixiApp } from "./render/app";
@@ -16,15 +24,20 @@ import { addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
-import { startMenu } from "./ui/startMenu";
+import { startMenu, type PlayMode } from "./ui/startMenu";
 
 applyPaletteToDocument();
 startMenu(bootSession);
 
-async function bootSession(playerName: string): Promise<void> {
+async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   addLog(`server, ${colyseusUrl()}`);
-  const room = await connectGameRoom(playerName);
+  const partyId = mode === "party" ? partyRoomIdFromUrl() : undefined;
+  const room = await connectGameRoom(playerName, partyId);
   await waitForInitialState(room);
+  if (mode === "public") {
+    clearPartyFromUrl();
+  }
+  setPartyInUrl(room.roomId);
 
   startEventLog();
   startControlsHint();

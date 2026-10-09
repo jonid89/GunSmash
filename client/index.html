@@ -14,7 +14,9 @@
             Name
             <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
           </label>
+          <p id="party-note" hidden>Joining a friend's room</p>
           <button type="submit" id="play-button">Play</button>
+          <button type="button" id="play-public-button" hidden>Join a public game</button>
           <p id="start-menu-error" hidden></p>
         </form>
       </div>
@@ -72,6 +74,7 @@
         <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
         <button type="button" id="mute">Mute</button>
       </div>
+      <button type="button" id="invite-copy">Copy Invite Link</button>
       <button type="button" id="settings-toggle" class="hud-placeholder" title="Settings (coming soon)">⚙️</button>
     </div>
     <div id="cheats">

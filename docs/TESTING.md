@@ -430,3 +430,9 @@
 - [ ] Game successfully connects via `joinOrCreate` and boots PixiJS upon clicking Play.
 - [ ] Max players correctly capped at 16 per room.
 
+## 66. Party Invites
+- [ ] In-game "Copy Invite Link" button copies the correct URL (with `?party=ROOM_ID`) to the clipboard.
+- [ ] Opening the invite link correctly sets the Start Menu to join the specific room.
+- [ ] Clicking Play with a valid party link connects the player to the exact same room as the host.
+- [ ] Clicking Play with an invalid/expired party link shows an error and allows the player to join a normal game.
+
