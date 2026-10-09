@@ -7,6 +7,7 @@ import {
   colyseusHost,
   colyseusUrl,
   connectGameRoom,
+  inviteLinkForRoom,
   partyRoomIdFromUrl,
   rawPartyParam,
   setPartyInUrl,
@@ -41,13 +42,15 @@ async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   }
   const room = await connectGameRoom(playerName, partyId);
   await waitForInitialState(room);
-  if (mode === "public") {
+  if (mode === "party") {
+    setPartyInUrl(room.roomId);
+  } else {
     clearPartyFromUrl();
   }
-  setPartyInUrl(room.roomId);
   const players = room.state.players as { size?: number } | undefined;
   addLog(`connect, ready, room: ${room.roomId}, players: ${players?.size ?? "?"}`);
-  addLog(`invite, url: ${window.location.href}`);
+  addLog(`invite, link: ${inviteLinkForRoom(room.roomId)}`);
+  addLog(`page, ${window.location.href}`);
   startControlsHint();
   const app = await createPixiApp();
   await loadAtlas();

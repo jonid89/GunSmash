@@ -1,16 +1,16 @@
 
 
-Fix: Seconds count for wave and for player Survivor quest. Are the same? On wave 11, Survivor is at about 16m, is that normal?
+
+
+Party. Can Join parties.
+
+
+Reconnection.
 
 
 
-Start Menu: Name selection, Join Room, Join game ?
+Sign up / Log in. -> Gems.
 
-
-Sign up / Log in.
-
-
-Party. Can Join parties
 
 
 Party quests.
@@ -68,6 +68,9 @@ Upgrade weapons 10 times.
 Upgrade weapons 20 times.
 …
 
+
+
+Admin control. Bad Players kick, etc. Cheater, etc.
 
 
 
