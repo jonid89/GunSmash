@@ -13,6 +13,8 @@ export {
   isBuildingType,
   isCombatTower,
   nextBuildingLevel,
+  isInsideStashBuildArea,
+  stashBuildRadius,
   stashGoldPerSecond,
   towerCombatStats,
 } from "./catalogs/buildings.js";
@@ -96,6 +98,14 @@ export {
   resourceHashExtent,
 } from "./catalogs/hurtboxes.js";
 export { clampToMap, snapToGrid } from "./math/grid.js";
+export {
+  actorOccupiesCell,
+  buildingOccupiesCell,
+  buildCellAabb,
+  playerOccupiesCell,
+  resourceOccupiesCell,
+  zombieOccupiesCell,
+} from "./math/buildCell.js";
 export {
   aabbFromCenter,
   aabbsOverlap,

@@ -69,6 +69,8 @@ export const BUILDINGS = {
     displayName: "Castle",
     limit: 1,
     goldPerSecond: 2,
+    /** World-pixel radius other buildings must sit in. Does not grow with Castle level. */
+    buildRadius: 360,
     levels: buildingLevels((level) => ({
       wood: level === 1 ? 0 : 20 * level,
       stone: level === 1 ? 0 : 20 * level,

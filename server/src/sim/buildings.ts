@@ -1,25 +1,22 @@
 import {
   BuildingType,
   GAME_CONFIG,
-  ResourceType,
-  aabbFromCenter,
-  aabbsOverlap,
+  MAX_RESOURCE_EXTENT,
   buildingDef,
   buildingLevelAt,
   buildingLevelStats,
-  capsuleOverlapsAabb,
-  circleOverlapsAabb,
-  playerExtent,
-  playerHalfLen,
-  playerRadius,
-  zombieCapsule,
-  zombieExtentMax,
-  MAX_RESOURCE_EXTENT,
+  buildingOccupiesCell,
   clampToMap,
   isBuildingType,
   isCombatTower,
+  isInsideStashBuildArea,
   nextBuildingLevel,
+  playerExtent,
+  playerOccupiesCell,
+  resourceOccupiesCell,
   snapToGrid,
+  zombieExtentMax,
+  zombieOccupiesCell,
   type BuildingRemovedEvent,
 } from "@zombs/shared";
 import { Building } from "../state/Building.js";
@@ -68,11 +65,11 @@ export function applyBuildingPlacement(
     if (countOwned(state, sessionId, intent.type) >= def.limit) {
       continue;
     }
-    if (
-      intent.type !== BuildingType.STASH &&
-      countOwned(state, sessionId, BuildingType.STASH) < 1
-    ) {
-      continue;
+    if (intent.type !== BuildingType.STASH) {
+      const stash = findOwnedStash(state, sessionId);
+      if (!stash || !isInsideStashBuildArea(snapped.x, snapped.y, stash.x, stash.y)) {
+        continue;
+      }
     }
     if (
       !stats ||
@@ -232,7 +229,7 @@ function findBuildingAt(
 ): { id: string; building: Building } | undefined {
   for (const id of hash.nearbyBuildingIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE / 2)) {
     const building = state.buildings.get(id);
-    if (building && building.x === x && building.y === y) {
+    if (building && buildingOccupiesCell(x, y, building.x, building.y)) {
       return { id, building };
     }
   }
@@ -247,33 +244,16 @@ function cellOccupied(state: GameState, hash: SpatialHash, x: number, y: number)
 }
 
 function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
-  const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
   const reach = GAME_CONFIG.WORLD.GRID_SIZE + Math.max(playerExtent(), zombieExtentMax());
   for (const id of hash.nearbyPlayerIds(x, y, reach)) {
     const player = state.players.get(id);
-    if (!player || player.hp <= 0) {
-      continue;
-    }
-    if (
-      capsuleOverlapsAabb(
-        {
-          x: player.x,
-          y: player.y,
-          radius: playerRadius(),
-          halfLen: playerHalfLen(),
-        },
-        cell,
-      )
-    ) {
+    if (player && playerOccupiesCell(x, y, player)) {
       return true;
     }
   }
   for (const id of hash.nearbyZombieIds(x, y, reach)) {
     const zombie = state.zombies.get(id);
-    if (!zombie) {
-      continue;
-    }
-    if (capsuleOverlapsAabb(zombieCapsule(zombie.x, zombie.y, zombie.type), cell)) {
+    if (zombie && zombieOccupiesCell(x, y, zombie)) {
       return true;
     }
   }
@@ -281,25 +261,9 @@ function actorBlocksCell(state: GameState, hash: SpatialHash, x: number, y: numb
 }
 
 function resourceBlocksCell(state: GameState, hash: SpatialHash, x: number, y: number): boolean {
-  const cell = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
   for (const id of hash.nearbyResourceIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE + MAX_RESOURCE_EXTENT)) {
     const node = state.resources.get(id);
-    if (!node) {
-      continue;
-    }
-    if (node.type === ResourceType.WOOD) {
-      if (
-        circleOverlapsAabb(
-          { x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS },
-          cell,
-        )
-      ) {
-        return true;
-      }
-      continue;
-    }
-    const rock = aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE);
-    if (aabbsOverlap(cell, rock)) {
+    if (node && resourceOccupiesCell(x, y, node)) {
       return true;
     }
   }
@@ -318,6 +282,15 @@ export function removeOwnedBuildings(state: GameState, ownerId: string, ctx?: Bu
     ctx?.hash.remove(id);
     ctx?.removals.push({ reason: "destroyed" });
   }
+}
+
+function findOwnedStash(state: GameState, ownerId: string): Building | undefined {
+  for (const building of state.buildings.values()) {
+    if (building.ownerId === ownerId && building.type === BuildingType.STASH) {
+      return building;
+    }
+  }
+  return undefined;
 }
 
 export function ownerStashLevel(state: GameState, ownerId: string): number {

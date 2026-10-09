@@ -94,6 +94,22 @@ export function stashGoldPerSecond(level = 1): number {
   return GAME_CONFIG.BUILDINGS.stash.goldPerSecond * Math.max(1, level);
 }
 
+export function stashBuildRadius(): number {
+  return GAME_CONFIG.BUILDINGS.stash.buildRadius;
+}
+
+export function isInsideStashBuildArea(
+  x: number,
+  y: number,
+  stashX: number,
+  stashY: number,
+): boolean {
+  const radius = stashBuildRadius();
+  const dx = x - stashX;
+  const dy = y - stashY;
+  return dx * dx + dy * dy <= radius * radius;
+}
+
 export function nextBuildingLevel(
   type: string,
   currentLevel: number,

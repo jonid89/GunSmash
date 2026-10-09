@@ -22,7 +22,7 @@ export function startSessionLoop(
   startWaveHud(room, (wavePhase) => {
     nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
   });
-  const updatePreview = startBuildPreview(world, grid);
+  const updatePreview = startBuildPreview(world, grid, room);
   const collisionOverlay = new Graphics();
   collisionOverlay.eventMode = "none";
   world.addChild(collisionOverlay);
