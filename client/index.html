@@ -46,6 +46,7 @@
       </div>
       <div id="hud-status-stack" class="hud-master">
         <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
+        <div id="party-quest-hud" class="hud-panel">Team · Pack Hunt I 0/25</div>
         <div id="resources" class="hud-panel">
           <div>🪵 <span id="wood">0</span></div>
           <div>🪨 <span id="stone">0</span></div>
@@ -216,6 +217,10 @@
       <div id="quests-header">
         <span>Quests</span>
         <button type="button" id="quests-close">Close</button>
+      </div>
+      <div id="quest-tabs">
+        <button type="button" data-quest-tab="personal" class="selected">Personal</button>
+        <button type="button" data-quest-tab="party">Party</button>
       </div>
       <div id="quests-content"></div>
     </aside>

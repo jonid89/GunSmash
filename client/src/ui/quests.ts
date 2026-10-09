@@ -2,14 +2,21 @@ import type { Room } from "@colyseus/sdk";
 import {
   MESSAGE,
   QUEST_CLAIMED_FIELD,
+  listPartyQuests,
   listQuestIds,
+  partyQuestAt,
+  partyQuestCount,
   questDef,
   questTierAt,
   type QuestId,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { localPartyId } from "../net/party";
+import { addLog } from "./eventLog";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { spawnFloatEmoji } from "./floatFx";
+
+type QuestTab = "personal" | "party";
 
 type QuestPlayer = {
   gems?: number;
@@ -31,11 +38,21 @@ type QuestPlayer = {
   questKillBosses?: number;
 };
 
+type PartyQuestState = {
+  id?: string;
+  questIndex?: number;
+  progress?: number;
+};
+
+let questTab: QuestTab = "personal";
+let lastPartyQuestIndex = -1;
+
 export function startQuests(room: Room): () => void {
   const toggle = document.getElementById("quests-toggle");
   const panel = document.getElementById("quests");
   const close = document.getElementById("quests-close");
   const content = document.getElementById("quests-content");
+  const tabs = document.getElementById("quest-tabs");
   if (
     !(toggle instanceof HTMLButtonElement) ||
     !(panel instanceof HTMLElement) ||
@@ -45,19 +62,27 @@ export function startQuests(room: Room): () => void {
   }
 
   let lastKey = "";
+  lastPartyQuestIndex = partyState(room)?.questIndex ?? 0;
 
   const render = (): void => {
     const player = room.state.players?.get(room.sessionId) as QuestPlayer | undefined;
+    const party = partyState(room);
     syncQuestBadge(toggle, player);
+    paintPartyQuestHud(party);
+    logPartyQuestAdvance(party);
     if (!panel.classList.contains("open")) {
       return;
     }
-    const key = questRenderKey(player);
+    const key = `${questTab}|${questRenderKey(player)}|${partyRenderKey(party)}`;
     if (key === lastKey) {
       return;
     }
     lastKey = key;
     content.replaceChildren();
+    if (questTab === "party") {
+      renderPartyQuests(content, party);
+      return;
+    }
     for (const id of listQuestIds()) {
       addQuestCard(content, id, player);
     }
@@ -87,12 +112,34 @@ export function startQuests(room: Room): () => void {
       setOpen(false);
     }
   };
+  const onTab = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement)) {
+      return;
+    }
+    const next = target.dataset.questTab;
+    if (next !== "personal" && next !== "party") {
+      return;
+    }
+    questTab = next;
+    tabs?.querySelectorAll("button").forEach((button) => {
+      button.classList.toggle("selected", button === target);
+    });
+    lastKey = "";
+    render();
+  };
 
   const player = room.state.players?.get(room.sessionId);
   const callbacks = getStateCallbacks(room);
   if (player) {
     callbacks(player).onChange(render);
   }
+  const parties = callbacks(room.state).parties;
+  parties?.onAdd((party: PartyQuestState) => {
+    callbacks(party).onChange(render);
+    render();
+  });
+  parties?.onRemove(render);
   render();
 
   const onClaim = (event: Event): void => {
@@ -114,15 +161,25 @@ export function startQuests(room: Room): () => void {
 
   toggle.addEventListener("click", onToggle);
   close?.addEventListener("click", onClose);
+  tabs?.addEventListener("click", onTab);
   content.addEventListener("click", onClaim);
   window.addEventListener("keydown", onKey);
 
   return () => {
     toggle.removeEventListener("click", onToggle);
     close?.removeEventListener("click", onClose);
+    tabs?.removeEventListener("click", onTab);
     content.removeEventListener("click", onClaim);
     window.removeEventListener("keydown", onKey);
   };
+
+  function partyState(current: Room): PartyQuestState | undefined {
+    const partyId = localPartyId(current);
+    if (!partyId) {
+      return undefined;
+    }
+    return current.state.parties?.get(partyId) as PartyQuestState | undefined;
+  }
 }
 
 function questRenderKey(player: QuestPlayer | undefined): string {
@@ -211,4 +268,103 @@ function formatQuestValue(value: number, def: ReturnType<typeof questDef>): stri
     return `${minutes}m ${rest.toString().padStart(2, "0")}s`;
   }
   return String(value);
+}
+
+function partyRenderKey(party: PartyQuestState | undefined): string {
+  return `${party?.id ?? ""}:${party?.questIndex ?? 0}:${party?.progress ?? 0}`;
+}
+
+function renderPartyQuests(content: HTMLElement, party: PartyQuestState | undefined): void {
+  const currentIndex = party?.questIndex ?? 0;
+  const progress = party?.progress ?? 0;
+  if (currentIndex >= partyQuestCount()) {
+    const done = document.createElement("div");
+    done.className = "quest-card quest-card-party";
+    const title = document.createElement("div");
+    title.className = "quest-name";
+    title.textContent = "Team quests complete";
+    const stats = document.createElement("div");
+    stats.className = "quest-stats";
+    stats.textContent = "Your party finished every team quest.";
+    done.append(title, stats);
+    content.appendChild(done);
+    return;
+  }
+  listPartyQuests().forEach((quest, index) => {
+    const card = document.createElement("div");
+    card.className = "quest-card quest-card-party";
+    if (index === currentIndex) {
+      card.classList.add("quest-card-active");
+    }
+    const title = document.createElement("div");
+    title.className = "quest-name";
+    title.textContent = index === currentIndex ? `Team · ${quest.title}` : quest.title;
+    const stats = document.createElement("div");
+    stats.className = "quest-stats";
+    const current = index === currentIndex ? progress : index < currentIndex ? quest.requirement : 0;
+    const status =
+      index < currentIndex ? "Complete" : index === currentIndex ? "In progress" : "Locked";
+    for (const line of [
+      `${quest.description}: ${current} / ${quest.requirement}`,
+      rewardLine(quest),
+      `Quest ${index + 1} of ${partyQuestCount()} · ${status}`,
+    ]) {
+      const row = document.createElement("div");
+      row.textContent = line;
+      stats.appendChild(row);
+    }
+    card.append(title, stats);
+    content.appendChild(card);
+  });
+}
+
+function paintPartyQuestHud(party: PartyQuestState | undefined): void {
+  const hud = document.getElementById("party-quest-hud");
+  if (!hud) {
+    return;
+  }
+  const current = partyQuestAt(party?.questIndex ?? 0);
+  if (!current) {
+    hud.hidden = false;
+    hud.textContent = "Team quests complete";
+    return;
+  }
+  hud.hidden = false;
+  const progress = party?.progress ?? 0;
+  hud.textContent = `Team · ${current.title} ${progress}/${current.requirement}`;
+}
+
+function logPartyQuestAdvance(party: PartyQuestState | undefined): void {
+  const index = party?.questIndex ?? 0;
+  if (lastPartyQuestIndex < 0) {
+    lastPartyQuestIndex = index;
+    return;
+  }
+  if (index === lastPartyQuestIndex) {
+    return;
+  }
+  if (index > lastPartyQuestIndex) {
+    const completed = partyQuestAt(index - 1);
+    if (completed) {
+      addLog(`party_quest, complete, ${completed.title}, next: ${index + 1}/${partyQuestCount()}`);
+    }
+  }
+  lastPartyQuestIndex = index;
+}
+
+function rewardLine(quest: { gold: number; wood: number; stone: number; gems: number }): string {
+  const parts: string[] = [];
+  if (quest.gold > 0) {
+    parts.push(`${quest.gold} gold`);
+  }
+  if (quest.wood > 0) {
+    parts.push(`${quest.wood} wood`);
+  }
+  if (quest.stone > 0) {
+    parts.push(`${quest.stone} stone`);
+  }
+  if (quest.gems > 0) {
+    parts.push(`${quest.gems} gems`);
+  }
+  return `Team reward ${parts.join(", ") || "none"}`;
 }

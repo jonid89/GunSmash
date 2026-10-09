@@ -459,3 +459,10 @@
 - [ ] Players cannot place buildings inside the radius of a Castle owned by a different party (building ghost turns red).
 - [ ] Base only wipes if the Castle is destroyed or the last party member's reconnection timer expires.
 
+## 70. Shared Party Quests
+- [ ] Party quests load correctly from the separate configuration file.
+- [ ] Any teammate's actions (gathering, kills, upgrades) correctly advance the shared party quest progress.
+- [ ] Completing a party quest grants rewards to all currently connected teammates.
+- [ ] The Quest panel UI correctly separates Personal and Party tabs.
+- [ ] The HUD correctly displays the active Party quest progress in real-time.
+

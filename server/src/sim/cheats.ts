@@ -11,6 +11,7 @@ import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
 import { beginWavePhase, spawnZombieAt } from "./waves.js";
+import { addPartyQuestProgress } from "./partyQuests.js";
 import { addLifetime, syncMaxWaveReached } from "./quests.js";
 
 const CHEAT_RESOURCES = 10_000;
@@ -95,6 +96,7 @@ export function applyCheat(
     }
     player.zombiesKilled = Math.min(0xffffffff, (player.zombiesKilled ?? 0) + amount);
     addLifetime(player, amount, "lifetimeZombiesKilled");
+    addPartyQuestProgress(state, player, "kill_zombies", amount);
     return undefined;
   }
   if (command === "/setwave") {

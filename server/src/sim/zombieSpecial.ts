@@ -14,6 +14,7 @@ import {
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
+import { addPartyQuestProgress } from "./partyQuests.js";
 import type { RegenContext } from "./regen.js";
 import { markPlayerDamaged } from "./regen.js";
 import type { SpatialHash } from "./spatialHash.js";
@@ -55,8 +56,10 @@ export function destroyZombie(
   if (killer) {
     killer.zombiesKilled = (killer.zombiesKilled ?? 0) + 1;
     killer.lifetimeZombiesKilled = Math.min(0xffffffff, (killer.lifetimeZombiesKilled ?? 0) + 1);
+    addPartyQuestProgress(state, killer, "kill_zombies", 1);
     if (isBossZombie(type)) {
       killer.lifetimeBossesKilled = Math.min(0xffffffff, (killer.lifetimeBossesKilled ?? 0) + 1);
+      addPartyQuestProgress(state, killer, "kill_bosses", 1);
     }
   }
   state.zombies.delete(zombieId);

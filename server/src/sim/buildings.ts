@@ -19,6 +19,7 @@ import {
   zombieOccupiesCell,
   type BuildingRemovedEvent,
 } from "@zombs/shared";
+import { addPartyQuestProgress } from "./partyQuests.js";
 import { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
@@ -190,6 +191,7 @@ export function applyBuildingUpgrade(
     match.building.hp = next.stats.maxHp;
     if (isCombatTower(match.building.type)) {
       player.lifetimeTowersUpgraded = Math.min(0xffffffff, (player.lifetimeTowersUpgraded ?? 0) + 1);
+      addPartyQuestProgress(state, player, "upgrade_towers", 1);
     }
   }
 }

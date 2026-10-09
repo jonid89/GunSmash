@@ -12,6 +12,7 @@ import { APPEARANCE } from "./appearance.js";
 import { BUILDINGS } from "./buildings.js";
 import { CHAT } from "./chat.js";
 import { SHOP, WEAPON_UPGRADES } from "./economy.js";
+import { PARTY_QUEST_KINDS, PARTY_QUESTS } from "./partyQuests.js";
 import { PLAYER } from "./player.js";
 import { QUESTS } from "./quests.js";
 import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
@@ -35,6 +36,8 @@ export const GAME_CONFIG = {
   ITEMS,
   SHOP,
   QUESTS,
+  PARTY_QUESTS,
+  PARTY_QUEST_KINDS,
 } as const;
 
 export type GameConfig = typeof GAME_CONFIG;

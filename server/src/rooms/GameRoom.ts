@@ -16,6 +16,7 @@ import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { applyLooks } from "../sim/looks.js";
+import { ensureParty, forgetPartyIfEmpty, setPartyQuestPresence } from "../sim/partyQuests.js";
 import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
@@ -64,6 +65,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const client of this.clients) {
         this.gold.connectedIds.add(client.sessionId);
       }
+      setPartyQuestPresence(this.gold.connectedIds);
       const events = stepSimulation(
         this.state,
         this.moveIntents,
@@ -255,6 +257,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
+    ensureParty(this.state, player.partyId);
     this.joinedAt.set(client.sessionId, Date.now());
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);
     this.moveIntents.set(client.sessionId, {
@@ -353,6 +356,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!partyHasMembers(this.state, partyId)) {
       removePartyBuildings(this.state, partyId, this.buildings);
     }
+    forgetPartyIfEmpty(this.state, partyId);
   }
 
   private notifyPartyBaseDestroyed(partyId: string): void {
