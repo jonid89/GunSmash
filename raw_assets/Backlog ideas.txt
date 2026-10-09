@@ -1,8 +1,6 @@
 
-Weapons: "Need Stash Lvl 5.
-Buildings UI on right click? -> Sell, Upgrade, info, upgrade info. Small close button. Click anywhere to close. 
 
-
+Fix: Seconds count for wave and for player Survivor quest. Are the same? On wave 11, Survivor is at about 16m, is that normal?
 
 
 
@@ -23,7 +21,6 @@ Leave and when coming back join party. How does joining a room work? Can we have
 fix: some times  zombie is next to the player back on his back and thus doesn't hurt him.
 
 
-
 Building area. Other parties cannot build there.
 
 
@@ -35,6 +32,10 @@ Sounds:
 - UI: Clicked on button.
 - UI: Clicked close button.
 
+
+
+Avoid cheating. 
+Security concerns.
 
 
 

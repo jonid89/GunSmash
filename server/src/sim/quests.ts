@@ -60,9 +60,16 @@ export function syncMaxWaveReached(state: GameState): void {
   }
 }
 
-export function addPlayTimeSecond(state: GameState): void {
-  for (const player of state.players.values()) {
-    player.playTimeSeconds = Math.min(UINT32_MAX, (player.playTimeSeconds ?? 0) + 1);
+export function syncPlayTimeSeconds(state: GameState, joinedAt: Map<string, number>, now = Date.now()): void {
+  for (const [sessionId, player] of state.players) {
+    const start = joinedAt.get(sessionId);
+    if (start === undefined) {
+      continue;
+    }
+    const seconds = Math.min(UINT32_MAX, Math.max(0, Math.floor((now - start) / 1000)));
+    if (player.playTimeSeconds !== seconds) {
+      player.playTimeSeconds = seconds;
+    }
   }
 }
 

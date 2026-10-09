@@ -13,7 +13,7 @@ import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { applyLooks } from "../sim/looks.js";
-import { addPlayTimeSecond, applyQuestClaim } from "../sim/quests.js";
+import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { SpatialHash } from "../sim/spatialHash.js";
@@ -25,8 +25,7 @@ import type { StoredInput } from "../types/inputBuffer.js";
 
 export class GameRoom extends Room<{ state: GameState }> {
   maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
-  private simTick = 0;
-
+  private readonly joinedAt = new Map<string, number>();
   private readonly moveIntents = new Map<string, StoredInput>();
   private readonly spawn = { nextZombieId: 0, spawnCooldown: 0, bossesForWave: 0 };
   private readonly weaponCooldowns = new Map<string, number>();
@@ -73,10 +72,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.hash,
         this.boomerFuses,
       );
-      this.simTick += 1;
-      if (this.simTick % GAME_CONFIG.WORLD.TICK_RATE === 0) {
-        addPlayTimeSecond(this.state);
-      }
+      syncPlayTimeSeconds(this.state, this.joinedAt);
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
       }
@@ -248,6 +244,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
+    this.joinedAt.set(client.sessionId, Date.now());
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);
     this.moveIntents.set(client.sessionId, {
       seq: 0,
@@ -278,6 +275,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.fastMove.delete(client.sessionId);
     this.regen.lastHitRemaining.delete(client.sessionId);
     this.lastEmojiAt.delete(client.sessionId);
+    this.joinedAt.delete(client.sessionId);
   }
 }
 
