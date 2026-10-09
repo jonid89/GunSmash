@@ -17,6 +17,7 @@ import { applyLooks } from "../sim/looks.js";
 import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
+import { removeOwnedBuildings } from "../sim/buildings.js";
 import { SpatialHash } from "../sim/spatialHash.js";
 import { stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
@@ -47,6 +48,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
   private readonly boomerFuses = new Map<string, number>();
   private readonly lastEmojiAt = new Map<string, number>();
+  private readonly reconnecting = new Set<string>();
 
   onCreate(): void {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
@@ -198,6 +200,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   onJoin(client: Client, options?: unknown): void {
+    if (this.state.players.has(client.sessionId)) {
+      this.restorePresence(client.sessionId);
+      return;
+    }
     const index = this.state.players.size;
     const player = new Player();
     player.id = client.sessionId;
@@ -266,19 +272,82 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.potionCooldowns.set(client.sessionId, 0);
   }
 
-  onLeave(client: Client): void {
-    this.state.players.delete(client.sessionId);
-    this.hash.remove(client.sessionId);
-    this.moveIntents.delete(client.sessionId);
-    this.weaponCooldowns.delete(client.sessionId);
-    this.meleeCooldowns.delete(client.sessionId);
-    this.harvestCooldowns.delete(client.sessionId);
-    this.potionCooldowns.delete(client.sessionId);
-    this.godMode.delete(client.sessionId);
-    this.fastMove.delete(client.sessionId);
-    this.regen.lastHitRemaining.delete(client.sessionId);
-    this.lastEmojiAt.delete(client.sessionId);
-    this.joinedAt.delete(client.sessionId);
+  async onDrop(client: Client): Promise<void> {
+    await this.waitForReconnect(client);
+  }
+
+  async onReconnect(client: Client): Promise<void> {
+    this.restorePresence(client.sessionId);
+  }
+
+  async onLeave(client: Client): Promise<void> {
+    if (this.reconnecting.has(client.sessionId)) {
+      this.forgetPlayer(client.sessionId);
+      return;
+    }
+    await this.waitForReconnect(client);
+    if (!this.state.players.has(client.sessionId)) {
+      return;
+    }
+    if (this.reconnecting.has(client.sessionId)) {
+      this.forgetPlayer(client.sessionId);
+    }
+  }
+
+  private async waitForReconnect(client: Client): Promise<void> {
+    if (!this.state.players.has(client.sessionId)) {
+      return;
+    }
+    this.reconnecting.add(client.sessionId);
+    this.idlePresence(client.sessionId);
+    try {
+      await this.allowReconnection(client, GAME_CONFIG.WORLD.RECONNECT_SECONDS);
+      this.restorePresence(client.sessionId);
+    } catch {
+      // Window expired or room disposed. onLeave performs cleanup when this came from onDrop.
+    }
+  }
+
+  private restorePresence(sessionId: string): void {
+    this.reconnecting.delete(sessionId);
+    const player = this.state.players.get(sessionId);
+    if (!player) {
+      return;
+    }
+    this.hash.upsertPlayer(sessionId, player.x, player.y);
+    this.idlePresence(sessionId);
+  }
+
+  private idlePresence(sessionId: string): void {
+    const previous = this.moveIntents.get(sessionId);
+    this.moveIntents.set(sessionId, {
+      seq: previous?.seq ?? 0,
+      moveX: 0,
+      moveY: 0,
+      aim: previous?.aim ?? 0,
+      isShooting: false,
+      isHarvesting: false,
+      isMelee: false,
+      isUsingPotion: false,
+      weapon: previous?.weapon ?? "pickaxe",
+    });
+  }
+
+  private forgetPlayer(sessionId: string): void {
+    this.reconnecting.delete(sessionId);
+    this.state.players.delete(sessionId);
+    this.hash.remove(sessionId);
+    this.moveIntents.delete(sessionId);
+    this.weaponCooldowns.delete(sessionId);
+    this.meleeCooldowns.delete(sessionId);
+    this.harvestCooldowns.delete(sessionId);
+    this.potionCooldowns.delete(sessionId);
+    this.godMode.delete(sessionId);
+    this.fastMove.delete(sessionId);
+    this.regen.lastHitRemaining.delete(sessionId);
+    this.lastEmojiAt.delete(sessionId);
+    this.joinedAt.delete(sessionId);
+    removeOwnedBuildings(this.state, sessionId, this.buildings);
   }
 }
 

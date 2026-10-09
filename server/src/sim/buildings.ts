@@ -306,6 +306,20 @@ function resourceBlocksCell(state: GameState, hash: SpatialHash, x: number, y: n
   return false;
 }
 
+export function removeOwnedBuildings(state: GameState, ownerId: string, ctx?: BuildingContext): void {
+  const toRemove: string[] = [];
+  for (const [id, owned] of state.buildings) {
+    if (owned.ownerId === ownerId) {
+      toRemove.push(id);
+    }
+  }
+  for (const id of toRemove) {
+    state.buildings.delete(id);
+    ctx?.hash.remove(id);
+    ctx?.removals.push({ reason: "destroyed" });
+  }
+}
+
 export function ownerStashLevel(state: GameState, ownerId: string): number {
   let level = 0;
   for (const building of state.buildings.values()) {

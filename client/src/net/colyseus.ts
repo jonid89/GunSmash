@@ -53,10 +53,26 @@ export function setPartyInUrl(roomId: string): void {
   }
 }
 
+const TOKEN_KEY = "reconnectionToken";
+const TOKEN_ROOM_KEY = "reconnectionRoomId";
+
 export async function connectGameRoom(playerName: string, partyId?: string): Promise<Room> {
   const url = colyseusUrl();
   const client = new Client(url);
   const options = { name: playerName };
+  const saved = loadReconnection();
+  if (saved) {
+    addLog(`connect, method: reconnect, room: ${saved.roomId}`);
+    try {
+      const room = await client.reconnect(saved.token);
+      bindRoomConnectionLogs(room, "reconnect");
+      saveReconnection(room);
+      return room;
+    } catch (error) {
+      addErrorLog(`connect, fail, method: reconnect, room: ${saved.roomId}, ${formatConnectError(error)}`);
+      clearReconnection();
+    }
+  }
   const method = partyId ? "joinById" : "joinOrCreate";
   addLog(`connect, method: ${method}${partyId ? `, party: ${partyId}` : ""}`);
   try {
@@ -64,6 +80,7 @@ export async function connectGameRoom(playerName: string, partyId?: string): Pro
       ? await client.joinById(partyId, options)
       : await client.joinOrCreate(ROOM_NAME, options);
     bindRoomConnectionLogs(room, method);
+    saveReconnection(room);
     return room;
   } catch (error) {
     addErrorLog(`connect, fail, method: ${method}${partyId ? `, party: ${partyId}` : ""}, ${formatConnectError(error)}`);
@@ -75,13 +92,49 @@ export async function connectGameRoom(playerName: string, partyId?: string): Pro
 }
 
 export function bindRoomConnectionLogs(room: Room, method: string): void {
-    addLog(`connect, ok, method: ${method}, room: ${room.roomId}, session: ${room.sessionId}`);
+  addLog(`connect, ok, method: ${method}, room: ${room.roomId}, session: ${room.sessionId}`);
   room.onLeave((code) => {
     addLog(`disconnect, room: ${room.roomId}, session: ${room.sessionId}, code: ${code}`);
   });
   room.onError((code, message) => {
     addErrorLog(`room, code: ${code}, ${message ?? ""}`);
   });
+}
+
+function loadReconnection(): { token: string; roomId: string } | undefined {
+  try {
+    const token = window.localStorage.getItem(TOKEN_KEY)?.trim() ?? "";
+    const roomId = window.localStorage.getItem(TOKEN_ROOM_KEY)?.trim() ?? "";
+    if (!token || !roomId) {
+      return undefined;
+    }
+    return { token, roomId };
+  } catch {
+    return undefined;
+  }
+}
+
+function saveReconnection(room: Room): void {
+  const token = room.reconnectionToken?.trim() ?? "";
+  if (!token) {
+    return;
+  }
+  try {
+    window.localStorage.setItem(TOKEN_KEY, token);
+    window.localStorage.setItem(TOKEN_ROOM_KEY, room.roomId);
+    addLog(`reconnect, saved, room: ${room.roomId}`);
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+function clearReconnection(): void {
+  try {
+    window.localStorage.removeItem(TOKEN_KEY);
+    window.localStorage.removeItem(TOKEN_ROOM_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function waitForInitialState(room: Room): Promise<void> {

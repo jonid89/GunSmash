@@ -438,3 +438,9 @@
 - [ ] Logs show correct entries for Party connectivity.
 
 
+## 67. Player Reconnections
+- [ ] Reconnection token and room ID are successfully saved to `localStorage`.
+- [ ] Dropping connection or refreshing the tab within 3 minutes seamlessly restores the exact avatar, inventory, HP, and buildings.
+- [ ] Waiting longer than 3 minutes after disconnect correctly triggers cleanup (deleting the player and unclaiming/destroying their buildings).
+- [ ] Attempting to join with an expired or invalid token gracefully falls back to the normal matchmaking flow without errors.
+

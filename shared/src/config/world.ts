@@ -2,6 +2,8 @@ export const WORLD = {
   TICK_RATE: 20,
   TICK_MS: 50,
   MAX_PLAYERS: 16,
+  /** Seconds a dropped client may `reconnect()` before the player is removed. */
+  RECONNECT_SECONDS: 180,
   GRID_SIZE: 48,
   /** Build-mode overlay. Slightly darker than client grass (0x568440). */
   GRID_COLOR: 0x4a7338,
