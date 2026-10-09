@@ -8,6 +8,7 @@ import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
 import { paintCycleBar, startWaveHud } from "../ui/hud";
+import { localPartyId } from "../net/party";
 import { iterateMap } from "../net/schemaMaps";
 import { getActiveTool } from "../ui/buildHotbar";
 
@@ -42,10 +43,14 @@ export function startSessionLoop(
     updatePreview();
     paintCollisionDebug(collisionOverlay, room);
   });
-  startMinimapLoop(minimap, () => ({
-    localId: room.sessionId,
-    players: iterateMap(room.state.players),
-    buildings: iterateMap(room.state.buildings),
-  }));
+  startMinimapLoop(minimap, () => {
+    const partyId = localPartyId(room);
+    return {
+      localId: room.sessionId,
+      ...(partyId ? { partyId } : {}),
+      players: iterateMap(room.state.players),
+      buildings: iterateMap(room.state.buildings),
+    };
+  });
 }
 

@@ -1,6 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { BuildingType, GAME_CONFIG, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { isLocalPartyBuilding } from "../net/party";
 import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { selectBuildingType } from "./hud";
 import { flashShopWeapon } from "./shop";
@@ -131,6 +132,10 @@ export function setStashOwned(owned: boolean): void {
   stashOwned = owned;
   if (!owned && selectedType !== BuildingType.STASH) {
     selectedType = BuildingType.STASH;
+    selectBuildingType(selectedType);
+  }
+  if (owned && selectedType === BuildingType.STASH) {
+    selectedType = BuildingType.WALL;
     selectBuildingType(selectedType);
   }
   syncHotbarChrome();
@@ -302,8 +307,8 @@ function ownedBuildingCount(type: string): number {
     return 0;
   }
   let count = 0;
-  room.state.buildings?.forEach((building: { type?: string; ownerId?: string }) => {
-    if (building.ownerId === room.sessionId && building.type === type) {
+  room.state.buildings?.forEach((building: { type?: string; partyId?: string; ownerId?: string }) => {
+    if (building.type === type && isLocalPartyBuilding(room, building)) {
       count += 1;
     }
   });

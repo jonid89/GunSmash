@@ -451,3 +451,11 @@
 - [ ] Team HUD (bottom-left) dynamically lists party members.
 - [ ] Team HUD correctly updates teammates' live HP, face icon, and name.
 
+## 69. Shared Party Bases and Limits
+- [ ] Buildings track `partyId` and remain active as long as at least one teammate is online or reconnecting.
+- [ ] Party shares building limits (e.g., only 1 Castle allowed per team, once placed the icon locks for all).
+- [ ] Any party member can upgrade or sell a team building, with the refund going to the seller.
+- [ ] Castle passive gold is distributed to all currently connected party members.
+- [ ] Players cannot place buildings inside the radius of a Castle owned by a different party (building ghost turns red).
+- [ ] Base only wipes if the Castle is destroyed or the last party member's reconnection timer expires.
+

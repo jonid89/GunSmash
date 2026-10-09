@@ -16,6 +16,7 @@ import {
   type WeaponType,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { isLocalPartyBuilding } from "../net/party";
 import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { paintCostButton } from "./costIcons";
@@ -294,8 +295,8 @@ export function startShop(room: Room): () => void {
 
 function localStashLevel(room: Room): number {
   let level = 0;
-  room.state.buildings?.forEach((building: { type?: string; ownerId?: string; level?: number }) => {
-    if (building.type === BuildingType.STASH && building.ownerId === room.sessionId) {
+  room.state.buildings?.forEach((building: { type?: string; partyId?: string; ownerId?: string; level?: number }) => {
+    if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
       level = Math.max(level, building.level ?? 1);
     }
   });

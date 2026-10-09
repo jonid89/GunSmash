@@ -14,6 +14,7 @@ import type { Room } from "@colyseus/sdk";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
+import { isLocalPartyBuilding } from "../net/party";
 import { forEachMap } from "../net/schemaMaps";
 import { PALETTE } from "./palette";
 import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "./visualRegistry";
@@ -97,6 +98,9 @@ function canPreviewPlace(
   if (type !== BuildingType.STASH && (!stash || !isInsideStashBuildArea(x, y, stash.x, stash.y))) {
     return false;
   }
+  if (insideOtherPartyStash(room, x, y)) {
+    return false;
+  }
   return !previewCellOccupied(room, x, y);
 }
 
@@ -134,12 +138,31 @@ function previewCellOccupied(room: Room, x: number, y: number): boolean {
   return blocked;
 }
 
+function insideOtherPartyStash(room: Room, x: number, y: number): boolean {
+  let blocked = false;
+  forEachMap(
+    room.state.buildings,
+    (building: { type?: string; partyId?: string; ownerId?: string; x?: number; y?: number }) => {
+      if (building.type !== BuildingType.STASH || isLocalPartyBuilding(room, building)) {
+        return;
+      }
+      if (isInsideStashBuildArea(x, y, building.x ?? 0, building.y ?? 0)) {
+        blocked = true;
+      }
+    },
+  );
+  return blocked;
+}
+
 function localStash(room: Room): { x: number; y: number } | undefined {
   let found: { x: number; y: number } | undefined;
-  forEachMap(room.state.buildings, (building: { type?: string; ownerId?: string; x?: number; y?: number }) => {
-    if (building.type === BuildingType.STASH && building.ownerId === room.sessionId) {
-      found = { x: building.x ?? 0, y: building.y ?? 0 };
-    }
-  });
+  forEachMap(
+    room.state.buildings,
+    (building: { type?: string; partyId?: string; ownerId?: string; x?: number; y?: number }) => {
+      if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
+        found = { x: building.x ?? 0, y: building.y ?? 0 };
+      }
+    },
+  );
   return found;
 }

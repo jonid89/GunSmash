@@ -12,6 +12,7 @@ import {
   type UpgradeIntent,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { isLocalPartyBuilding } from "../net/party";
 import { hideBuildingRange, initRangeOverlay, showBuildingRange } from "../render/rangeOverlay";
 import { paintCostButton } from "./costIcons";
 
@@ -26,6 +27,7 @@ type BuildingRecord = {
   hp?: number;
   level?: number;
   ownerId?: string;
+  partyId?: string;
 };
 
 let contextRoom: Room | undefined;
@@ -55,7 +57,7 @@ export function consumeUpgradeIntent(): UpgradeIntent | undefined {
 export function ownedBuildingAt(room: Room, x: number, y: number): BuildingRecord | undefined {
   let match: BuildingRecord | undefined;
   room.state.buildings?.forEach((building: BuildingRecord) => {
-    if (building.x === x && building.y === y && building.ownerId === room.sessionId) {
+    if (building.x === x && building.y === y && isLocalPartyBuilding(room, building)) {
       match = building;
     }
   });
@@ -305,7 +307,7 @@ function placePanel(panel: HTMLElement, clientX: number, clientY: number): void 
 function localStashLevel(room: Room): number {
   let level = 0;
   room.state.buildings?.forEach((building: BuildingRecord) => {
-    if (building.type === BuildingType.STASH && building.ownerId === room.sessionId) {
+    if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
       level = Math.max(level, building.level ?? 1);
     }
   });

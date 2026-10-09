@@ -5,6 +5,7 @@ import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLoc
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { noteTutorialAction } from "../ui/tutorial";
+import { isLocalPartyBuilding } from "./party";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
 export function createWorldEvents(room: Room) {
@@ -21,8 +22,8 @@ export function createWorldEvents(room: Room) {
 
   const localHasStash = (): boolean => {
     let found = false;
-    forEachMap(room.state.buildings, (building: { type?: string; ownerId?: string }) => {
-      if (building.type === BuildingType.STASH && building.ownerId === room.sessionId) {
+    forEachMap(room.state.buildings, (building: { type?: string; partyId?: string; ownerId?: string }) => {
+      if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
         found = true;
       }
     });
@@ -88,29 +89,29 @@ export function createWorldEvents(room: Room) {
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);
     },
-    onBuildingPlaced(building: { type?: string; ownerId?: string }): void {
-      if (building.ownerId === room.sessionId) {
+    onBuildingPlaced(building: { type?: string; ownerId?: string; partyId?: string }): void {
+      if (isLocalPartyBuilding(room, building)) {
         noteTutorialAction("build");
       }
       playBuild();
       if (building.type === BuildingType.STASH) {
-        if (building.ownerId === room.sessionId) {
+        if (isLocalPartyBuilding(room, building)) {
           setStashOwned(true);
         }
         addLog(
-          `stash_place, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
+          `stash_place, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
         );
       }
     },
     onBuildingUpgraded(): void {
       playUpgrade();
     },
-    onStashRemoved(building: { ownerId?: string }): void {
-      if (building.ownerId === room.sessionId) {
+    onStashRemoved(building: { ownerId?: string; partyId?: string }): void {
+      if (isLocalPartyBuilding(room, building)) {
         setStashOwned(false);
       }
       addLog(
-        `stash_destroy, PlayerId: ${building.ownerId ?? ""}, Local: ${building.ownerId === room.sessionId}`,
+        `stash_destroy, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
       );
     },
   };

@@ -78,7 +78,7 @@ function repairOwnedBuildingsInCone(
   amount: number,
 ): void {
   for (const building of state.buildings.values()) {
-    if (building.ownerId !== player.id) {
+    if ((building.partyId || building.ownerId) !== (player.partyId || player.id)) {
       continue;
     }
     const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);

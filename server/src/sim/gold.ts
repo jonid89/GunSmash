@@ -5,6 +5,7 @@ const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 
 export type GoldContext = {
   accumulator: number;
+  connectedIds: Set<string>;
 };
 
 export function applyGoldIncome(state: GameState, gold: GoldContext): void {
@@ -18,10 +19,16 @@ export function applyGoldIncome(state: GameState, gold: GoldContext): void {
     if (building.type !== BuildingType.STASH) {
       continue;
     }
-    const owner = state.players.get(building.ownerId);
-    if (!owner) {
-      continue;
+    const partyId = building.partyId || building.ownerId;
+    const amount = stashGoldPerSecond(building.level ?? 1);
+    for (const [sessionId, player] of state.players) {
+      if ((player.partyId || sessionId) !== partyId) {
+        continue;
+      }
+      if (!gold.connectedIds.has(sessionId)) {
+        continue;
+      }
+      player.gold += amount;
     }
-    owner.gold += stashGoldPerSecond(building.level ?? 1);
   }
 }

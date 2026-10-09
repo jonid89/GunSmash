@@ -19,7 +19,7 @@ import { applyLooks } from "../sim/looks.js";
 import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
-import { removeOwnedBuildings } from "../sim/buildings.js";
+import { partyHasMembers, removePartyBuildings } from "../sim/buildings.js";
 import { SpatialHash } from "../sim/spatialHash.js";
 import { stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
@@ -46,7 +46,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly towerCooldowns = new Map<string, number>();
   private readonly godMode = new Set<string>();
   private readonly fastMove = new Set<string>();
-  private readonly gold = { accumulator: 0 };
+  private readonly gold = { accumulator: 0, connectedIds: new Set<string>() };
   private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
   private readonly boomerFuses = new Map<string, number>();
   private readonly lastEmojiAt = new Map<string, number>();
@@ -60,6 +60,10 @@ export class GameRoom extends Room<{ state: GameState }> {
     scatterResourceNodes(this.state, this.hash);
     scatterDecorations(this.state);
     this.setSimulationInterval(() => {
+      this.gold.connectedIds.clear();
+      for (const client of this.clients) {
+        this.gold.connectedIds.add(client.sessionId);
+      }
       const events = stepSimulation(
         this.state,
         this.moveIntents,
@@ -100,13 +104,8 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const boom of events.boomerExplosions) {
         this.broadcast(MESSAGE.BOOMER_EXPLODE, boom);
       }
-      for (const ownerId of events.baseDestroyed) {
-        for (const client of this.clients) {
-          if (client.sessionId === ownerId) {
-            client.send(MESSAGE.BASE_DESTROYED);
-            break;
-          }
-        }
+      for (const partyId of events.baseDestroyed) {
+        this.notifyPartyBaseDestroyed(partyId);
       }
       for (const death of events.playerDeaths) {
         this.broadcast(MESSAGE.PLAYER_DEAD, death);
@@ -196,12 +195,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (!wipedOwner) {
         return;
       }
-      for (const roomClient of this.clients) {
-        if (roomClient.sessionId === wipedOwner) {
-          roomClient.send(MESSAGE.BASE_DESTROYED);
-          break;
-        }
-      }
+      this.notifyPartyBaseDestroyed(wipedOwner);
     });
   }
 
@@ -342,6 +336,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private forgetPlayer(sessionId: string): void {
+    const partyId = this.state.players.get(sessionId)?.partyId || sessionId;
     this.reconnecting.delete(sessionId);
     this.state.players.delete(sessionId);
     this.hash.remove(sessionId);
@@ -355,7 +350,18 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.regen.lastHitRemaining.delete(sessionId);
     this.lastEmojiAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
-    removeOwnedBuildings(this.state, sessionId, this.buildings);
+    if (!partyHasMembers(this.state, partyId)) {
+      removePartyBuildings(this.state, partyId, this.buildings);
+    }
+  }
+
+  private notifyPartyBaseDestroyed(partyId: string): void {
+    for (const client of this.clients) {
+      const member = this.state.players.get(client.sessionId);
+      if ((member?.partyId || client.sessionId) === partyId) {
+        client.send(MESSAGE.BASE_DESTROYED);
+      }
+    }
   }
 }
 

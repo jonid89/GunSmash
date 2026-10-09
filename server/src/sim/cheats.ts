@@ -132,11 +132,16 @@ export function applyCheat(
 
 function wipePlayerStash(
   state: GameState,
-  ownerId: string,
+  sessionId: string,
   buildings: BuildingContext,
 ): string | undefined {
+  const player = state.players.get(sessionId);
+  const partyId = player?.partyId || sessionId;
   for (const [id, building] of state.buildings) {
-    if (building.ownerId !== ownerId || building.type !== BuildingType.STASH) {
+    if (building.type !== BuildingType.STASH) {
+      continue;
+    }
+    if ((building.partyId || building.ownerId) !== partyId) {
       continue;
     }
     building.hp = 0;

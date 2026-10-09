@@ -2,6 +2,7 @@ import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, stashGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
+import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
 import { atlasTexture, drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
@@ -98,8 +99,8 @@ export function startLibrary(room: Room): () => void {
     return Boolean(player?.staffUnlocked);
   };
 
-  const noteBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
-    if (building.ownerId !== room.sessionId || !building.type || !isBuildingType(building.type)) {
+  const noteBuilding = (building: { type?: string; ownerId?: string; partyId?: string; level?: number }): void => {
+    if (!isLocalPartyBuilding(room, building) || !building.type || !isBuildingType(building.type)) {
       return;
     }
     const level = building.level ?? 1;
@@ -559,8 +560,8 @@ function ownedCount(type: string): number {
     return 0;
   }
   let count = 0;
-  room.state.buildings?.forEach((building: { type?: string; ownerId?: string }) => {
-    if (building.ownerId === room.sessionId && building.type === type) {
+  room.state.buildings?.forEach((building: { type?: string; ownerId?: string; partyId?: string }) => {
+    if (building.type === type && isLocalPartyBuilding(room, building)) {
       count += 1;
     }
   });

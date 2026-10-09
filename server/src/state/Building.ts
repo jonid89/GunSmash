@@ -9,6 +9,7 @@ export const Building = schema(
     hp: t.uint16(),
     level: t.uint8(),
     ownerId: t.string(),
+    partyId: t.string(),
   },
   "Building",
 );

@@ -8,19 +8,20 @@ const DOT = 3;
 const MINIMAP_MS = 125;
 
 type Pos = { x: number; y: number };
-type BuildingLike = { type: string; x: number; y: number; ownerId?: string };
+type BuildingLike = { type: string; x: number; y: number; ownerId?: string; partyId?: string };
 
 export function startMinimapLoop(
   map: Graphics,
   getSnapshot: () => {
     localId: string;
+    partyId?: string;
     players: Iterable<[string, Pos]>;
     buildings: Iterable<[string, BuildingLike]>;
   },
 ): () => void {
   const paint = (): void => {
     const snapshot = getSnapshot();
-    redrawMinimap(map, snapshot.localId, snapshot.players, snapshot.buildings);
+    redrawMinimap(map, snapshot.localId, snapshot.partyId, snapshot.players, snapshot.buildings);
   };
   paint();
   const timer = window.setInterval(paint, MINIMAP_MS);
@@ -47,6 +48,7 @@ export function layoutMinimap(
 export function redrawMinimap(
   map: Graphics,
   localId: string,
+  partyId: string | undefined,
   players: Iterable<[string, Pos]>,
   buildings: Iterable<[string, BuildingLike]>,
 ): void {
@@ -55,7 +57,8 @@ export function redrawMinimap(
   map.rect(0, 0, SIZE, SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
 
   for (const [, building] of buildings) {
-    if (building.type !== BuildingType.STASH || building.ownerId !== localId) {
+    const partyMatch = partyId ? building.partyId === partyId : building.ownerId === localId;
+    if (building.type !== BuildingType.STASH || !partyMatch) {
       continue;
     }
     drawDot(map, building.x, building.y, PALETTE.minimap.stash, 4);

@@ -3,6 +3,7 @@ import type { Room } from "@colyseus/sdk";
 import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, nextBuildingLevel } from "@zombs/shared";
 import { getStateCallbacks } from "./colyseus";
 import { addLog } from "../ui/eventLog";
+import { isLocalPartyBuilding } from "./party";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
@@ -131,11 +132,11 @@ export function bindWorld(
     forEachMap(
       room.state.buildings,
       (
-        building: { type?: string; ownerId?: string; level?: number },
+        building: { type?: string; ownerId?: string; partyId?: string; level?: number },
         id: string,
       ) => {
         const view = buildingViews.get(id);
-        if (!view || building.type !== BuildingType.STASH || building.ownerId !== room.sessionId) {
+        if (!view || building.type !== BuildingType.STASH || !isLocalPartyBuilding(room, building)) {
           return;
         }
         const next = nextBuildingLevel(BuildingType.STASH, building.level ?? 1);
