@@ -1,16 +1,18 @@
 export function setControlsHintOpen(open: boolean): void {
   const hint = document.getElementById("controls-hint");
+  const toggle = document.getElementById("settings-toggle");
   if (!(hint instanceof HTMLElement)) {
     return;
   }
   hint.hidden = !open;
-  document.getElementById("controls-toggle")?.classList.toggle("open", open);
+  toggle?.classList.toggle("open", open);
+  toggle?.setAttribute("aria-expanded", String(open));
 }
 
 export function startControlsHint(): void {
   const hint = document.getElementById("controls-hint");
   const close = document.getElementById("controls-hint-close");
-  const toggle = document.getElementById("controls-toggle");
+  const toggle = document.getElementById("settings-toggle");
   if (!(hint instanceof HTMLElement)) {
     return;
   }

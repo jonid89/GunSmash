@@ -22,6 +22,8 @@ export const MESSAGE = {
   SET_LOOKS: "set_looks",
   CLAIM_QUEST: "claim_quest",
   CLAIM_PARTY_QUEST: "claim_party_quest",
+  AUTHENTICATE: "authenticate",
+  NEEDS_LOGIN: "needs_login",
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
   CHEAT_HEAL: "cheat_heal",
@@ -155,6 +157,10 @@ export type UpgradeWeaponPayload = {
 export type SetLooksPayload = {
   skin?: string;
   shirt?: string;
+};
+
+export type AuthenticatePayload = {
+  token: string;
 };
 
 export type ClaimQuestPayload = {

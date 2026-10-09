@@ -3,17 +3,21 @@ import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   MESSAGE,
-  listShirtColors,
-  listSkinColors,
+  listFreeShirtColors,
+  listFreeSkinColors,
+  listPremiumShirtColors,
+  listPremiumSkinColors,
   shirtTint,
   skinTint,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { hideNeedsLogin, refreshAuth, showNeedsLoginNear } from "./auth";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 type LooksPlayer = {
   skinColor?: string;
   shirtColor?: string;
+  isAuthenticated?: boolean;
 };
 
 export function startLooks(room: Room): () => void {
@@ -36,21 +40,24 @@ export function startLooks(room: Room): () => void {
     if (!panel.classList.contains("open")) {
       return;
     }
-    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}`;
+    const authenticated = Boolean(player?.isAuthenticated);
+    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}|${authenticated}`;
     if (key === lastKey) {
       return;
     }
     lastKey = key;
+    hideNeedsLogin();
     content.replaceChildren();
     content.append(
-      looksSection("Face", "skin", listSkinColors(), player?.skinColor, skinTint),
-      looksSection("Shirt", "shirt", listShirtColors(), player?.shirtColor, shirtTint),
+      looksSection("Face", "skin", listFreeSkinColors(), listPremiumSkinColors(), player?.skinColor, authenticated, skinTint),
+      looksSection("Shirt", "shirt", listFreeShirtColors(), listPremiumShirtColors(), player?.shirtColor, authenticated, shirtTint),
     );
   };
 
   const setOpen = (next: boolean): void => {
     if (next) {
       closeOtherDockPanels("looks");
+      refreshAuth(room);
     }
     panel.classList.toggle("open", next);
     toggle.setAttribute("aria-expanded", String(next));
@@ -78,11 +85,14 @@ export function startLooks(room: Room): () => void {
       return;
     }
     const button = target.closest(".looks-swatch");
-    if (!(button instanceof HTMLButtonElement) || button.disabled) {
+    if (!(button instanceof HTMLButtonElement)) {
       return;
     }
     const skin = button.dataset.looksSkin;
     const shirt = button.dataset.looksShirt;
+    if (button.classList.contains("locked")) {
+      showNeedsLoginNear(button);
+    }
     if (skin) {
       room.send(MESSAGE.SET_LOOKS, { skin });
     }
@@ -114,8 +124,10 @@ export function startLooks(room: Room): () => void {
 function looksSection(
   title: string,
   kind: "skin" | "shirt",
-  ids: readonly string[],
+  freeIds: readonly string[],
+  premiumIds: readonly string[],
   selected: string | undefined,
+  authenticated: boolean,
   tintOf: (id: string) => number,
 ): HTMLElement {
   const section = document.createElement("section");
@@ -124,19 +136,47 @@ function looksSection(
   heading.textContent = title;
   const row = document.createElement("div");
   row.className = "looks-swatches";
+  const ids = [...freeIds, ...premiumIds];
   const current = selected && ids.includes(selected) ? selected : ids[0] ?? DEFAULT_SKIN_COLOR;
-  for (const id of ids) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "looks-swatch";
-    button.dataset[kind === "skin" ? "looksSkin" : "looksShirt"] = id;
-    button.setAttribute("aria-label", `${title} option`);
-    button.classList.toggle("selected", id === current);
-    button.style.backgroundColor = cssHex(tintOf(id));
-    row.append(button);
+  for (const id of freeIds) {
+    row.append(looksSwatch(title, kind, id, current, false, false, tintOf));
+  }
+  if (premiumIds.length > 0) {
+    const premiumLabel = document.createElement("div");
+    premiumLabel.className = "looks-premium-label";
+    premiumLabel.textContent = authenticated ? "Premium" : "Premium · Log in";
+    section.append(heading, row, premiumLabel);
+    const premiumRow = document.createElement("div");
+    premiumRow.className = "looks-swatches";
+    for (const id of premiumIds) {
+      premiumRow.append(looksSwatch(title, kind, id, current, true, !authenticated, tintOf));
+    }
+    section.append(premiumRow);
+    return section;
   }
   section.append(heading, row);
   return section;
+}
+
+function looksSwatch(
+  title: string,
+  kind: "skin" | "shirt",
+  id: string,
+  current: string,
+  premium: boolean,
+  locked: boolean,
+  tintOf: (id: string) => number,
+): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "looks-swatch";
+  button.dataset[kind === "skin" ? "looksSkin" : "looksShirt"] = id;
+  button.setAttribute("aria-label", locked ? `${title} premium (needs log-in)` : `${title} option`);
+  button.classList.toggle("selected", id === current);
+  button.classList.toggle("premium", premium);
+  button.classList.toggle("locked", locked);
+  button.style.backgroundColor = cssHex(tintOf(id));
+  return button;
 }
 
 function cssHex(tint: number): string {

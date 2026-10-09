@@ -466,3 +466,11 @@
 - [ ] The Quest panel UI correctly separates Personal and Party tabs.
 - [ ] The HUD correctly displays the active Party quest progress in real-time.
 
+## 71. Mid-Game Authentication & Cosmetics
+- [ ] Customization panel clearly distinguishes between Free and Premium colors.
+- [ ] Premium colors are visually locked or disabled for guest players.
+- [ ] Clicking "Log In" opens a modal or popup without redirecting the page or dropping the game connection.
+- [ ] Successfully logging in sets the player state to authenticated and visually unlocks the premium colors in the UI.
+- [ ] Authenticated players can equip premium colors and the changes sync to other players.
+- [ ] Server successfully blocks unauthorized attempts to equip premium colors (forcing a fallback or ignoring the request).
+

@@ -48,6 +48,7 @@ export type PlayerLike = PosLike & {
   staffLevel?: number;
   skinColor?: string;
   shirtColor?: string;
+  isAuthenticated?: boolean;
   isAdmin?: boolean;
 };
 

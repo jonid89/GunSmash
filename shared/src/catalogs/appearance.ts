@@ -2,38 +2,83 @@ import { GAME_CONFIG } from "../GameConfig.js";
 
 export type SkinColorId = string;
 export type ShirtColorId = string;
+export type AppearanceSlot = "skin" | "shirt";
 
 export const DEFAULT_SKIN_COLOR = "0";
 export const DEFAULT_SHIRT_COLOR = "0";
 
 export function isSkinColorId(value: string): value is SkinColorId {
-  return colorIndex(value, GAME_CONFIG.APPEARANCE.skin.length) !== undefined;
+  return colorIndex(value, skinPalette().length) !== undefined;
 }
 
 export function isShirtColorId(value: string): value is ShirtColorId {
-  return colorIndex(value, GAME_CONFIG.APPEARANCE.shirt.length) !== undefined;
+  return colorIndex(value, shirtPalette().length) !== undefined;
 }
 
 export function listSkinColors(): SkinColorId[] {
-  return colorIds(GAME_CONFIG.APPEARANCE.skin.length);
+  return colorIds(skinPalette().length);
 }
 
 export function listShirtColors(): ShirtColorId[] {
-  return colorIds(GAME_CONFIG.APPEARANCE.shirt.length);
+  return colorIds(shirtPalette().length);
+}
+
+export function listFreeSkinColors(): SkinColorId[] {
+  return colorIds(GAME_CONFIG.APPEARANCE.skin.free.length);
+}
+
+export function listPremiumSkinColors(): SkinColorId[] {
+  return premiumIds(GAME_CONFIG.APPEARANCE.skin.free.length, GAME_CONFIG.APPEARANCE.skin.premium.length);
+}
+
+export function listFreeShirtColors(): ShirtColorId[] {
+  return colorIds(GAME_CONFIG.APPEARANCE.shirt.free.length);
+}
+
+export function listPremiumShirtColors(): ShirtColorId[] {
+  return premiumIds(GAME_CONFIG.APPEARANCE.shirt.free.length, GAME_CONFIG.APPEARANCE.shirt.premium.length);
+}
+
+export function isPremiumSkinColor(id: string | undefined): boolean {
+  const index = colorIndex(id, skinPalette().length);
+  return index !== undefined && index >= GAME_CONFIG.APPEARANCE.skin.free.length;
+}
+
+export function isPremiumShirtColor(id: string | undefined): boolean {
+  const index = colorIndex(id, shirtPalette().length);
+  return index !== undefined && index >= GAME_CONFIG.APPEARANCE.shirt.free.length;
+}
+
+export function isPremiumLooksChoice(slot: AppearanceSlot, id: string): boolean {
+  return slot === "skin" ? isPremiumSkinColor(id) : isPremiumShirtColor(id);
 }
 
 export function skinTint(id: string | undefined): number {
-  const index = colorIndex(id, GAME_CONFIG.APPEARANCE.skin.length) ?? 0;
-  return GAME_CONFIG.APPEARANCE.skin[index] ?? GAME_CONFIG.APPEARANCE.skin[0];
+  const palette = skinPalette();
+  const index = colorIndex(id, palette.length) ?? 0;
+  return palette[index] ?? palette[0] ?? 0xffdfba;
 }
 
 export function shirtTint(id: string | undefined): number {
-  const index = colorIndex(id, GAME_CONFIG.APPEARANCE.shirt.length) ?? 0;
-  return GAME_CONFIG.APPEARANCE.shirt[index] ?? GAME_CONFIG.APPEARANCE.shirt[0];
+  const palette = shirtPalette();
+  const index = colorIndex(id, palette.length) ?? 0;
+  return palette[index] ?? palette[0] ?? 0x60594d;
+}
+
+function skinPalette(): readonly number[] {
+  return [...GAME_CONFIG.APPEARANCE.skin.free, ...GAME_CONFIG.APPEARANCE.skin.premium];
+}
+
+function shirtPalette(): readonly number[] {
+  return [...GAME_CONFIG.APPEARANCE.shirt.free, ...GAME_CONFIG.APPEARANCE.shirt.premium];
 }
 
 function colorIds(length: number): string[] {
   return Array.from({ length }, (_, index) => String(index));
+}
+
+function premiumIds(freeCount: number, premiumCount: number): string[] {
+  return Array.from({ length: premiumCount }, (_, index) => String(freeCount + index));
 }
 
 function colorIndex(value: string | undefined, length: number): number | undefined {

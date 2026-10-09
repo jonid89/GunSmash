@@ -95,8 +95,7 @@
 #library-toggle,
 #shop-toggle,
 #quests-toggle,
-#looks-toggle,
-#controls-toggle {
+#looks-toggle {
   position: relative;
   margin: 0;
   width: 44px;
@@ -134,9 +133,7 @@
 #library-toggle:hover,
 #shop-toggle:hover,
 #quests-toggle:hover,
-#looks-toggle:hover,
-#controls-toggle:hover,
-#controls-toggle.open {
+#looks-toggle:hover {
   background: var(--ui-border, #3f3f46);
 }
 #library,
@@ -434,4 +431,24 @@
 .looks-swatch.selected {
   border-color: var(--accent-gold, #facc15);
   box-shadow: 0 0 0 1px rgba(15, 15, 18, 0.6) inset;
+}
+.looks-premium-label {
+  margin: 10px 0 8px;
+  font-size: 0.75em;
+  font-weight: 600;
+  color: var(--ui-muted, #a1a1aa);
+}
+.looks-swatch.locked {
+  position: relative;
+  opacity: 0.45;
+}
+.looks-swatch.locked::after {
+  content: "🔒";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  text-shadow: 0 1px 2px #000;
 }

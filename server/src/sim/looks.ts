@@ -1,4 +1,6 @@
 import {
+  isPremiumShirtColor,
+  isPremiumSkinColor,
   isShirtColorId,
   isSkinColorId,
   type SetLooksPayload,
@@ -7,14 +9,22 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
-export function applyLooks(state: GameState, sessionId: string, payload: unknown): void {
+export type LooksApplyResult = "applied" | "needs_login" | "ignored";
+
+export function applyLooks(state: GameState, sessionId: string, payload: unknown): LooksApplyResult {
   const player = state.players.get(sessionId);
   if (!player) {
-    return;
+    return "ignored";
   }
   const next = parseLooks(payload);
   if (!next) {
-    return;
+    return "ignored";
+  }
+  const wantsPremium =
+    (next.skin !== undefined && isPremiumSkinColor(next.skin)) ||
+    (next.shirt !== undefined && isPremiumShirtColor(next.shirt));
+  if (wantsPremium && !player.isAuthenticated) {
+    return "needs_login";
   }
   if (next.skin) {
     player.skinColor = next.skin;
@@ -22,6 +32,7 @@ export function applyLooks(state: GameState, sessionId: string, payload: unknown
   if (next.shirt) {
     player.shirtColor = next.shirt;
   }
+  return "applied";
 }
 
 function parseLooks(payload: unknown): { skin?: SkinColorId; shirt?: ShirtColorId } | undefined {

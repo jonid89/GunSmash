@@ -23,14 +23,14 @@ export const VIEW = {
 } as const;
 
 export const RESOURCES = {
-  TREE_COUNT: 60,
-  ROCK_COUNT: 50,
-  TREE_RADIUS: 14,
-  ROCK_SIZE: 30,
+  TREE_COUNT: 50,
+  ROCK_COUNT: 40,
+  TREE_RADIUS: 18,
+  ROCK_SIZE: 35,
 } as const;
 
 export const DECORATIONS = {
   GRASS_COUNT: 90,
-  GRASS_SIZE: 22,
+  GRASS_SIZE: 18,
   GRASS_VISUAL_ID: "grass_deco",
 } as const;

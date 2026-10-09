@@ -15,6 +15,7 @@ import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
+import { applyAuthenticate } from "../sim/auth.js";
 import { applyLooks } from "../sim/looks.js";
 import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
 import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
@@ -140,7 +141,13 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
 
     this.onMessage(MESSAGE.SET_LOOKS, (client, message: unknown) => {
-      applyLooks(this.state, client.sessionId, message);
+      if (applyLooks(this.state, client.sessionId, message) === "needs_login") {
+        client.send(MESSAGE.NEEDS_LOGIN);
+      }
+    });
+
+    this.onMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
+      applyAuthenticate(this.state, client.sessionId, message);
     });
 
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
@@ -261,6 +268,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.staffLevel = 1;
     player.skinColor = DEFAULT_SKIN_COLOR;
     player.shirtColor = DEFAULT_SHIRT_COLOR;
+    player.isAuthenticated = false;
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     ensureParty(this.state, player.partyId);
