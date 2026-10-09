@@ -228,9 +228,9 @@ export function startBuildHotbar(room: Room): () => void {
     return () => {};
   }
   hotbarRoom = room;
-  setSelectedBuilding(selectedType);
+  selectBuildingType(selectedType);
   paintHotbarIcons();
-  syncHotbarChrome();
+  setHotbarMode("WEAPONS");
 
   const callbacks = getStateCallbacks(room);
   const buildings = callbacks(room.state).buildings;

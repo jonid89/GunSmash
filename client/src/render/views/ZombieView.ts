@@ -1,6 +1,6 @@
 import { ZombieType, zombieExtent, zombieVisualScale } from "@zombs/shared";
 import { Container, Sprite } from "pixi.js";
-import { PALETTE } from "../palette";
+import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 
@@ -76,6 +76,7 @@ export type ZombieView = {
   handAttack: "thrust" | "swing" | "none";
   swingRot: number;
   deathSplash: boolean;
+  hurtGen: number;
 };
 
 type ZombieLook = {
@@ -244,11 +245,36 @@ export function createZombieView(type = 0, track = true): ZombieView {
     handAttack: look.handAttack ?? (look.hand ? "thrust" : "none"),
     swingRot: look.swingRot ?? WARLOCK_SWING_ROT,
     deathSplash: look.deathSplash !== false,
+    hurtGen: 0,
   };
   if (track) {
     rigs.add(view);
   }
   return view;
+}
+
+export function playZombieHurt(view: ZombieView): void {
+  if (view.body.destroyed) {
+    return;
+  }
+  view.hurtGen += 1;
+  const gen = view.hurtGen;
+  const flash = mixRgb(view.skinTint, PALETTE.status.hpBad, 0.38);
+  view.body.tint = flash;
+  view.head.tint = flash;
+  if (view.hand) {
+    view.hand.tint = flash;
+  }
+  window.setTimeout(() => {
+    if (view.body.destroyed || view.hurtGen !== gen) {
+      return;
+    }
+    view.body.tint = view.skinTint;
+    view.head.tint = view.skinTint;
+    if (view.hand) {
+      view.hand.tint = view.skinTint;
+    }
+  }, 140);
 }
 
 export function setZombieViewId(view: ZombieView, id: string): void {

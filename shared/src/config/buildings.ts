@@ -27,7 +27,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       return {
         wood: 15 * level,
         stone: 15 * level,
-        gold: 15 + 10 * level,
+        gold: (level > 1 ? 15 * (level - 2) : 0),
         maxHp: 120 + 60 * level,
         damage: 4 + 4 * level,
         cooldown: Math.max(200, 650 - 100 * level),
@@ -39,7 +39,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       return {
         wood: 20 + 10 * level,
         stone: 20 + 10 * level,
-        gold: 30 + 25 * level,
+        gold: 30 + 22 * level,
         maxHp: 100 + 50 * level,
         damage: 14 + 8 * level,
         cooldown: Math.max(400, 1000 - 100 * level),

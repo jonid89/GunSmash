@@ -1,6 +1,6 @@
 import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, playerExtent, shirtTint, skinTint } from "@zombs/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
-import { PALETTE } from "../palette";
+import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 
@@ -28,6 +28,8 @@ const MOVE_EPS = 0.4;
 const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
 const GHOST_MS = 900;
 const HEAL_MS = 520;
+const HURT_TINT_MIX = 0.38;
+const FLOAT_FONT_SIZE = 9;
 
 const rigs = new Set<PlayerView>();
 
@@ -69,6 +71,7 @@ export type PlayerView = {
   shirtTint: number;
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
+  hurtGen: number;
 };
 
 export function createPlayerView(sessionId: string, isLocal = false): PlayerView {
@@ -179,6 +182,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
     leftLegRest,
     rightLegRest,
+    hurtGen: 0,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
   rigs.add(view);
@@ -281,41 +285,57 @@ export function applyPlayerLooks(
   view.body.tint = view.shirtTint;
 }
 
-export function playPlayerHeal(view: PlayerView): void {
-  view.body.tint = PALETTE.fx.heal;
-  view.head.tint = PALETTE.fx.heal;
+export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {
+  flashPlayerTint(view, PALETTE.fx.heal);
+  spawnPlayerFloat(view, `+${Math.round(amount)}`, PALETTE.fx.heal);
+}
+
+export function playPlayerHurt(view: PlayerView, amount: number): void {
+  flashPlayerTint(view, PALETTE.status.hpBad);
+  if (amount > 0) {
+    spawnPlayerFloat(view, `-${Math.round(amount)}`, PALETTE.status.hpBad);
+  }
+}
+
+function flashPlayerTint(view: PlayerView, color: number): void {
+  view.hurtGen += 1;
+  const gen = view.hurtGen;
+  view.body.tint = mixRgb(view.shirtTint, color, HURT_TINT_MIX);
+  view.head.tint = mixRgb(view.skinTint, color, HURT_TINT_MIX);
   window.setTimeout(() => {
-    if (view.body.destroyed) {
+    if (view.body.destroyed || view.hurtGen !== gen) {
       return;
     }
     view.body.tint = view.shirtTint;
     view.head.tint = view.skinTint;
-  }, 180);
-  for (let i = 0; i < 3; i += 1) {
-    const plus = new Text({
-      text: "+",
-      style: { fontFamily: "Arial", fontSize: 16, fontWeight: "700", fill: PALETTE.fx.heal },
-    });
-    plus.anchor.set(0.5);
-    plus.position.set((i - 1) * 10, view.head.y - 8);
-    view.figure.addChild(plus);
-    const started = performance.now();
-    const ox = plus.x;
-    const tick = (): void => {
-      if (plus.destroyed) {
-        return;
-      }
-      const t = Math.min(1, (performance.now() - started) / HEAL_MS);
-      plus.alpha = 1 - t;
-      plus.position.set(ox, view.head.y - 8 - t * 28);
-      if (t < 1) {
-        window.requestAnimationFrame(tick);
-        return;
-      }
-      plus.destroy();
-    };
-    tick();
-  }
+  }, 160);
+}
+
+function spawnPlayerFloat(view: PlayerView, text: string, color: number): void {
+  const label = new Text({
+    text,
+    style: { fontFamily: "Arial", fontSize: FLOAT_FONT_SIZE, fontWeight: "700", fill: color },
+  });
+  label.anchor.set(0.5);
+  const x = 0;
+  const y = view.figure.y + view.head.y * HERO_SCALE - 10;
+  label.position.set(x, y);
+  view.living.addChild(label);
+  const started = performance.now();
+  const tick = (): void => {
+    if (label.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / HEAL_MS);
+    label.alpha = 1 - t;
+    label.position.set(x, y - t * 28);
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    label.destroy();
+  };
+  tick();
 }
 
 export function showPlayerEmoji(sessionId: string, emoji: string): void {

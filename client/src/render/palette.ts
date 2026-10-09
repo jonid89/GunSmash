@@ -92,6 +92,17 @@ export function toCss(color: number): string {
   return `#${color.toString(16).padStart(6, "0")}`;
 }
 
+/** Blend two 0xRRGGBB colors. `t` is the weight of `to`. */
+export function mixRgb(from: number, to: number, t: number): number {
+  const u = Math.min(1, Math.max(0, t));
+  const mix = (shift: number): number => {
+    const a = (from >> shift) & 0xff;
+    const b = (to >> shift) & 0xff;
+    return Math.round(a + (b - a) * u);
+  };
+  return (mix(16) << 16) | (mix(8) << 8) | mix(0);
+}
+
 export function applyPaletteToDocument(): void {
   const root = document.documentElement.style;
   const vars: Record<string, number> = {

@@ -4,8 +4,8 @@ import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, Res
 import { getStateCallbacks } from "./colyseus";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
-import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
 import { createResourceView, createDecorationView } from "../render/views/ResourceView";
@@ -57,6 +57,9 @@ export function bindWorld(
       syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
       setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
       const hp = player.hp ?? 0;
+      if (hp < lastHp) {
+        playPlayerHurt(view, lastHp - hp);
+      }
       if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
         events.onLocalPlayerDamaged();
         beginNearbyZombieAttacks(view.x, view.y);
@@ -143,7 +146,7 @@ export function bindWorld(
     playerViews.delete(sessionId);
   });
 
-  const addZombie = (zombie: PosLike & { type?: number }, id: string): void => {
+  const addZombie = (zombie: PosLike & { type?: number; hp?: number }, id: string): void => {
     if (zombieViews.has(id)) {
       return;
     }
@@ -153,10 +156,16 @@ export function bindWorld(
     layers.entities.addChild(view.root);
     zombieViews.set(id, view);
     events.refreshZombieCounts();
+    let lastHp = zombie.hp ?? 0;
 
     callbacks(zombie).onChange(() => {
       syncZombieRig(view, zombie.x, zombie.y);
       events.refreshZombieCounts();
+      const hp = zombie.hp ?? 0;
+      if (hp < lastHp) {
+        playZombieHurt(view);
+      }
+      lastHp = hp;
     });
   };
 
