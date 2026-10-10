@@ -4,7 +4,7 @@ packages:
   - "shared"
 
 allowBuilds:
-  browser-tabs-lock: set this to true or false
-  core-js: set this to true or false
+  browser-tabs-lock: true
+  core-js: true
   esbuild: true
   msgpackr-extract: true
