@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { Room } from "@colyseus/core";
+import { Room, ServerError } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import {
   DEFAULT_SHIRT_COLOR,
@@ -13,7 +13,7 @@ import {
 } from "@zombs/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
-import { applyShopPurchase } from "../sim/shop.js";
+import { applyShopPurchase, forgetShopCooldown } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { applyAuthenticate, forgetClerkUser } from "../sim/auth.js";
 import { applyLooks } from "../sim/looks.js";
@@ -53,6 +53,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly boomerFuses = new Map<string, number>();
   private readonly lastEmojiAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
+  private readonly clientIps = new Map<string, string>();
 
   onCreate(): void {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
@@ -223,6 +224,24 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
   }
 
+  onAuth(client: Client, _options: unknown, context: { ip?: string | undefined }): boolean {
+    const ip = typeof context.ip === "string" && context.ip.trim().length > 0 ? context.ip.trim() : "unknown";
+    let count = 0;
+    for (const other of this.clients) {
+      if (other.sessionId === client.sessionId) {
+        continue;
+      }
+      if (this.clientIps.get(other.sessionId) === ip) {
+        count += 1;
+      }
+    }
+    if (count >= 4) {
+      throw new ServerError(403, "too many connections from this IP");
+    }
+    this.clientIps.set(client.sessionId, ip);
+    return true;
+  }
+
   onJoin(client: Client, options?: unknown): void {
     if (this.state.players.has(client.sessionId)) {
       this.restorePresence(client.sessionId);
@@ -284,7 +303,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.skinColor = DEFAULT_SKIN_COLOR;
     player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.isAuthenticated = false;
-    player.isAdmin = process.env.NODE_ENV !== "production";
+    player.isAdmin = false;
     player.isDead = false;
     this.state.players.set(client.sessionId, player);
     ensureParty(this.state, player.partyId);
@@ -384,6 +403,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.regen.lastHitRemaining.delete(sessionId);
     this.lastEmojiAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
+    this.clientIps.delete(sessionId);
+    forgetShopCooldown(sessionId);
     forgetClerkUser(sessionId);
     if (!partyHasMembers(this.state, partyId)) {
       removePartyBuildings(this.state, partyId, this.buildings);

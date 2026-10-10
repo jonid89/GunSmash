@@ -31,6 +31,8 @@ export type BuildingContext = {
   hash: SpatialHash;
 };
 
+const BUILD_REACH = 300;
+
 export function applyBuildingPlacement(
   state: GameState,
   inputs: Map<string, StoredInput>,
@@ -58,6 +60,9 @@ export function applyBuildingPlacement(
       snapped.x > map.maxX ||
       snapped.y > map.maxY
     ) {
+      continue;
+    }
+    if (!withinReach(player.x, player.y, snapped.x, snapped.y)) {
       continue;
     }
     if (cellOccupied(state, ctx.hash, snapped.x, snapped.y)) {
@@ -127,6 +132,9 @@ export function applyBuildingSell(
     if (!match) {
       continue;
     }
+    if (!withinReach(player.x, player.y, match.building.x, match.building.y)) {
+      continue;
+    }
     if (!buildingOwnedByParty(match.building, player.partyId || sessionId)) {
       continue;
     }
@@ -162,6 +170,9 @@ export function applyBuildingUpgrade(
     const snapped = clampToMap(grid.x, grid.y);
     const match = findBuildingAt(state, ctx.hash, snapped.x, snapped.y);
     if (!match) {
+      continue;
+    }
+    if (!withinReach(player.x, player.y, match.building.x, match.building.y)) {
       continue;
     }
     if (!buildingOwnedByParty(match.building, player.partyId || sessionId)) {
@@ -350,6 +361,10 @@ function insideOtherPartyStash(state: GameState, x: number, y: number, partyId: 
     }
   }
   return false;
+}
+
+function withinReach(px: number, py: number, tx: number, ty: number): boolean {
+  return Math.hypot(px - tx, py - ty) <= BUILD_REACH;
 }
 
 function buildingOwnedByParty(

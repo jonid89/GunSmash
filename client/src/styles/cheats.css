@@ -1,9 +1,25 @@
+#admin-tools-trigger {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 90;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  background: transparent;
+  cursor: default;
+  pointer-events: auto;
+  user-select: none;
+}
 #cheats {
   position: fixed;
   top: 196px;
   left: 12px;
   z-index: 2;
-  display: flex;
+  display: none;
   flex-direction: column;
   gap: 6px;
   padding: 8px;
@@ -12,6 +28,22 @@
   background: rgba(15, 15, 18, 0.72);
   pointer-events: auto;
   font-size: 12px;
+}
+body.admin-tools-open #cheats {
+  display: flex;
+}
+#debug,
+#logs-toggle {
+  display: none;
+}
+body.admin-tools-open #debug {
+  display: block;
+}
+body.admin-tools-open #logs-toggle {
+  display: block;
+}
+body:not(.admin-tools-open) #logs {
+  display: none !important;
 }
 #cheats-list {
   display: flex;

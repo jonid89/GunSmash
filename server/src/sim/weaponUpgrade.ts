@@ -10,11 +10,12 @@ import {
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { ownerStashLevel } from "./buildings.js";
+import { consumeShopCooldown } from "./shop.js";
 
 export function applyWeaponUpgrade(state: GameState, sessionId: string, payload: unknown): void {
   const player = state.players.get(sessionId);
   const weapon = parseWeapon(payload);
-  if (!player || !weapon || !weaponOwned(player, weapon)) {
+  if (!player || !weapon || !weaponOwned(player, weapon) || !consumeShopCooldown(sessionId)) {
     return;
   }
   const level = playerWeaponLevel(player, weapon);

@@ -27,6 +27,7 @@ import { startSessionLoop } from "./render/sessionLoop";
 import { setStatus } from "./ui/hud";
 import { startControlsHint, startSpawnBanner } from "./ui/tips";
 import { addLog, startEventLog } from "./ui/eventLog";
+import { startAdminToolsToggle } from "./ui/cheatPanel";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
@@ -35,6 +36,7 @@ import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
+startAdminToolsToggle();
 startEventLog();
 void loadClerk();
 startMenu(bootSession);

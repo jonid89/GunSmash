@@ -22,6 +22,8 @@ import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { paintCostButton } from "./costIcons";
 import { spawnFloatEmoji } from "./floatFx";
 
+const SHOP_ACTION_COOLDOWN_MS = 400;
+
 type ShopPlayer = {
   gold?: number;
   gems?: number;
@@ -58,6 +60,21 @@ export function startShop(room: Room): () => void {
   }
 
   let lastShopKey = "";
+  let shopBusyUntil = 0;
+  let shopBusyTimer = 0;
+
+  const isShopBusy = (): boolean => Date.now() < shopBusyUntil;
+
+  const markShopBusy = (): void => {
+    shopBusyUntil = Date.now() + SHOP_ACTION_COOLDOWN_MS;
+    lastShopKey = "";
+    render();
+    window.clearTimeout(shopBusyTimer);
+    shopBusyTimer = window.setTimeout(() => {
+      lastShopKey = "";
+      render();
+    }, SHOP_ACTION_COOLDOWN_MS);
+  };
 
   const render = (): void => {
     const player = room.state.players?.get(room.sessionId) as ShopPlayer | undefined;
@@ -87,7 +104,7 @@ export function startShop(room: Room): () => void {
       playerWeaponLevel(player ?? {}, "spear"),
       playerWeaponLevel(player ?? {}, "staff"),
     ].join(",");
-    const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${hammerUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}|${stashLevel}|${levels}`;
+    const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${hammerUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}|${stashLevel}|${levels}|${isShopBusy() ? 1 : 0}`;
     if (key === lastShopKey) {
       return;
     }
@@ -102,6 +119,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Harvest ${stats.amount ?? 0}`, `Repair ${stats.repair ?? 0}`],
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "sword",
@@ -112,6 +130,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Cone ${stats.cone}°`],
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "bow",
@@ -121,6 +140,7 @@ export function startShop(room: Room): () => void {
       gold,
       gems,
       stashLevel,
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "hammer",
@@ -131,6 +151,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Knockback ${stats.knockback ?? 0}`],
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "spear",
@@ -141,6 +162,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Cone ${stats.cone}°`],
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "fireball",
@@ -151,6 +173,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`AoE ${stats.aoeRadius ?? 0}`],
+      busy: isShopBusy(),
     });
     addWeaponCard(content, {
       type: "staff",
@@ -161,6 +184,7 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Chain ${stats.chainCount ?? 0}`, `Chain range ${stats.chainRange ?? 0}`],
+      busy: isShopBusy(),
     });
     addItem(content, {
       id: "armor",
@@ -169,6 +193,7 @@ export function startShop(room: Room): () => void {
       owned: armorUnlocked,
       gold,
       gems,
+      busy: isShopBusy(),
     });
     const potion = GAME_CONFIG.ITEMS.potion;
     addItem(content, {
@@ -180,6 +205,7 @@ export function startShop(room: Room): () => void {
       gold,
       gems,
       visualId: potion.visualId,
+      busy: isShopBusy(),
     });
     addItem(content, {
       id: "woodbundle",
@@ -188,6 +214,7 @@ export function startShop(room: Room): () => void {
       owned: false,
       gold,
       gems,
+      busy: isShopBusy(),
     });
     addItem(content, {
       id: "stonebundle",
@@ -196,6 +223,7 @@ export function startShop(room: Room): () => void {
       owned: false,
       gold,
       gems,
+      busy: isShopBusy(),
     });
     addItem(content, {
       id: "goldbundle",
@@ -204,6 +232,7 @@ export function startShop(room: Room): () => void {
       owned: false,
       gold,
       gems,
+      busy: isShopBusy(),
     });
   };
 
@@ -251,7 +280,7 @@ export function startShop(room: Room): () => void {
 
   const onBuy = (event: Event): void => {
     const target = event.target;
-    if (!(target instanceof HTMLElement)) {
+    if (!(target instanceof HTMLElement) || isShopBusy()) {
       return;
     }
     const upgrade = target.closest(".shop-upgrade");
@@ -259,6 +288,7 @@ export function startShop(room: Room): () => void {
       const weapon = upgrade.dataset.weapon;
       if (weapon) {
         room.send(MESSAGE.UPGRADE_WEAPON, { weapon });
+        markShopBusy();
       }
       return;
     }
@@ -271,6 +301,7 @@ export function startShop(room: Room): () => void {
       return;
     }
     room.send(MESSAGE.BUY_ITEM, { item });
+    markShopBusy();
     if (item === "woodbundle") {
       spawnFloatEmoji(button, "🪵");
     } else if (item === "stonebundle") {
@@ -290,6 +321,7 @@ export function startShop(room: Room): () => void {
     close?.removeEventListener("click", onClose);
     content.removeEventListener("click", onBuy);
     window.removeEventListener("keydown", onKey);
+    window.clearTimeout(shopBusyTimer);
   };
 }
 
@@ -342,6 +374,7 @@ function addWeaponCard(
     gems: number;
     stashLevel: number;
     extra?: (stats: ReturnType<typeof weaponStats>) => string[];
+    busy: boolean;
   },
 ): void {
   const level = playerWeaponLevel(item.player ?? {}, item.type);
@@ -409,7 +442,7 @@ function addWeaponCard(
         buy.disabled = true;
       } else {
         paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
-        buy.disabled = item.gold < goldCost || item.gems < gemsCost;
+        buy.disabled = item.busy || item.gold < goldCost || item.gems < gemsCost;
       }
     }
     left.appendChild(buy);
@@ -430,7 +463,7 @@ function addWeaponCard(
       upgrade.disabled = true;
     } else {
       paintCostButton(upgrade, "Upgrade", { gems: cost });
-      upgrade.disabled = item.gems < cost;
+      upgrade.disabled = item.busy || item.gems < cost;
     }
     left.appendChild(upgrade);
   }
@@ -455,6 +488,7 @@ function addItem(
     gold: number;
     gems: number;
     visualId?: string;
+    busy: boolean;
   },
 ): void {
   const goldCost = shopGoldCost(item.id);
@@ -480,7 +514,7 @@ function addItem(
     buy.disabled = true;
   } else {
     paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
-    buy.disabled = item.gold < goldCost || item.gems < gemsCost;
+    buy.disabled = item.busy || item.gold < goldCost || item.gems < gemsCost;
   }
   if (item.visualId) {
     const left = document.createElement("div");

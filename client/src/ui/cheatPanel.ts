@@ -16,6 +16,25 @@ function sendCheat(room: Room, payload: { command: string; value?: string; args?
   room.send(MESSAGE.CHEAT, payload);
 }
 
+export function startAdminToolsToggle(): () => void {
+  const trigger = document.getElementById("admin-tools-trigger");
+  if (!(trigger instanceof HTMLButtonElement)) {
+    return () => {};
+  }
+  const onClick = (event: Event): void => {
+    if (!(event instanceof MouseEvent) || event.detail !== 3) {
+      return;
+    }
+    event.preventDefault();
+    window.getSelection()?.removeAllRanges();
+    document.body.classList.toggle("admin-tools-open");
+  };
+  trigger.addEventListener("click", onClick);
+  return () => {
+    trigger.removeEventListener("click", onClick);
+  };
+}
+
 export function startCheatPanel(room: Room): () => void {
   const panel = document.getElementById("cheats");
   if (!panel) {

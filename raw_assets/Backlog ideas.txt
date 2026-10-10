@@ -1,27 +1,18 @@
 
 
 
-
-Party. Can Join parties.
-
-
-Reconnection.
+moshunga99
 
 
 
-Sign up / Log in. -> Gems.
+
+
+Admin control. Bad Players kick, etc. Cheater, etc.
 
 
 
-Party quests.
-Leave and when coming back join party. How does joining a room work? Can we have "worlds" instead like on terraria? I want players to be able to come back to their same room/world, and continue. Maybe rooms/worlds should be per party? What's best?
+Improve coding and architecture for better performance. Consider performance improvements, factorization, architecture, readability.
 
-
-
-fix: some times  zombie is next to the player back on his back and thus doesn't hurt him.
-
-
-Building area. Other parties cannot build there.
 
 
 
@@ -34,9 +25,6 @@ Sounds:
 
 
 
-Avoid cheating. 
-Security concerns.
-
 
 
 Aesthetics: Can purchase with Gems
@@ -44,16 +32,12 @@ Aesthetics: Can purchase with Gems
 
 
 
-Damage feedback.
-
-
-
 Balancing and monetization.
+
 
 
 NO Room chat. Party Chat. (Necessary? Better not, to halt predators)
 ("Never reveal personal information!")
-
 
 
 
@@ -67,10 +51,8 @@ Upgrade a weapon.
 Upgrade weapons 10 times.
 Upgrade weapons 20 times.
 …
+More complex Party quests.
 
-
-
-Admin control. Bad Players kick, etc. Cheater, etc.
 
 
 
@@ -86,7 +68,8 @@ Monetization: Can remove Ads.
 
 
 
-Emojis speech bubble.
+Avoid cheating. 
+Security concerns.
 
 
 
@@ -110,7 +93,6 @@ Zombies
 Later:
 New Zombie: Zombie Bird. It flies. Does a lot of damage. Can only be attacked by range weapons and range towers.
 New Zombie: Necromancer. Stops at a large range and makes Skeletons appear.
-Feel free to rename previous zombies.
 Later-Later:
 New Zombie: Zombie Spider. Similar to dogs but smaller.
 New Zombie: Spider Mom. On death, small spiders come out of it.
@@ -118,7 +100,7 @@ New Zombie: Spider Mom. On death, small spiders come out of it.
 
 Bosses
 Later:
-New Zombie: Big Spider Mom. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 40. Configurable on GameConfig.
+New Zombie: Big Spider Mom - fires on range. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 40. Configurable on GameConfig.
 New Zombie: Zombie Wyvern. It flies. Does a lot of damage. Can only be attacked by range weapons and towers. Appears on Wave 50.
 
 
@@ -136,3 +118,4 @@ Badges
 
 Classes:
 Knight, Wizard, Monk, Ninja.
+

@@ -501,3 +501,17 @@
 - [ ] **Solo Wipe:** If a solo player dies, their Castle is automatically destroyed, triggering the full base wipe.
 - [ ] **Tutorial VFX:** Moving (WASD) shows pulsing directional arrows. Gathering shows a flipped right-click icon. Building shows a normal right-click icon. All VFX disappear exactly when their text prompt does.
 
+## 78. Server Hardening & Exploit Protection
+- [ ] **Admin Security:** `player.isAdmin` is strictly false on join; cheats only activate via `AUTH_ADMIN` with the correct password.
+- [ ] **Admin UI:** Cheats and Debug buttons start completely hidden. Clicking the 24x24px invisible top-left corner toggles visibility.
+- [ ] **Reach Validation:** Attempting to build, sell, or upgrade further than 200 units from the player's server position is rejected. Rapid wall dragging within 200 units still works seamlessly.
+- [ ] **Shop Rate Limiting:** Purchasing items or upgrading weapons enforces a 400ms server debounce.
+- [ ] **Connection Throttling:** Attempting to open 5 or more concurrent socket connections from the same IP address in a room is blocked with 403.
+
+## 78. Server Hardening & Exploit Protection
+- [ ] **Admin Security:** `player.isAdmin` is strictly false on join; cheats only activate via `AUTH_ADMIN` with the correct password.
+- [ ] **Admin UI:** Cheats and Debug buttons start completely hidden. Clicking the 24x24px invisible top-left corner three times toggles visibility.
+- [ ] **Reach Validation:** Attempting to build, sell, or upgrade further than 300 units from the player's server position is rejected. Rapid building placement dragging within 300 units still works seamlessly.
+- [ ] **Shop Rate Limiting:** Purchasing items or upgrading weapons enforces a 400ms server debounce.
+- [ ] **Connection Throttling:** Attempting to open 5 or more concurrent socket connections from the same IP address in a room is blocked with 403.
+

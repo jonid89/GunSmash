@@ -14,10 +14,25 @@ import type { Player } from "../state/Player.js";
 import { ownerStashLevel } from "./buildings.js";
 
 const UINT32_MAX = 0xffffffff;
+const SHOP_COOLDOWN_MS = 400;
+const lastShopAt = new Map<string, number>();
+
+export function consumeShopCooldown(sessionId: string): boolean {
+  const now = Date.now();
+  if (now - (lastShopAt.get(sessionId) ?? 0) < SHOP_COOLDOWN_MS) {
+    return false;
+  }
+  lastShopAt.set(sessionId, now);
+  return true;
+}
+
+export function forgetShopCooldown(sessionId: string): void {
+  lastShopAt.delete(sessionId);
+}
 
 export function applyShopPurchase(state: GameState, sessionId: string, payload: unknown): void {
   const player = state.players.get(sessionId);
-  if (!player) {
+  if (!player || !consumeShopCooldown(sessionId)) {
     return;
   }
   const item = parseShopItem(payload);
