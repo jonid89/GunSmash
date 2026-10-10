@@ -28,6 +28,7 @@ import { separateFromBuildings } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { BuildingContext } from "./buildings.js";
 import type { RegenContext } from "./regen.js";
+import { playerCanAct } from "./death.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -48,7 +49,7 @@ export function resolveHitscan(
 
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion) {
+    if (!playerCanAct(player) || !input?.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
@@ -165,7 +166,7 @@ export function resolveMelee(
 
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isMelee || input.isShooting || input.isHarvesting || input.isUsingPotion) {
+    if (!playerCanAct(player) || !input?.isMelee || input.isShooting || input.isHarvesting || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {

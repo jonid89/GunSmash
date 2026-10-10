@@ -3,6 +3,7 @@ import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
+import { tickTutorialCues } from "./tutorialCues";
 import { setLocalHeldVisual, tickPlayerRigs } from "./views/PlayerView";
 import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
@@ -31,6 +32,7 @@ export function startSessionLoop(
   app.ticker.add(() => {
     const now = performance.now();
     tickPlayerRigs(now, app.ticker.deltaMS);
+    tickTutorialCues(now);
     setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
     tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as

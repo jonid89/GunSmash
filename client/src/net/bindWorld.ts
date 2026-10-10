@@ -6,7 +6,7 @@ import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
 import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -42,6 +42,7 @@ export function bindWorld(
     setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     setPlayerNameTag(view, player.name);
     setPlayerHeldVisual(view, heldVisualId(player.weapon));
+    setPlayerDead(view, Boolean(player.isDead));
     let lastHp = player.hp ?? 0;
     let lastWeapon = player.weapon ?? "pickaxe";
     let lastName = player.name ?? "";
@@ -81,6 +82,7 @@ export function bindWorld(
         beginNearbyZombieAttacks(view.x, view.y);
       }
       lastHp = hp;
+      setPlayerDead(view, Boolean(player.isDead));
       const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
       const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
       if (skin !== lastSkin || shirt !== lastShirt) {

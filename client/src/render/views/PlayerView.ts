@@ -26,7 +26,7 @@ const SWING_MS = 180;
 const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
 const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
-const GHOST_MS = 900;
+const GHOST_MS = 3000;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
 const FLOAT_FONT_SIZE = 9;
@@ -56,6 +56,7 @@ export type PlayerView = {
   walkPhase: number;
   movingUntil: number;
   deadUntil: number;
+  isDead: boolean;
   swingUntil: number;
   swingFrom: number;
   swingTo: number;
@@ -193,6 +194,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     walkPhase: 0,
     movingUntil: 0,
     deadUntil: 0,
+    isDead: false,
     swingUntil: 0,
     swingFrom: REST_WEAPON,
     swingTo: REST_WEAPON,
@@ -504,12 +506,23 @@ export function playPlayerSwingAt(
   startConeSwing(closest, aim, coneRad, slashRadius);
 }
 
+export function setPlayerDead(view: PlayerView, isDead: boolean): void {
+  view.isDead = isDead;
+  if (isDead) {
+    view.living.visible = false;
+  } else if (performance.now() >= view.deadUntil) {
+    view.living.visible = true;
+  }
+}
+
 export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
-    if (now >= view.deadUntil) {
+    if (view.isDead || now < view.deadUntil) {
+      view.living.visible = false;
+    } else {
       view.living.visible = true;
     }
-    if (now < view.deadUntil) {
+    if (view.isDead || now < view.deadUntil) {
       view.slash.clear();
       continue;
     }

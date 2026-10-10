@@ -39,7 +39,7 @@ export function applyBuildingPlacement(
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
     const intent = input?.buildIntent;
-    if (!input || !intent) {
+    if (player.isDead || player.hp <= 0 || !input || !intent) {
       continue;
     }
     delete input.buildIntent;
@@ -116,7 +116,7 @@ export function applyBuildingSell(
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
     const intent = input?.sellIntent;
-    if (!input || !intent) {
+    if (player.isDead || player.hp <= 0 || !input || !intent) {
       continue;
     }
     delete input.sellIntent;
@@ -153,7 +153,7 @@ export function applyBuildingUpgrade(
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
     const intent = input?.upgradeIntent;
-    if (!input || !intent) {
+    if (player.isDead || player.hp <= 0 || !input || !intent) {
       continue;
     }
     delete input.upgradeIntent;

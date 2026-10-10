@@ -2,6 +2,7 @@ import { GAME_CONFIG, playerExtent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
+import { playerCanAct } from "./death.js";
 import type { SpatialHash } from "./spatialHash.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -14,7 +15,7 @@ export function applyMovement(
   hash: SpatialHash,
 ): void {
   for (const [sessionId, player] of state.players) {
-    const input = inputs.get(sessionId);
+    const input = playerCanAct(player) ? inputs.get(sessionId) : undefined;
     if (input) {
       if (Math.abs(wrapAngle(input.aim - player.aim)) > AIM_EPSILON) {
         player.aim = input.aim;

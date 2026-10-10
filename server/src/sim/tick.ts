@@ -1,7 +1,8 @@
 import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
-import { applyGodMode, chaseNearestPlayer, respawnDeadPlayers } from "./ai.js";
+import { applyGodMode, chaseNearestPlayer } from "./ai.js";
+import { collectPlayerDeaths, respawnDeadPlayers } from "./death.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
 import { applyHealthRegen, type RegenContext } from "./regen.js";
@@ -85,7 +86,7 @@ export function stepSimulation(
   const towerShots = resolveTowers(state, towerCooldowns, hash, killCtx);
   applyHealthRegen(state, regen);
   const playerDeaths = collectPlayerDeaths(state, godMode);
-  respawnDeadPlayers(state, godMode, hash);
+  const deathWipes = respawnDeadPlayers(state, godMode, hash, buildings);
   applyGodMode(state, godMode);
   return {
     playerShots,
@@ -95,22 +96,8 @@ export function stepSimulation(
     pukeShots: special.pukeShots,
     boomerFuses: special.boomerFuses,
     boomerExplosions: special.boomerExplosions,
-    baseDestroyed,
+    baseDestroyed: [...baseDestroyed, ...deathWipes],
     playerDeaths,
     buildingRemovals: buildings.removals.slice(),
   };
-}
-
-function collectPlayerDeaths(
-  state: GameState,
-  godMode: Set<string>,
-): PlayerDeadEvent[] {
-  const deaths: PlayerDeadEvent[] = [];
-  for (const [sessionId, player] of state.players) {
-    if (godMode.has(sessionId) || player.hp > 0) {
-      continue;
-    }
-    deaths.push({ sessionId, x: player.x, y: player.y });
-  }
-  return deaths;
 }

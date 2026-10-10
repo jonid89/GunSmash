@@ -30,7 +30,7 @@ export function startSessionUi(
   startInputDispatch(room, world);
   startBuildingContext(room, world);
   startEmojiChat(room);
-  startOnboarding();
+  startOnboarding(room.sessionId);
   startBuildHotbar(room);
   startCheatPanel(room);
   startDebugOverlay(room, app.ticker, () => {

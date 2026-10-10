@@ -57,6 +57,7 @@ export const Player = schema(
     shirtColor: t.string(),
     isAuthenticated: t.boolean(),
     isAdmin: t.boolean(),
+    isDead: t.boolean(),
   },
   "Player",
 );

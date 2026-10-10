@@ -285,6 +285,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.isAuthenticated = false;
     player.isAdmin = process.env.NODE_ENV !== "production";
+    player.isDead = false;
     this.state.players.set(client.sessionId, player);
     ensureParty(this.state, player.partyId);
     syncMaxWaveReached(this.state);

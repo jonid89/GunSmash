@@ -140,18 +140,6 @@ export function chaseNearestPlayer(
   return stashOwners;
 }
 
-export function respawnDeadPlayers(state: GameState, godMode: Set<string>, hash: SpatialHash): void {
-  for (const [sessionId, player] of state.players) {
-    if (godMode.has(sessionId) || player.hp > 0) {
-      continue;
-    }
-    player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
-    player.x = GAME_CONFIG.WORLD.MAP.width / 2;
-    player.y = GAME_CONFIG.WORLD.MAP.height / 2;
-    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent());
-  }
-}
-
 const GOD_HP = 9999;
 
 export function applyGodMode(state: GameState, godMode: Set<string>): void {

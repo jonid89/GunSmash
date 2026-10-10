@@ -1,3 +1,5 @@
+import { hideTutorialCue, showTutorialCue, startTutorialCues } from "../render/tutorialCues";
+
 const BANNER_MS = 4500;
 const GAP_MS = 5000;
 
@@ -29,11 +31,12 @@ export function noteTutorialAction(step: Step): void {
   }
 }
 
-export function startOnboarding(): void {
+export function startOnboarding(sessionId: string): void {
   if (started) {
     return;
   }
   started = true;
+  startTutorialCues(sessionId);
   const el = document.getElementById("tutorial-hint");
   if (el instanceof HTMLElement) {
     hint = el;
@@ -57,19 +60,21 @@ function scheduleNext(index: number): void {
       return;
     }
     waitingFor = step.id;
-    showHint(step.text);
+    showHint(step.text, step.id);
   }, GAP_MS);
 }
 
-function showHint(text: string): void {
+function showHint(text: string, step: Step): void {
   if (!hint) {
     return;
   }
   hint.textContent = text;
   hint.hidden = false;
+  showTutorialCue(step);
 }
 
 function hideHint(): void {
+  hideTutorialCue();
   if (hint) {
     hint.hidden = true;
   }

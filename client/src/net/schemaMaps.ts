@@ -53,6 +53,7 @@ export type PlayerLike = PosLike & {
   shirtColor?: string;
   isAuthenticated?: boolean;
   isAdmin?: boolean;
+  isDead?: boolean;
 };
 
 export function forEachMap<T>(

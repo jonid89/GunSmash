@@ -25,7 +25,7 @@ export function applyPotions(
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
       continue;
     }
-    if (player.hp <= 0 || player.potions <= 0) {
+    if (player.isDead || player.hp <= 0 || player.potions <= 0) {
       continue;
     }
     const maxHp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;

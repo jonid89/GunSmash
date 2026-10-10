@@ -495,3 +495,9 @@
 - [ ] **Rendering:** Emojis and speech bubbles render sharply at the correct, slightly smaller scale.
 - [ ] **Controls:** Placing a building requires only a single right-click on a valid empty grid cell.
 
+## 77. Death Mechanics & Tutorial UI
+- [ ] **Death Penalty:** Dying correctly resets wood, rock, and gold to 0, while keeping Gems intact.
+- [ ] **Ghost Phase & Respawn:** Player remains dead for exactly 3 seconds, displays a ghost VFX, and cannot move/act before respawning at the map center.
+- [ ] **Solo Wipe:** If a solo player dies, their Castle is automatically destroyed, triggering the full base wipe.
+- [ ] **Tutorial VFX:** Moving (WASD) shows pulsing directional arrows. Gathering shows a flipped right-click icon. Building shows a normal right-click icon. All VFX disappear exactly when their text prompt does.
+

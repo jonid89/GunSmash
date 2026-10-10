@@ -17,6 +17,7 @@ import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { hitZombiesInCone } from "./combat.js";
 import type { SpatialHash } from "./spatialHash.js";
+import { playerCanAct } from "./death.js";
 import type { ZombieKillCtx } from "./zombieSpecial.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -37,7 +38,7 @@ export function applyHarvest(
   const swings: SwordSwingEvent[] = [];
   for (const [sessionId, player] of state.players) {
     const input = inputs.get(sessionId);
-    if (!input?.isHarvesting || input.isShooting || input.isMelee || input.isUsingPotion) {
+    if (!playerCanAct(player) || !input?.isHarvesting || input.isShooting || input.isMelee || input.isUsingPotion) {
       continue;
     }
     if ((cooldowns.get(sessionId) ?? 0) > 0) {
