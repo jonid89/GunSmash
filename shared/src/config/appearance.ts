@@ -28,7 +28,7 @@ export const APPEARANCE = {
       0xeab308,
       0xbe4343,
       0xd98f0e,
-      0x7048e8,
+      0xFCE917,
       0x7a7b82,
     ],
   },

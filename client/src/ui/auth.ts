@@ -1,6 +1,7 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { loadClerk } from "../auth/clerk";
+import { formatAuthError, loadClerk } from "../auth/clerk";
+import { addErrorLog, addLog } from "./eventLog";
 
 export function startAuth(room: Room): () => void {
   const loginBtn = document.getElementById("login-open");
@@ -9,19 +10,18 @@ export function startAuth(room: Room): () => void {
   const looksAccount = document.getElementById("looks-account");
 
   const onNeedsLogin = (): void => {
+    addLog("auth, needs login");
     showNeedsLogin(document.getElementById("auth-needed"));
   };
   room.onMessage(MESSAGE.NEEDS_LOGIN, onNeedsLogin);
 
   const onLogin = (): void => {
-    void loadClerk().then((clerk) => {
-      clerk?.openSignIn();
-    });
+    addLog("auth, click sign in");
+    void openClerkUi("signIn");
   };
   const onAccount = (): void => {
-    void loadClerk().then((clerk) => {
-      clerk?.openUserProfile();
-    });
+    addLog("auth, click manage account");
+    void openClerkUi("profile");
   };
 
   loginBtn?.addEventListener("click", onLogin);
@@ -36,7 +36,9 @@ export function startAuth(room: Room): () => void {
       return;
     }
     unsubscribe = clerk.addListener(() => {
-      syncAuthButtons(Boolean(clerk.session));
+      const signedIn = Boolean(clerk.session);
+      addLog(`auth, session, signedIn: ${signedIn}`);
+      syncAuthButtons(signedIn);
       void sendSessionToken(room);
     });
     syncAuthButtons(Boolean(clerk.session));
@@ -53,16 +55,42 @@ export function startAuth(room: Room): () => void {
 }
 
 export function refreshAuth(room: Room): void {
+  addLog("auth, refresh token");
   void sendSessionToken(room);
 }
 
-async function sendSessionToken(room: Room): Promise<void> {
-  const clerk = await loadClerk();
-  const token = await clerk?.session?.getToken();
-  if (!token) {
-    return;
+async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
+  try {
+    const clerk = await loadClerk();
+    if (!clerk) {
+      addErrorLog("auth, open fail, clerk not loaded");
+      return;
+    }
+    if (kind === "signIn") {
+      clerk.openSignIn();
+      addLog("auth, opened sign in");
+      return;
+    }
+    clerk.openUserProfile();
+    addLog("auth, opened user profile");
+  } catch (error) {
+    addErrorLog(`auth, open fail, ${formatAuthError(error)}`);
   }
-  room.send(MESSAGE.AUTHENTICATE, { token });
+}
+
+async function sendSessionToken(room: Room): Promise<void> {
+  try {
+    const clerk = await loadClerk();
+    const token = await clerk?.session?.getToken();
+    if (!token) {
+      addLog("auth, no session token");
+      return;
+    }
+    addLog("auth, send authenticate");
+    room.send(MESSAGE.AUTHENTICATE, { token });
+  } catch (error) {
+    addErrorLog(`auth, token fail, ${formatAuthError(error)}`);
+  }
 }
 
 function syncAuthButtons(signedIn: boolean): void {

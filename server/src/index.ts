@@ -11,11 +11,17 @@ const gameServer = new Server({
   transport: new WebSocketTransport(),
   express: (app) => {
     app.use((req, res, next) => {
-      res.setHeader("Access-Control-Allow-Origin", "*");
+      const origin = req.headers.origin;
+      if (typeof origin === "string" && origin.length > 0) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Vary", "Origin");
+      } else {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+      }
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader(
         "Access-Control-Allow-Headers",
-        "Content-Type, Authorization",
+        "Content-Type, Authorization, Client-Id",
       );
       if (req.method === "OPTIONS") {
         res.status(204).end();
@@ -30,3 +36,4 @@ gameServer.define("game", GameRoom);
 
 await gameServer.listen(port);
 console.log(`Colyseus listening on ws://0.0.0.0:${port}`);
+console.log(`auth, clerk secret: ${process.env.CLERK_SECRET_KEY?.trim() ? "set" : "missing"}`);

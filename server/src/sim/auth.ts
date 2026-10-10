@@ -10,15 +10,27 @@ export async function applyAuthenticate(
   const player = state.players.get(sessionId);
   const token = parseAuthToken(payload);
   const secretKey = process.env.CLERK_SECRET_KEY?.trim();
-  if (!player || !token || !secretKey) {
+  if (!player) {
+    console.warn("auth, fail, no player", sessionId);
+    return false;
+  }
+  if (!token) {
+    console.warn("auth, fail, empty token", sessionId);
+    return false;
+  }
+  if (!secretKey) {
+    console.warn("auth, fail, missing CLERK_SECRET_KEY", sessionId);
     return false;
   }
   try {
     await verifyToken(token, { secretKey });
-  } catch {
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("auth, fail, verify", sessionId, message);
     return false;
   }
   player.isAuthenticated = true;
+  console.log("auth, ok", sessionId);
   return true;
 }
 

@@ -35,8 +35,8 @@ import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
-void loadClerk();
 startEventLog();
+void loadClerk();
 startMenu(bootSession);
 if (hasReconnection()) {
   setStartMenuReconnecting(true);
