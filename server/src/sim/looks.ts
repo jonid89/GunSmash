@@ -1,4 +1,6 @@
 import {
+  DEFAULT_SHIRT_COLOR,
+  DEFAULT_SKIN_COLOR,
   isPremiumShirtColor,
   isPremiumSkinColor,
   isShirtColorId,
@@ -7,6 +9,7 @@ import {
   type ShirtColorId,
   type SkinColorId,
 } from "@zombs/shared";
+import type { Player } from "../state/Player.js";
 import type { GameState } from "../state/GameState.js";
 
 export type LooksApplyResult = "applied" | "needs_login" | "ignored";
@@ -33,6 +36,15 @@ export function applyLooks(state: GameState, sessionId: string, payload: unknown
     player.shirtColor = next.shirt;
   }
   return "applied";
+}
+
+export function stripPremiumLooks(player: Player): void {
+  if (isPremiumSkinColor(player.skinColor)) {
+    player.skinColor = DEFAULT_SKIN_COLOR;
+  }
+  if (isPremiumShirtColor(player.shirtColor)) {
+    player.shirtColor = DEFAULT_SHIRT_COLOR;
+  }
 }
 
 function parseLooks(payload: unknown): { skin?: SkinColorId; shirt?: ShirtColorId } | undefined {

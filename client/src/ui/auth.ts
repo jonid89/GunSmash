@@ -83,7 +83,8 @@ async function sendSessionToken(room: Room): Promise<void> {
     const clerk = await loadClerk();
     const token = await clerk?.session?.getToken();
     if (!token) {
-      addLog("auth, no session token");
+      addLog("auth, send unauthenticate");
+      room.send(MESSAGE.AUTHENTICATE, { token: "" });
       return;
     }
     addLog("auth, send authenticate");

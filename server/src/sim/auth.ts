@@ -1,6 +1,8 @@
 import { verifyToken } from "@clerk/backend";
 import type { AuthenticatePayload } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
+import type { Player } from "../state/Player.js";
+import { stripPremiumLooks } from "./looks.js";
 
 export async function applyAuthenticate(
   state: GameState,
@@ -15,7 +17,7 @@ export async function applyAuthenticate(
     return false;
   }
   if (!token) {
-    console.warn("auth, fail, empty token", sessionId);
+    clearAuthentication(player, sessionId, "signed out");
     return false;
   }
   if (!secretKey) {
@@ -26,12 +28,18 @@ export async function applyAuthenticate(
     await verifyToken(token, { secretKey });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.warn("auth, fail, verify", sessionId, message);
+    clearAuthentication(player, sessionId, `verify ${message}`);
     return false;
   }
   player.isAuthenticated = true;
   console.log("auth, ok", sessionId);
   return true;
+}
+
+function clearAuthentication(player: Player, sessionId: string, reason: string): void {
+  player.isAuthenticated = false;
+  stripPremiumLooks(player);
+  console.log("auth, cleared", sessionId, reason);
 }
 
 function parseAuthToken(payload: unknown): string | undefined {
