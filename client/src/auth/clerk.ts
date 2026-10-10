@@ -48,6 +48,16 @@ async function createClerk(): Promise<Clerk | undefined> {
       afterSignInUrl: window.location.href,
       afterSignUpUrl: window.location.href,
       afterSignOutUrl: window.location.href,
+      localization: {
+        userProfile: {
+          deletePage: {
+            messageLine1:
+              "Deleting your account permanently and irrevocably erases all game data, cosmetics, and Gems. This cannot be undone.",
+            messageLine2:
+              "If you continue, your progress, unlocked appearances, and remaining Gems will be lost forever.",
+          },
+        },
+      },
     });
     addLog(`auth, clerk ready, signedIn: ${Boolean(clerk.session)}`);
     return clerk;

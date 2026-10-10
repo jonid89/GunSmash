@@ -71,19 +71,7 @@ async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
       addLog("auth, opened sign in");
       return;
     }
-    const profileOptions = {
-      localization: {
-        userProfile: {
-          deletePage: {
-            messageLine1:
-              "Deleting your account permanently and irrevocably erases all game data, cosmetics, and Gems. This cannot be undone.",
-            messageLine2:
-              "If you continue, your progress, unlocked appearances, and remaining Gems will be lost forever.",
-          },
-        },
-      },
-    };
-    clerk.openUserProfile(profileOptions as never);
+    clerk.openUserProfile();
     addLog("auth, opened user profile");
   } catch (error) {
     addErrorLog(`auth, open fail, ${formatAuthError(error)}`);
