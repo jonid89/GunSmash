@@ -29,6 +29,8 @@ type QuestPlayer = {
   lifetimeBossesKilled?: number;
   maxWaveReached?: number;
   playTimeSeconds?: number;
+  signupBonusReady?: number;
+  questSignupBonus?: number;
   questKillZombies?: number;
   questReachWave?: number;
   questBuildStructures?: number;
@@ -40,6 +42,7 @@ type QuestPlayer = {
   partyQuestKillZombies?: number;
   partyQuestKillBosses?: number;
   partyQuestUpgradeTowers?: number;
+  partyQuestReachWave?: number;
 };
 
 type PartyQuestState = {
@@ -47,6 +50,7 @@ type PartyQuestState = {
   zombiesKilled?: number;
   bossesKilled?: number;
   towersUpgraded?: number;
+  maxWaveReached?: number;
 };
 
 let questTab: QuestTab = "personal";
@@ -70,12 +74,16 @@ export function startQuests(room: Room): () => void {
   const render = (): void => {
     const player = room.state.players?.get(room.sessionId) as QuestPlayer | undefined;
     const party = partyState(room);
-    syncQuestBadge(toggle, player, party);
-    paintPartyQuestHud(player, party);
+    const partySize = connectedPartySize(room);
+    syncQuestBadge(toggle, player, party, partySize);
+    syncPartyTab(tabs, partySize);
+    if (partySize < 2 && questTab === "party") {
+      questTab = "personal";
+    }
     if (!panel.classList.contains("open")) {
       return;
     }
-    const key = `${questTab}|${questRenderKey(player)}|${partyRenderKey(player, party)}`;
+    const key = `${questTab}|${partySize}|${questRenderKey(player)}|${partyRenderKey(player, party)}`;
     if (key === lastKey) {
       return;
     }
@@ -85,7 +93,7 @@ export function startQuests(room: Room): () => void {
       renderPartyQuests(content, player, party);
       return;
     }
-    for (const id of listQuestIds()) {
+    for (const id of sortedQuestIds(player)) {
       addQuestCard(content, id, player);
     }
   };
@@ -120,6 +128,9 @@ export function startQuests(room: Room): () => void {
       return;
     }
     const next = target.dataset.questTab;
+    if (target.disabled) {
+      return;
+    }
     if (next !== "personal" && next !== "party") {
       return;
     }
@@ -136,6 +147,12 @@ export function startQuests(room: Room): () => void {
   if (player) {
     callbacks(player).onChange(render);
   }
+  const players = callbacks(room.state).players;
+  players?.onAdd((member: { partyId?: string }) => {
+    callbacks(member).listen("partyId", render);
+    render();
+  });
+  players?.onRemove(render);
   const parties = callbacks(room.state).parties;
   parties?.onAdd((party: PartyQuestState) => {
     callbacks(party).onChange(render);
@@ -245,13 +262,20 @@ function claimedCount(player: QuestPlayer | undefined, id: QuestId): number {
   return player?.[QUEST_CLAIMED_FIELD[id]] ?? 0;
 }
 
-function hasClaimableQuest(player: QuestPlayer | undefined, party?: PartyQuestState): boolean {
+function hasClaimableQuest(
+  player: QuestPlayer | undefined,
+  party: PartyQuestState | undefined,
+  partySize: number,
+): boolean {
   const personal = listQuestIds().some((id) => {
     const tier = questTierAt(id, claimedCount(player, id));
     return Boolean(tier && questStat(player, id) >= tier.requirement);
   });
   if (personal) {
     return true;
+  }
+  if (partySize < 2) {
+    return false;
   }
   return listPartyQuestIds().some((id) => {
     const tier = partyQuestTierAt(id, partyClaimedCount(player, id));
@@ -263,12 +287,46 @@ function syncQuestBadge(
   toggle: HTMLElement,
   player: QuestPlayer | undefined,
   party: PartyQuestState | undefined,
+  partySize: number,
 ): void {
   const badge = toggle.querySelector<HTMLElement>(".dock-badge");
   if (!badge) {
     return;
   }
-  badge.hidden = !hasClaimableQuest(player, party);
+  badge.hidden = !hasClaimableQuest(player, party, partySize);
+}
+
+function sortedQuestIds(player: QuestPlayer | undefined): QuestId[] {
+  const rest = listQuestIds().filter((id) => id !== "signup_bonus");
+  const bonusClaimed = !questTierAt("signup_bonus", claimedCount(player, "signup_bonus"));
+  return bonusClaimed ? [...rest, "signup_bonus"] : ["signup_bonus", ...rest];
+}
+
+function connectedPartySize(room: Room): number {
+  const partyId = localPartyId(room);
+  if (!partyId) {
+    return 0;
+  }
+  let count = 0;
+  room.state.players?.forEach((member: { id?: string; partyId?: string }) => {
+    if ((member.partyId || member.id) === partyId) {
+      count += 1;
+    }
+  });
+  return count;
+}
+
+function syncPartyTab(tabs: HTMLElement | null, partySize: number): void {
+  const partyTab = tabs?.querySelector<HTMLButtonElement>('[data-quest-tab="party"]');
+  const personalTab = tabs?.querySelector<HTMLButtonElement>('[data-quest-tab="personal"]');
+  if (!partyTab) {
+    return;
+  }
+  const locked = partySize < 2;
+  partyTab.disabled = locked;
+  partyTab.title = locked ? "Need 2 party members" : "";
+  partyTab.classList.toggle("selected", !locked && questTab === "party");
+  personalTab?.classList.toggle("selected", locked || questTab === "personal");
 }
 
 function questStat(player: QuestPlayer | undefined, id: QuestId): number {
@@ -336,7 +394,7 @@ function addPartyQuestCard(
   }
   for (const line of [
     `${def.description}: ${progress} / ${tier.requirement}`,
-    `Reward ${tier.gems} gems, ${tier.gold} gold`,
+    tier.gold > 0 ? `Reward ${tier.gems} gems, ${tier.gold} gold` : `Reward ${tier.gems} gems`,
     `Tier ${claimed + 1} of ${def.tiers.length}`,
   ]) {
     const row = document.createElement("div");
@@ -353,28 +411,6 @@ function addPartyQuestCard(
     card.append(claim);
   }
   content.appendChild(card);
-}
-
-function paintPartyQuestHud(
-  player: QuestPlayer | undefined,
-  party: PartyQuestState | undefined,
-): void {
-  const hud = document.getElementById("party-quest-hud");
-  if (!hud) {
-    return;
-  }
-  for (const id of listPartyQuestIds()) {
-    const def = partyQuestDef(id);
-    const tier = partyQuestTierAt(id, partyClaimedCount(player, id));
-    if (!tier) {
-      continue;
-    }
-    hud.hidden = false;
-    hud.textContent = `Team · ${def.title} ${partyQuestStat(party, id)}/${tier.requirement}`;
-    return;
-  }
-  hud.hidden = false;
-  hud.textContent = "Team quests complete";
 }
 
 function partyClaimedCount(player: QuestPlayer | undefined, id: PartyQuestId): number {

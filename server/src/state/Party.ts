@@ -6,6 +6,7 @@ export const Party = schema(
     zombiesKilled: t.uint32(),
     bossesKilled: t.uint32(),
     towersUpgraded: t.uint32(),
+    maxWaveReached: t.uint32(),
   },
   "Party",
 );

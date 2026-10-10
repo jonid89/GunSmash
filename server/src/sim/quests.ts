@@ -8,12 +8,14 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
+import { markSignupBonusClaimed } from "./auth.js";
+import { connectedPartySize, ensureParty } from "./partyQuests.js";
 
 const UINT32_MAX = 0xffffffff;
 
 type QuestProgressField = (typeof QUEST_CLAIMED_FIELD)[QuestId];
 
-export function applyQuestClaim(state: GameState, sessionId: string, payload: unknown): void {
+export async function applyQuestClaim(state: GameState, sessionId: string, payload: unknown): Promise<void> {
   const player = state.players.get(sessionId);
   if (!player) {
     return;
@@ -29,6 +31,12 @@ export function applyQuestClaim(state: GameState, sessionId: string, payload: un
   }
   if (questStat(player, quest) < tier.requirement) {
     return;
+  }
+  if (quest === "signup_bonus") {
+    const saved = await markSignupBonusClaimed(sessionId, player);
+    if (!saved) {
+      return;
+    }
   }
   player.gems = Math.min(UINT32_MAX, player.gems + tier.gems);
   setClaimedCount(player, quest, claimed + 1);
@@ -56,6 +64,14 @@ export function syncMaxWaveReached(state: GameState): void {
   for (const player of state.players.values()) {
     if ((player.maxWaveReached ?? 0) < wave) {
       player.maxWaveReached = wave;
+    }
+    const partyId = player.partyId || player.id;
+    if (connectedPartySize(state, partyId) < 2) {
+      continue;
+    }
+    const party = ensureParty(state, partyId);
+    if (party && (party.maxWaveReached ?? 0) < wave) {
+      party.maxWaveReached = wave;
     }
   }
 }

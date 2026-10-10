@@ -24,7 +24,7 @@ type BuildingLevelRow = {
 };
 
 const PREVIEW = 56;
-const WEAPON_ORDER = ["pickaxe", "bow", "sword", "hammer", "fireball", "spear", "staff"] as const;
+const WEAPON_ORDER = ["pickaxe", "sword", "bow", "hammer", "spear", "fireball", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const expandedTypes = new Set<string>();
 

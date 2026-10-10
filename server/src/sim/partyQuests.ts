@@ -27,6 +27,7 @@ export function ensureParty(state: GameState, partyId: string): Party | undefine
   party.zombiesKilled = 0;
   party.bossesKilled = 0;
   party.towersUpgraded = 0;
+  party.maxWaveReached = 0;
   state.parties.set(partyId, party);
   return party;
 }
@@ -52,12 +53,28 @@ export function addPartyQuestProgress(
   if (!player || amount <= 0) {
     return;
   }
+  if (connectedPartySize(state, player.partyId || player.id) < 2) {
+    return;
+  }
   const party = ensureParty(state, player.partyId || player.id);
   if (!party) {
     return;
   }
   const stat = partyQuestDef(kind).stat;
   party[stat] = Math.min(UINT32_MAX, (party[stat] ?? 0) + amount);
+}
+
+export function connectedPartySize(state: GameState, partyId: string): number {
+  if (!partyId) {
+    return 0;
+  }
+  let count = 0;
+  for (const member of state.players.values()) {
+    if ((member.partyId || member.id) === partyId) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 export function applyPartyQuestClaim(state: GameState, sessionId: string, payload: unknown): void {

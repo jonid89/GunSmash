@@ -109,7 +109,7 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "SPEAR" && !spearUnlocked()) {
     return;
   }
-  if (tool === "STAFF" && !staffUnlocked()) {
+  if (tool === "STAFF") {
     return;
   }
   activeTool = tool;
@@ -366,7 +366,6 @@ function syncHotbarChrome(): void {
   const hammer = hammerUnlocked();
   const fireball = fireballUnlocked();
   const spear = spearUnlocked();
-  const staff = staffUnlocked();
   const toolButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-tool]");
   for (const button of toolButtons) {
     const tool = button.dataset.tool;
@@ -391,8 +390,8 @@ function syncHotbarChrome(): void {
       button.disabled = !spear;
     }
     if (tool === "staff") {
-      button.classList.toggle("locked", !staff);
-      button.disabled = !staff;
+      button.classList.toggle("locked", true);
+      button.disabled = true;
     }
     if (tool === "potion") {
       const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
@@ -412,7 +411,7 @@ function syncHotbarChrome(): void {
         (tool === "hammer" && hammer) ||
         (tool === "fireball" && fireball) ||
         (tool === "spear" && spear) ||
-        (tool === "staff" && staff);
+        (tool === "staff" && false);
       levelBadge.textContent = owned ? `Lvl: ${weaponLevels[tool] ?? 1}` : "";
     }
     const selected =

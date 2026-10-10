@@ -1,4 +1,10 @@
 export const QUESTS = {
+  signup_bonus: {
+    title: "Sign-Up Bonus",
+    description: "Create an account",
+    stat: "signupBonusReady",
+    tiers: [{ requirement: 1, gems: 50 }],
+  },
   kill_zombies: {
     title: "Zombie Slayer",
     description: "Kill zombies",
@@ -22,27 +28,6 @@ export const QUESTS = {
       { requirement: 1500, gems: 120 },
       { requirement: 2000, gems: 150 },
       { requirement: 2500, gems: 150 },
-    ],
-  },
-  reach_wave: {
-    title: "Night Watch",
-    description: "Reach a wave",
-    stat: "maxWaveReached",
-    tiers: [
-      { requirement: 3, gems: 50 },
-      { requirement: 5, gems: 30 },
-      { requirement: 8, gems: 50 },
-      { requirement: 12, gems: 50 },
-      { requirement: 15, gems: 100 },
-      { requirement: 20, gems: 100 },
-      { requirement: 25, gems: 100 },
-      { requirement: 30, gems: 100 },
-      { requirement: 35, gems: 100 },
-      { requirement: 40, gems: 100 },
-      { requirement: 50, gems: 100 },
-      { requirement: 60, gems: 100 },
-      { requirement: 80, gems: 150 },
-      { requirement: 100, gems: 150 },
     ],
   },
   build_structures: {

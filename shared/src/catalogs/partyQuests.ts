@@ -8,6 +8,7 @@ export const PARTY_QUEST_CLAIMED_FIELD = {
   kill_zombies: "partyQuestKillZombies",
   kill_bosses: "partyQuestKillBosses",
   upgrade_towers: "partyQuestUpgradeTowers",
+  reach_wave: "partyQuestReachWave",
 } as const;
 
 export function isPartyQuestId(value: string): value is PartyQuestId {

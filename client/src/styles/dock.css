@@ -95,7 +95,8 @@
 #library-toggle,
 #shop-toggle,
 #quests-toggle,
-#looks-toggle {
+#looks-toggle,
+#settings-toggle {
   position: relative;
   margin: 0;
   width: 44px;
@@ -127,13 +128,15 @@
 #library-toggle.open,
 #shop-toggle.open,
 #quests-toggle.open,
-#looks-toggle.open {
+#looks-toggle.open,
+#settings-toggle.open {
   background: var(--ui-border, #3f3f46);
 }
 #library-toggle:hover,
 #shop-toggle:hover,
 #quests-toggle:hover,
-#looks-toggle:hover {
+#looks-toggle:hover,
+#settings-toggle:hover {
   background: var(--ui-border, #3f3f46);
 }
 #library,
@@ -172,21 +175,9 @@
 }
 #looks-header-actions {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 6px;
-}
-#looks-login,
-#looks-account {
-  margin: 0;
-  padding: 4px 8px;
-  border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 4px;
-  background: var(--ui-panel, #27272a);
-  color: var(--ui-text, #e8e8ed);
-  font: inherit;
-  font-size: 0.75em;
-  font-weight: 500;
-  cursor: pointer;
 }
 #looks-login[hidden],
 #looks-account[hidden] {
@@ -204,18 +195,19 @@
 #shop-close,
 #quests-close,
 #looks-close,
+#looks-login,
+#looks-account,
+#logs-close,
+#building-context-close,
+#controls-hint-close,
 .shop-buy,
-.shop-upgrade {
+.shop-upgrade,
+.quest-claim {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 4px;
-}
-.shop-buy,
-.shop-upgrade,
-.quest-claim,
-#quest-tabs button {
   margin: 0;
   padding: 6px 8px;
   border: 1px solid var(--ui-border, #3f3f46);
@@ -225,6 +217,10 @@
   font: inherit;
   font-size: 0.75em;
   cursor: pointer;
+}
+#quest-tabs button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 #library-tabs button.selected,
 #quest-tabs button.selected {
@@ -328,16 +324,25 @@
   border-color: var(--accent-gold, #facc15);
   background: rgba(63, 63, 34, 0.75);
 }
-.shop-name,
-.quest-name {
+.shop-name {
   margin-bottom: 4px;
   font-size: 0.875em;
   font-weight: 600;
 }
-.shop-stats,
-.quest-stats {
+.quest-name {
+  margin-bottom: 4px;
+  font-size: 0.65625em;
+  font-weight: 600;
+}
+.shop-stats {
   margin-bottom: 8px;
   font-size: 0.75em;
+  line-height: 1.45;
+  opacity: 0.92;
+}
+.quest-stats {
+  margin-bottom: 8px;
+  font-size: 0.5625em;
   line-height: 1.45;
   opacity: 0.92;
 }

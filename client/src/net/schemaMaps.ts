@@ -21,6 +21,8 @@ export type PlayerLike = PosLike & {
     lifetimeBossesKilled?: number;
     maxWaveReached?: number;
     playTimeSeconds?: number;
+    signupBonusReady?: number;
+    questSignupBonus?: number;
     questKillZombies?: number;
     questReachWave?: number;
     questBuildStructures?: number;
@@ -32,6 +34,7 @@ export type PlayerLike = PosLike & {
     partyQuestKillZombies?: number;
     partyQuestKillBosses?: number;
     partyQuestUpgradeTowers?: number;
+    partyQuestReachWave?: number;
   swordUnlocked?: boolean;
   bowUnlocked?: boolean;
   hammerUnlocked?: boolean;

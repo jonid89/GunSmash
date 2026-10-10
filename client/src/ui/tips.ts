@@ -16,7 +16,7 @@ export function startControlsHint(): void {
   if (!(hint instanceof HTMLElement)) {
     return;
   }
-  setControlsHintOpen(true);
+  setControlsHintOpen(false);
   const onClose = (): void => {
     setControlsHintOpen(false);
   };

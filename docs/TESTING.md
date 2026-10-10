@@ -486,3 +486,12 @@
 - [ ] Clicking "Sign Up" / "Log In" renders Clerk's prebuilt modal over the canvas without console errors.
 - [ ] Auth state persists across reloads and syncs cleanly with Colyseus.
 
+## 76. UI Polish & Party Mechanics
+- [ ] **Sign-Up Bonus:** Claiming the Sign-Up quest grants 50 Gems and correctly saves the flag to the user's Clerk `privateMetadata`.
+- [ ] **Clerk Warning:** Clicking "Delete account" in the Manage Account modal displays the custom warning about losing all game data and Gems.
+- [ ] **Party Restrictions:** The Party Quests tab is disabled/locked when alone, and passive Party Gems only generate when 2 or more players are connected.
+- [ ] **UI Layout:** The bottom-left quest tracker is removed. Settings is positioned under Library. The Log In button on the Appearance panel is under the Close button. All tab/close buttons match the new consistent styling.
+- [ ] **Weapons:** Order is updated (pickaxe, sword, bow, hammer, spear, fireball, staff). The Staff is locked in the selection UI, and its Shop button is disabled with "Coming soon...".
+- [ ] **Rendering:** Emojis and speech bubbles render sharply at the correct, slightly smaller scale.
+- [ ] **Controls:** Placing a building requires only a single right-click on a valid empty grid cell.
+

@@ -1,8 +1,11 @@
-import { verifyToken } from "@clerk/backend";
+import { createClerkClient, verifyToken, type ClerkClient } from "@clerk/backend";
 import type { AuthenticatePayload } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { stripPremiumLooks } from "./looks.js";
+
+const clerkUserIds = new Map<string, string>();
+let clerkClient: ClerkClient | undefined;
 
 export async function applyAuthenticate(
   state: GameState,
@@ -25,19 +28,90 @@ export async function applyAuthenticate(
     return false;
   }
   try {
-    await verifyToken(token, { secretKey });
+    const claims = await verifyToken(token, { secretKey });
+    const userId = typeof claims.sub === "string" ? claims.sub : "";
+    if (!userId) {
+      clearAuthentication(player, sessionId, "verify missing sub");
+      return false;
+    }
+    clerkUserIds.set(sessionId, userId);
+    player.isAuthenticated = true;
+    player.signupBonusReady = 1;
+    await syncSignupBonusFromClerk(player, userId);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     clearAuthentication(player, sessionId, `verify ${message}`);
     return false;
   }
-  player.isAuthenticated = true;
   console.log("auth, ok", sessionId);
   return true;
 }
 
+export function clerkUserIdFor(sessionId: string): string | undefined {
+  return clerkUserIds.get(sessionId);
+}
+
+export function forgetClerkUser(sessionId: string): void {
+  clerkUserIds.delete(sessionId);
+}
+
+export async function markSignupBonusClaimed(sessionId: string, player: Player): Promise<boolean> {
+  const userId = clerkUserIds.get(sessionId);
+  const client = getClerkClient();
+  if (!userId || !client) {
+    console.warn("quest, signup bonus fail, no clerk user", sessionId);
+    return false;
+  }
+  try {
+    const user = await client.users.getUser(userId);
+    if (user.privateMetadata.claimedSignupBonus === true) {
+      player.questSignupBonus = 1;
+      console.log("quest, signup bonus already claimed", sessionId);
+      return false;
+    }
+    await client.users.updateUserMetadata(userId, {
+      privateMetadata: { claimedSignupBonus: true },
+    });
+    console.log("quest, signup bonus saved", sessionId);
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("quest, signup bonus fail", sessionId, message);
+    return false;
+  }
+}
+
+function getClerkClient(): ClerkClient | undefined {
+  const secretKey = process.env.CLERK_SECRET_KEY?.trim();
+  if (!secretKey) {
+    return undefined;
+  }
+  if (!clerkClient) {
+    clerkClient = createClerkClient({ secretKey });
+  }
+  return clerkClient;
+}
+
+async function syncSignupBonusFromClerk(player: Player, userId: string): Promise<void> {
+  const client = getClerkClient();
+  if (!client) {
+    return;
+  }
+  try {
+    const user = await client.users.getUser(userId);
+    if (user.privateMetadata.claimedSignupBonus === true) {
+      player.questSignupBonus = 1;
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn("auth, signup bonus sync fail", userId, message);
+  }
+}
+
 function clearAuthentication(player: Player, sessionId: string, reason: string): void {
+  clerkUserIds.delete(sessionId);
   player.isAuthenticated = false;
+  player.signupBonusReady = 0;
   stripPremiumLooks(player);
   console.log("auth, cleared", sessionId, reason);
 }

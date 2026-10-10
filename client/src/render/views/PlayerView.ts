@@ -157,9 +157,15 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const chatBg = new Graphics();
   const chat = new Text({
     text: "",
-    style: { fontFamily: "ui-sans-serif, system-ui, sans-serif", fontSize: 13 },
+    resolution: Math.max(2, (window.devicePixelRatio || 1) * 2),
+    roundPixels: true,
+    style: {
+      fontFamily: "Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif",
+      fontSize: 10 * zoom,
+    },
   });
   chat.anchor.set(0.5);
+  chat.scale.set(1 / zoom);
   chatBubble.addChild(chatBg, chat);
   living.addChild(chatBubble);
   root.addChild(living);
@@ -383,16 +389,16 @@ export function showPlayerEmoji(sessionId: string, emoji: string): void {
 }
 
 function layoutSpeechBubble(view: PlayerView): void {
-  const padX = 5;
-  const padY = 3;
-  const w = Math.max(20, view.chat.width + padX * 2);
-  const h = Math.max(16, view.chat.height + padY * 2);
+  const padX = 4;
+  const padY = 2;
+  const w = Math.max(16, view.chat.width + padX * 2);
+  const h = Math.max(14, view.chat.height + padY * 2);
   view.chat.position.set(w / 2, h / 2);
   view.chatBg.clear();
   view.chatBg.roundRect(0, 0, w, h, 5).fill({ color: 0xfffbeb, alpha: 0.95 }).stroke({ width: 1, color: 0x57534e });
   view.chatBg.moveTo(5, h).lineTo(-1, h + 5).lineTo(11, h).fill({ color: 0xfffbeb, alpha: 0.95 });
   const barY = (view.hpFill as Graphics & { barY?: number }).barY ?? -28;
-  view.chatBubble.position.set(BAR_WIDTH / 2 + 4, barY - h - 4);
+  view.chatBubble.position.set(PLAYER_RADIUS * 0.35, barY - h + 10);
 }
 
 export function findPlayerView(sessionId: string): PlayerView | undefined {

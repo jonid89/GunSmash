@@ -104,15 +104,6 @@ export function startShop(room: Room): () => void {
       extra: (stats) => [`Harvest ${stats.amount ?? 0}`, `Repair ${stats.repair ?? 0}`],
     });
     addWeaponCard(content, {
-      type: "bow",
-      name: "Bow",
-      owned: bowUnlocked,
-      player,
-      gold,
-      gems,
-      stashLevel,
-    });
-    addWeaponCard(content, {
       type: "sword",
       name: "Sword",
       owned: swordUnlocked,
@@ -121,6 +112,15 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Cone ${stats.cone}°`],
+    });
+    addWeaponCard(content, {
+      type: "bow",
+      name: "Bow",
+      owned: bowUnlocked,
+      player,
+      gold,
+      gems,
+      stashLevel,
     });
     addWeaponCard(content, {
       type: "hammer",
@@ -133,16 +133,6 @@ export function startShop(room: Room): () => void {
       extra: (stats) => [`Knockback ${stats.knockback ?? 0}`],
     });
     addWeaponCard(content, {
-      type: "fireball",
-      name: "Fireball",
-      owned: fireballUnlocked,
-      player,
-      gold,
-      gems,
-      stashLevel,
-      extra: (stats) => [`AoE ${stats.aoeRadius ?? 0}`],
-    });
-    addWeaponCard(content, {
       type: "spear",
       name: "Spear",
       owned: spearUnlocked,
@@ -151,6 +141,16 @@ export function startShop(room: Room): () => void {
       gems,
       stashLevel,
       extra: (stats) => [`Cone ${stats.cone}°`],
+    });
+    addWeaponCard(content, {
+      type: "fireball",
+      name: "Fireball",
+      owned: fireballUnlocked,
+      player,
+      gold,
+      gems,
+      stashLevel,
+      extra: (stats) => [`AoE ${stats.aoeRadius ?? 0}`],
     });
     addWeaponCard(content, {
       type: "staff",
@@ -384,7 +384,15 @@ function addWeaponCard(
     lookWrap.appendChild(badge);
   }
   left.appendChild(lookWrap);
-  if (item.type !== "pickaxe") {
+  if (item.type === "staff") {
+    const buy = document.createElement("button");
+    buy.type = "button";
+    buy.className = "shop-buy";
+    buy.dataset.item = item.type;
+    buy.textContent = "Coming soon...";
+    buy.disabled = true;
+    left.appendChild(buy);
+  } else if (item.type !== "pickaxe") {
     const buy = document.createElement("button");
     buy.type = "button";
     buy.className = "shop-buy";
@@ -406,7 +414,7 @@ function addWeaponCard(
     }
     left.appendChild(buy);
   }
-  if (item.owned) {
+  if (item.owned && item.type !== "staff") {
     const upgrade = document.createElement("button");
     upgrade.type = "button";
     upgrade.className = "shop-upgrade";
@@ -496,7 +504,7 @@ function addItem(
   content.appendChild(card);
 }
 
-const WEAPON_SHOP_ITEMS: ShopItemId[] = ["bow", "sword", "hammer", "fireball", "spear", "staff"];
+const WEAPON_SHOP_ITEMS: ShopItemId[] = ["sword", "bow", "hammer", "spear", "fireball", "staff"];
 
 function weaponOwned(player: ShopPlayer | undefined, item: ShopItemId): boolean {
   if (item === "bow") {
@@ -528,7 +536,9 @@ function hasAffordableWeapon(player: ShopPlayer | undefined, stashLevel: number)
   if (stashLevel < weaponUpgradeMinStash()) {
     return false;
   }
-  return WEAPON_SHOP_ITEMS.some((item) => !weaponOwned(player, item) && canAffordWeapon(player, item));
+  return WEAPON_SHOP_ITEMS.some(
+    (item) => item !== "staff" && !weaponOwned(player, item) && canAffordWeapon(player, item),
+  );
 }
 
 const pendingShopFlash = new Set<string>();

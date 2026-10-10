@@ -51,7 +51,7 @@ function weaponOwned(player: Player, weapon: WeaponType): boolean {
   if (weapon === "spear") {
     return player.spearUnlocked;
   }
-  return player.staffUnlocked;
+  return false;
 }
 
 function setWeaponLevel(player: Player, weapon: WeaponType, level: number): void {

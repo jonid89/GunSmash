@@ -5,8 +5,8 @@ export type QuestStat = (typeof GAME_CONFIG.QUESTS)[QuestId]["stat"];
 export type QuestTier = { requirement: number; gems: number };
 
 export const QUEST_CLAIMED_FIELD = {
+  signup_bonus: "questSignupBonus",
   kill_zombies: "questKillZombies",
-  reach_wave: "questReachWave",
   build_structures: "questBuildStructures",
   gather_wood: "questGatherWood",
   gather_stone: "questGatherStone",

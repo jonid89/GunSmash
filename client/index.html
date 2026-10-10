@@ -45,8 +45,6 @@
         </div>
       </div>
       <div id="hud-status-stack" class="hud-master">
-        <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
-        <div id="party-quest-hud" class="hud-panel">Team · Pack Hunt 0/25</div>
         <div id="resources" class="hud-panel">
           <div>🪵 <span id="wood">0</span></div>
           <div>🪨 <span id="stone">0</span></div>
@@ -57,34 +55,38 @@
       </div>
     </div>
     <div id="boss-hud" hidden></div>
-    <div id="controls-hint">
+    <div id="controls-hint" hidden>
       <div id="controls-hint-body">
-        <div id="auth-controls">
-          <button type="button" id="login-open">Sign Up / Log In</button>
-          <button type="button" id="account-open" hidden>Manage Account</button>
+        <div id="auth-controls" class="settings-section">
+          <div id="auth-controls-row">
+            <button type="button" id="login-open">Sign Up / Log In</button>
+            <button type="button" id="account-open" hidden>Manage Account</button>
+            <button type="button" id="controls-hint-close" aria-label="Close settings">✖️</button>
+          </div>
           <p id="auth-privacy">Your email is strictly used for authentication. We never share your data or send spam.</p>
         </div>
-        <strong>Controls</strong>
-        <div>WASD - move</div>
-        <div>Left click - attack, harvest, or repair</div>
-        <div>Right click - place building / building info</div>
-        <div>Q - swap weapons / buildings selection</div>
-        <div># - select hotbar slot</div>
-        <div>U - upgrade</div>
-        <div>T - sell</div>
+        <div id="audio-controls" class="settings-section">
+          <strong>Volume</strong>
+          <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
+          <button type="button" id="mute">Mute</button>
+        </div>
+        <div id="settings-controls" class="settings-section">
+          <strong>Controls</strong>
+          <div>WASD - move</div>
+          <div>Left click - attack, harvest, or repair</div>
+          <div>Right click - place building / building info</div>
+          <div>Q - swap weapons / buildings selection</div>
+          <div># - select hotbar slot</div>
+          <div>U - upgrade</div>
+          <div>T - sell</div>
+        </div>
       </div>
-      <button type="button" id="controls-hint-close" aria-label="Close settings">×</button>
     </div>
     <div id="spawn-banner" hidden>Gather resources and build a base before the night...</div>
     <div id="tutorial-hint" hidden></div>
     <div id="auth-needed" hidden>Need Log-in</div>
     <div id="top-right">
-      <div id="audio-controls">
-        <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
-        <button type="button" id="mute">Mute</button>
-      </div>
       <button type="button" id="invite-copy">Copy Invite Link</button>
-      <button type="button" id="settings-toggle" title="Settings" aria-label="Settings" aria-expanded="true">⚙️</button>
     </div>
     <div id="cheats">
       <div id="admin-auth-row">
@@ -122,7 +124,10 @@
       <button type="button" id="cheat-heal">Heal</button>
       </div>
     </div>
-    <div id="cycle-bar"><div id="cycle-fill"></div></div>
+    <div id="cycle-stack">
+      <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
+      <div id="cycle-bar"><div id="cycle-fill"></div></div>
+    </div>
     <div id="hotbar">
       <div id="hotbar-mode">Weapons · Q to swap</div>
       <div id="tool-row" class="hotbar-row">
@@ -131,13 +136,13 @@
           <span class="hotbar-key">1</span>
           <span class="hotbar-level">Lvl: 1</span>
         </button>
-        <button type="button" data-tool="bow" class="locked" title="2 Bow" disabled>
+        <button type="button" data-tool="sword" class="locked" title="2 Sword" disabled>
           <canvas class="hotbar-icon" width="36" height="36"></canvas>
           <span class="hotbar-lock" aria-hidden="true">🔒</span>
           <span class="hotbar-key">2</span>
           <span class="hotbar-level"></span>
         </button>
-        <button type="button" data-tool="sword" class="locked" title="3 Sword" disabled>
+        <button type="button" data-tool="bow" class="locked" title="3 Bow" disabled>
           <canvas class="hotbar-icon" width="36" height="36"></canvas>
           <span class="hotbar-lock" aria-hidden="true">🔒</span>
           <span class="hotbar-key">3</span>
@@ -149,13 +154,13 @@
           <span class="hotbar-key">4</span>
           <span class="hotbar-level"></span>
         </button>
-        <button type="button" data-tool="fireball" class="locked" title="5 Fireball" disabled>
+        <button type="button" data-tool="spear" class="locked" title="5 Spear" disabled>
           <canvas class="hotbar-icon" width="36" height="36"></canvas>
           <span class="hotbar-lock" aria-hidden="true">🔒</span>
           <span class="hotbar-key">5</span>
           <span class="hotbar-level"></span>
         </button>
-        <button type="button" data-tool="spear" class="locked" title="6 Spear" disabled>
+        <button type="button" data-tool="fireball" class="locked" title="6 Fireball" disabled>
           <canvas class="hotbar-icon" width="36" height="36"></canvas>
           <span class="hotbar-lock" aria-hidden="true">🔒</span>
           <span class="hotbar-key">6</span>
@@ -210,14 +215,15 @@
       <button type="button" id="quests-toggle" title="Quests" aria-label="Quests">📜<span class="dock-badge" hidden></span></button>
       <button type="button" id="shop-toggle" title="Shop" aria-label="Shop">🛒<span class="dock-badge" hidden></span></button>
       <button type="button" id="library-toggle" title="Library" aria-label="Library">📖</button>
+      <button type="button" id="settings-toggle" title="Settings" aria-label="Settings" aria-expanded="false">⚙️</button>
     </div>
     <aside id="looks" aria-label="Looks">
       <div id="looks-header">
         <span>Looks</span>
         <div id="looks-header-actions">
+          <button type="button" id="looks-close" aria-label="Close">✖️</button>
           <button type="button" id="looks-login">Log In</button>
           <button type="button" id="looks-account" hidden>Manage Account</button>
-          <button type="button" id="looks-close">Close</button>
         </div>
       </div>
       <div id="looks-content"></div>
@@ -225,7 +231,7 @@
     <aside id="quests" aria-label="Quests">
       <div id="quests-header">
         <span>Quests</span>
-        <button type="button" id="quests-close">Close</button>
+        <button type="button" id="quests-close" aria-label="Close">✖️</button>
       </div>
       <div id="quest-tabs">
         <button type="button" data-quest-tab="personal" class="selected">Personal</button>
@@ -236,14 +242,14 @@
     <aside id="shop" aria-label="Shop">
       <div id="shop-header">
         <span>Shop</span>
-        <button type="button" id="shop-close">Close</button>
+        <button type="button" id="shop-close" aria-label="Close">✖️</button>
       </div>
       <div id="shop-content"></div>
     </aside>
     <aside id="library" aria-label="Library">
       <div id="library-header">
         <span>Library</span>
-        <button type="button" id="library-close">Close</button>
+        <button type="button" id="library-close" aria-label="Close">✖️</button>
       </div>
       <div id="library-tabs">
         <button type="button" data-library-tab="buildings" class="selected">Buildings</button>
@@ -253,7 +259,7 @@
       <div id="library-content"></div>
     </aside>
     <div id="building-context" hidden>
-      <button type="button" id="building-context-close" aria-label="Close building menu">×</button>
+      <button type="button" id="building-context-close" aria-label="Close building menu">✖️</button>
       <div id="building-context-name"></div>
       <div id="building-context-cols">
         <div id="building-context-current" class="building-context-box"></div>
@@ -266,7 +272,7 @@
     <aside id="logs" aria-label="Debug log">
       <div id="logs-header">
         <span>Debug log</span>
-        <button type="button" id="logs-close">Close</button>
+        <button type="button" id="logs-close" aria-label="Close">✖️</button>
       </div>
       <div id="logs-panel">
         <div id="logs-list"></div>

@@ -111,14 +111,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit2") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("BOW");
+        setActiveTool("SWORD");
       } else {
         setSelectedBuilding(BuildingType.CANNON_TOWER);
       }
     }
     if (event.code === "Digit3") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("SWORD");
+        setActiveTool("BOW");
       } else {
         setSelectedBuilding(BuildingType.MAGE_TOWER);
       }
@@ -132,14 +132,14 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     }
     if (event.code === "Digit5") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("FIREBALL");
+        setActiveTool("SPEAR");
       } else {
         setSelectedBuilding(BuildingType.DOOR);
       }
     }
     if (event.code === "Digit6") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("SPEAR");
+        setActiveTool("FIREBALL");
       }
     }
     if (event.code === "Digit7") {

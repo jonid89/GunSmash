@@ -52,7 +52,7 @@ function canReceive(player: Player, item: ShopItemId): boolean {
     return !player.spearUnlocked;
   }
   if (item === "staff") {
-    return !player.staffUnlocked;
+    return false;
   }
   if (item === "armor") {
     return !player.armorUnlocked;

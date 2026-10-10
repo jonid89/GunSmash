@@ -15,10 +15,10 @@ import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase } from "../sim/shop.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
-import { applyAuthenticate } from "../sim/auth.js";
+import { applyAuthenticate, forgetClerkUser } from "../sim/auth.js";
 import { applyLooks } from "../sim/looks.js";
 import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
-import { applyQuestClaim, syncPlayTimeSeconds } from "../sim/quests.js";
+import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, removePartyBuildings } from "../sim/buildings.js";
@@ -125,6 +125,18 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (!input) {
         return;
       }
+      const prev = this.moveIntents.get(client.sessionId);
+      if (prev) {
+        if (!input.buildIntent && prev.buildIntent) {
+          input.buildIntent = prev.buildIntent;
+        }
+        if (!input.sellIntent && prev.sellIntent) {
+          input.sellIntent = prev.sellIntent;
+        }
+        if (!input.upgradeIntent && prev.upgradeIntent) {
+          input.upgradeIntent = prev.upgradeIntent;
+        }
+      }
       this.moveIntents.set(client.sessionId, input);
       const player = this.state.players.get(client.sessionId);
       if (player) {
@@ -151,7 +163,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
 
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
-      applyQuestClaim(this.state, client.sessionId, message);
+      void applyQuestClaim(this.state, client.sessionId, message);
     });
 
     this.onMessage(MESSAGE.CLAIM_PARTY_QUEST, (client, message: unknown) => {
@@ -240,6 +252,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.lifetimeBossesKilled = 0;
     player.maxWaveReached = this.state.waveIndex || 1;
     player.playTimeSeconds = 0;
+    player.signupBonusReady = 0;
+    player.questSignupBonus = 0;
     player.questKillZombies = 0;
     player.questReachWave = 0;
     player.questBuildStructures = 0;
@@ -251,6 +265,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.partyQuestKillZombies = 0;
     player.partyQuestKillBosses = 0;
     player.partyQuestUpgradeTowers = 0;
+    player.partyQuestReachWave = 0;
     player.swordUnlocked = false;
     player.bowUnlocked = false;
     player.hammerUnlocked = false;
@@ -272,6 +287,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.isAdmin = process.env.NODE_ENV !== "production";
     this.state.players.set(client.sessionId, player);
     ensureParty(this.state, player.partyId);
+    syncMaxWaveReached(this.state);
     this.joinedAt.set(client.sessionId, Date.now());
     this.hash.upsertPlayer(client.sessionId, player.x, player.y);
     this.moveIntents.set(client.sessionId, {
@@ -367,6 +383,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.regen.lastHitRemaining.delete(sessionId);
     this.lastEmojiAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
+    forgetClerkUser(sessionId);
     if (!partyHasMembers(this.state, partyId)) {
       removePartyBuildings(this.state, partyId, this.buildings);
     }
