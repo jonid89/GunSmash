@@ -474,3 +474,10 @@
 - [ ] Authenticated players can equip premium colors and the changes sync to other players.
 - [ ] Server successfully blocks unauthorized attempts to equip premium colors (forcing a fallback or ignoring the request).
 
+## 72. Real Clerk Authentication
+- [ ] In-game "Log In" button opens Clerk's prebuilt authentication modal without redirecting the page.
+- [ ] Client correctly fetches the session token and sends it via the `authenticate` room message.
+- [ ] Server successfully verifies the token using the Clerk secret key before setting the `isAuthenticated` flag.
+- [ ] The auth UI updates to show a "Manage Account" button that opens the Clerk user profile.
+- [ ] Premium colors unlock for authenticated users and correctly sync across the network.
+

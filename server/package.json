@@ -16,6 +16,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@clerk/backend": "^3.23.1",
     "@colyseus/core": "^0.18.11",
     "@colyseus/schema": "^5.0.27",
     "@colyseus/ws-transport": "^0.18.2",

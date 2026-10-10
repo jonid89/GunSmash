@@ -329,10 +329,14 @@
 #controls-hint-body div {
   margin-top: 2px;
 }
-#login-open {
+#auth-controls {
+  margin: 0 0 10px;
+}
+#login-open,
+#account-open {
   display: block;
   width: 100%;
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   padding: 6px 10px;
   border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 6px;
@@ -341,9 +345,15 @@
   font: inherit;
   cursor: pointer;
 }
-#login-open:disabled {
-  opacity: 0.7;
-  cursor: default;
+#login-open[hidden],
+#account-open[hidden] {
+  display: none;
+}
+#auth-privacy {
+  margin: 0;
+  color: var(--ui-muted, #a1a1aa);
+  font-size: 0.7em;
+  line-height: 1.35;
 }
 #auth-needed {
   position: fixed;
@@ -373,69 +383,6 @@
 }
 #auth-needed[hidden] {
   display: none;
-}
-#auth-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  pointer-events: auto;
-}
-#auth-modal[hidden] {
-  display: none;
-}
-#auth-modal-card {
-  width: min(360px, calc(100vw - 32px));
-  padding: 18px 18px 14px;
-  border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 12px;
-  background: rgba(24, 24, 27, 0.98);
-}
-#auth-modal-card h2 {
-  margin: 0 0 8px;
-  font-size: 1.1em;
-}
-#auth-modal-card p {
-  margin: 0 0 14px;
-  color: var(--ui-muted, #a1a1aa);
-  font-size: 0.85em;
-}
-#auth-modal-card label {
-  display: block;
-  margin: 10px 0 4px;
-  font-size: 0.75em;
-  color: var(--ui-muted, #a1a1aa);
-}
-#auth-modal-card input {
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 6px;
-  background: #18181b;
-  color: var(--ui-text, #e8e8ed);
-  font: inherit;
-}
-#auth-google,
-#auth-email-form button,
-#auth-cancel {
-  width: 100%;
-  margin: 0 0 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--ui-border, #3f3f46);
-  border-radius: 6px;
-  background: var(--ui-panel, #27272a);
-  color: var(--ui-text, #e8e8ed);
-  font: inherit;
-  cursor: pointer;
-}
-#auth-google {
-  background: #2563eb;
-  border-color: #1d4ed8;
 }
 #controls-hint-close {
   margin: 0;

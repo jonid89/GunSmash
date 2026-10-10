@@ -2,26 +2,34 @@
 export const APPEARANCE = {
   skin: {
     free: [
-      0xffdfba,
-      0x795419,
       0x7eb6d4,
+      0xce8b7e,
+      0xdcba93,
+      0x947036,
+      0x4e3816,
     ],
     premium: [
-      0xefd36a,
+      0x87bc6a,
       0xe08b7a,
-      0xc4a3dc,
+      0x7a7b82,
+      0x8d6eea,
+      0xe5b3e9,
     ],
   },
   shirt: {
     free: [
-      0x60594d,
+      0x4c3b1e,
       0x2f9e44,
       0x1c7ed6,
+      0x7eb6d4,
+      0xce8b7e,
     ],
     premium: [
       0xeab308,
-      0xc92a2a,
+      0xbe4343,
+      0xd98f0e,
       0x7048e8,
+      0x7a7b82,
     ],
   },
 } as const;

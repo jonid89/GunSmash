@@ -59,7 +59,11 @@
     <div id="boss-hud" hidden></div>
     <div id="controls-hint">
       <div id="controls-hint-body">
-        <button type="button" id="login-open">Sign Up / Log In</button>
+        <div id="auth-controls">
+          <button type="button" id="login-open">Sign Up / Log In</button>
+          <button type="button" id="account-open" hidden>Manage Account</button>
+          <p id="auth-privacy">Your email is strictly used for authentication. We never share your data or send spam.</p>
+        </div>
         <strong>Controls</strong>
         <div>WASD - move</div>
         <div>Left click - attack, harvest, or repair</div>
@@ -74,19 +78,6 @@
     <div id="spawn-banner" hidden>Gather resources and build a base before the night...</div>
     <div id="tutorial-hint" hidden></div>
     <div id="auth-needed" hidden>Need Log-in</div>
-    <div id="auth-modal" hidden>
-      <div id="auth-modal-card" role="dialog" aria-labelledby="auth-modal-title" aria-modal="true">
-        <h2 id="auth-modal-title">Sign Up / Log In</h2>
-        <p>Sign in without leaving the match. Premium colors unlock after the server confirms your account.</p>
-        <button type="button" id="auth-google">Continue with Google</button>
-        <form id="auth-email-form">
-          <label for="auth-email">Email</label>
-          <input id="auth-email" type="email" autocomplete="username" placeholder="you@example.com" />
-          <button type="submit">Continue with email</button>
-        </form>
-        <button type="button" id="auth-cancel">Cancel</button>
-      </div>
-    </div>
     <div id="top-right">
       <div id="audio-controls">
         <label>Vol <input id="volume" type="range" min="0" max="100" value="70" /></label>
@@ -223,7 +214,11 @@
     <aside id="looks" aria-label="Looks">
       <div id="looks-header">
         <span>Looks</span>
-        <button type="button" id="looks-close">Close</button>
+        <div id="looks-header-actions">
+          <button type="button" id="looks-login">Log In</button>
+          <button type="button" id="looks-account" hidden>Manage Account</button>
+          <button type="button" id="looks-close">Close</button>
+        </div>
       </div>
       <div id="looks-content"></div>
     </aside>

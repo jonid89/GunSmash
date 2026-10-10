@@ -1,20 +1,25 @@
+import { verifyToken } from "@clerk/backend";
 import type { AuthenticatePayload } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
-export function applyAuthenticate(state: GameState, sessionId: string, payload: unknown): boolean {
+export async function applyAuthenticate(
+  state: GameState,
+  sessionId: string,
+  payload: unknown,
+): Promise<boolean> {
   const player = state.players.get(sessionId);
   const token = parseAuthToken(payload);
-  if (!player || !token || !verifyAuthToken(token)) {
+  const secretKey = process.env.CLERK_SECRET_KEY?.trim();
+  if (!player || !token || !secretKey) {
+    return false;
+  }
+  try {
+    await verifyToken(token, { secretKey });
+  } catch {
     return false;
   }
   player.isAuthenticated = true;
   return true;
-}
-
-/** Mock IdP verification. Replace with Firebase/Supabase token checks later. */
-export function verifyAuthToken(token: string): boolean {
-  const trimmed = token.trim();
-  return trimmed.length > 0 && trimmed !== "invalid";
 }
 
 function parseAuthToken(payload: unknown): string | undefined {

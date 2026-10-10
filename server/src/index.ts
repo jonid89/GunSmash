@@ -1,6 +1,9 @@
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
+import { loadServerEnv } from "./env.js";
 import { GameRoom } from "./rooms/GameRoom.js";
+
+loadServerEnv();
 
 const port = Number(process.env.PORT) || 2567;
 

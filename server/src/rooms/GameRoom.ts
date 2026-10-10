@@ -147,7 +147,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
 
     this.onMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
-      applyAuthenticate(this.state, client.sessionId, message);
+      void applyAuthenticate(this.state, client.sessionId, message);
     });
 
     this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
