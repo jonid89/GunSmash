@@ -520,3 +520,7 @@
 - [ ] **Packet Flood Guard:** Spamming inputs or Shop clicks at an extreme rate (macro) does not disconnect the client but correctly drops inputs exceeding 30/sec without crashing the server.
 - [ ] **Origin Lock:** The server successfully connects from `localhost` in development and the verified `vercel.app` domains in production.
 
+## 80. Admin Handshake & Final Privacy
+- [ ] **Admin Hotkey:** In a live session, pressing `F8` or `~` opens a password prompt. Entering the correct `ADMIN_SECRET` reveals the Cheats/Debug UI. Incorrect passwords do nothing.
+- [ ] **UI Toggle:** Once authenticated, pressing the hotkey toggles the UI visibility on and off.
+- [ ] **StateView Expansion:** Quest flags and unlocks are successfully hidden from other clients' network payloads.

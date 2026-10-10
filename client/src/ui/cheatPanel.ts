@@ -8,6 +8,10 @@ function localIsAdmin(room: Room): boolean {
   return Boolean(player?.isAdmin);
 }
 
+function revealAdminUi(): void {
+  document.body.classList.add("admin-tools-open");
+}
+
 function sendCheat(room: Room, payload: { command: string; value?: string; args?: string[] }): void {
   if (!localIsAdmin(room)) {
     addLog("cheat ignored, admin: false (production server)");
@@ -16,23 +20,22 @@ function sendCheat(room: Room, payload: { command: string; value?: string; args?
   room.send(MESSAGE.CHEAT, payload);
 }
 
-export function startAdminToolsToggle(): () => void {
-  const trigger = document.getElementById("admin-tools-trigger");
-  if (!(trigger instanceof HTMLButtonElement)) {
-    return () => {};
+function isTypingTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
   }
-  const onClick = (event: Event): void => {
-    if (!(event instanceof MouseEvent) || event.detail !== 3) {
-      return;
-    }
-    event.preventDefault();
-    window.getSelection()?.removeAllRanges();
-    document.body.classList.toggle("admin-tools-open");
-  };
-  trigger.addEventListener("click", onClick);
-  return () => {
-    trigger.removeEventListener("click", onClick);
-  };
+  if (target.isContentEditable) {
+    return true;
+  }
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+function isAdminHotkey(event: KeyboardEvent): boolean {
+  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) {
+    return false;
+  }
+  return event.code === "F8" || event.code === "Backquote";
 }
 
 export function startCheatPanel(room: Room): () => void {
@@ -41,19 +44,34 @@ export function startCheatPanel(room: Room): () => void {
     return () => {};
   }
 
+  if (localIsAdmin(room)) {
+    revealAdminUi();
+  }
+
   room.onMessage(MESSAGE.AUTH_ADMIN_OK, () => {
+    revealAdminUi();
     addLog("Admin access granted");
   });
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (!isAdminHotkey(event) || isTypingTarget(event.target)) {
+      return;
+    }
+    event.preventDefault();
+    if (localIsAdmin(room)) {
+      document.body.classList.toggle("admin-tools-open");
+      return;
+    }
+    const secret = window.prompt("Password");
+    if (!secret) {
+      return;
+    }
+    room.send(MESSAGE.AUTH_ADMIN, { secret });
+  };
 
   const onClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) {
-      return;
-    }
-    if (target.id === "admin-auth") {
-      const input = document.getElementById("admin-secret");
-      const secret = input instanceof HTMLInputElement ? input.value : "";
-      room.send(MESSAGE.AUTH_ADMIN, { secret });
       return;
     }
     if (target.id === "cheat-collisions") {
@@ -95,8 +113,10 @@ export function startCheatPanel(room: Room): () => void {
     sendCheat(room, { command });
   };
 
+  window.addEventListener("keydown", onKey);
   panel.addEventListener("click", onClick);
   return () => {
+    window.removeEventListener("keydown", onKey);
     panel.removeEventListener("click", onClick);
   };
 }
