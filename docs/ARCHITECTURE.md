@@ -1,354 +1,369 @@
-# Architecture Design Document — v1 (approved)
+# Architecture
 
-**Product:** 2D multiplayer top-down survival / base-building (Zombs.io-class)  
-**Stack:** Colyseus (authoritative rooms) · Vite + PixiJS · TypeScript both sides · pnpm workspaces  
-**Priority:** Stability and easy iteration over clever netcode
+**Product:** Nomad Defense — 2D multiplayer top-down survival / base-building (Zombs.io-class).  
+**Status:** This document describes the **live codebase**, not the original v1 sketch.
 
-This is an **instance-based room game**, not a persistent MMO. One Colyseus `GameRoom` is one match: a handful of players, a gold stash, buildings, waves of zombies. When the stash dies or the party leaves, the room dies.
-
----
-
-## Design principles
-
-1. **Server is the only truth.** Clients send *intents* (move, aim, fire, build). They never send positions, HP, gold, or “I hit zombie X.”
-2. **Colyseus Schema is the network model.** Do not add a custom binary protocol, protobuf layer, or snapshot codec in v1. Colyseus already deltas Schema fields over WebSocket.
-3. **Feel is simple.** Local player movement is applied immediately and corrected if the server disagrees. Everyone else (including zombies) is **interpolated** from recent patches. No lag-compensation rewind, no client combat replica, no GGPO-style rollback in v1.
-4. **Systems over a full ECS.** Entity data lives in Schema `Map`s. Server “systems” are plain functions run in a fixed tick order. A real ECS and area-of-interest (AOI) filters wait until a full-room sync is actually too heavy.
-5. **Shared code is data + pure helpers only.** Combat numbers, grid math, and input bit flags live in `/shared`. Simulation that mutates the world lives only on the server.
-
-**Target scale for v1:** ~4–8 players per room (hard cap 16), ~80 zombies, buildings limited by a stash radius, patch + sim at **20 Hz**.
+The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`"game"`) is one match: players, a party Castle (stash), buildings, resource nodes, and day/night zombie waves. There is no account-bound world save; Clerk only gates cosmetics and a one-time signup gem bonus.
 
 ---
 
-## 1. State schema
+## Design principles (still true)
 
-### Root: `GameState`
+1. **The server is the only truth.** Clients send intents (move, aim, fire, harvest, build, shop). They never send positions, HP, wallets, or “I hit zombie X.”
+2. **Colyseus Schema is the network model.** `@colyseus/schema` 5 deltas fields over WebSocket. There is no custom binary protocol, protobuf layer, or snapshot codec.
+3. **No Box2D, no lag-comp rewind, no full ECS.** Collision is circles/capsules vs AABBs plus a server spatial hash. Combat is resolved on the 20 Hz tick from the latest intent.
+4. **Shared code is data and pure helpers.** Balance lives in `shared/src/config`. Simulation that mutates the world lives only on the server.
+5. **Full-room sync, with per-client private fields.** There is no area-of-interest filter. Privacy uses Schema `.view()` + `StateView` so other clients never receive wallet, admin, quest flags, or unlocks.
 
-One Schema instance per room.
-
-| Field | Role |
-|---|---|
-| `tick` | Monotonic sim tick (uint32). Clients use it to order interpolation samples. |
-| `mapSeed` | Deterministic map / resource layout. |
-| `waveIndex`, `wavePhase` | Wave director (idle / spawning / combat / rest). |
-| `daytime` | Optional cycle; can start as a derived display of wave phase. |
-| `players` | `MapSchema<Player>` keyed by **Colyseus `sessionId`** |
-| `zombies` | `MapSchema<Zombie>` keyed by server-issued `z_{n}` |
-| `buildings` | `MapSchema<Building>` keyed by `b_{n}` |
-| `projectiles` | `MapSchema<Projectile>` keyed by `p_{n}` — **slow projectiles only** |
-
-**Never put on Schema:** spatial hash, AI path scratch, attack cooldowns, last raw input, rate-limit counters. Those stay in `Room` memory. Syncing them wastes bandwidth and leaks internals.
-
-Colyseus needs **flat, delta-friendly fields** (`@type("number")`, `@type("string")`, nested Schema objects in Maps). Avoid arrays of anonymous objects, `any`, and deep non-Schema trees.
-
-### `Player`
-
-| Synced field | Notes |
-|---|---|
-| `x`, `y` | World pixels, server-integrated |
-| `aim` | Radians or 0–255 quantized angle (prefer quantized later; float is fine for v1) |
-| `hp` | Integer |
-| `gold`, `wood`, `stone` | Inventory; extend with more resources in shared constants, not ad-hoc client fields |
-| `weapon` | Enum id from `/shared` |
-| `lastProcessedSeq` | Last input sequence the server accepted — required for local correction |
-
-Optional later: `name`, `partyId`, `alive`. Keep cosmetics out of the hot path if they rarely change (they still belong on Schema; they just patch rarely).
-
-### `Zombie`
-
-| Synced | Server-only (not Schema) |
-|---|---|
-| `type`, `x`, `y`, `hp`, `state` (idle / chase / attack / dead-pending) | `targetSessionId`, steer velocity, attack cooldown, path |
-
-Do **not** sync velocity unless interpolation looks bad. Two position samples at 20 Hz are enough for lerp.
-
-### `Building`
-
-| Synced | Notes |
-|---|---|
-| `type`, `tier` | From shared catalog (wall, door, tower, stash, harvester, …) |
-| `ownerId` | `sessionId` or party id |
-| `cellX`, `cellY` | Integer grid cells, not pixels |
-| `hp` | |
-
-Gold **stash** is a building with a well-known type (and usually one per room). Win/lose is “stash hp > 0”, not a special snowflake entity outside the map.
-
-Tower **fire cooldown** stays server-only. Clients only need to see the tower exist and, if you want juice, a one-shot “shot” event.
-
-### `Projectile` vs hitscan
-
-Zombs-like guns are mostly **hitscan** or very fast. Putting every bullet in Schema is the fastest way to melt bandwidth.
-
-**v1 rule:**
-
-- **Hitscan / instant tower shots:** not in Schema. Server ray/circle query → damage. Client gets a Colyseus **message** (`shot`) for VFX only.
-- **Slow projectiles** (if you add them): Schema row with `kind`, `x`, `y`, `vx`, `vy`, `ownerId`, short TTL. Hard cap (~40).
-
-You can add a `Projectile` Map on day one and leave it empty so the client already has `onAdd`/`onRemove` hooks.
-
-### What Colyseus already does for you
-
-You do **not** design opcodes, delta baselines, or keyframes. Colyseus:
-
-- Maintains Schema
-- Sends binary patches to clients
-- Fires `onAdd` / `onRemove` / `onChange` on the client
-
-Your job is to **mutate Schema only from the 20 Hz tick** (plus join/leave), not from random async handlers mid-frame.
-
-### Caps (full-room sync, no AOI)
-
-| Entity | Soft cap | Why |
-|---|---|---|
-| Players | 16 | Social + CPU |
-| Zombies | ~80 | Full sync + AI |
-| Buildings | stash radius × grid | Placement rules |
-| Projectiles | ~40 | Optional Map |
-
-When these break, add **AOI / `filterBy`** — do not start there.
+**Scale:** hard cap **16** players per room (`GAME_CONFIG.WORLD.MAX_PLAYERS`). Map is **4000×4000** world pixels, **48** px grid.
 
 ---
 
-## 2. Server logic
+## 1. Tech stack and hosting
 
-### Room lifecycle
-
-`GameRoom` extends `Room<GameState>`.
-
-| Hook | Responsibility |
+| Layer | Live stack |
 |---|---|
-| `onCreate` | `setState(new GameState)`, `setSimulationInterval(50)`, `setPatchRate(50)`, load map from `mapSeed`, spawn stash, register message handlers |
-| `onJoin` | Create `Player` at spawn, grant starter resources, refuse if room full |
-| `onLeave` | Remove player; orphan or transfer buildings per a single rule (v1: buildings remain, ownerId may go stale) |
-| `onDispose` | Drop room-only memory (spatial hash, AI) |
+| Monorepo | pnpm workspaces: `@zombs/client`, `@zombs/server`, `@zombs/shared` |
+| Language | TypeScript 7, ESM |
+| Server | Node, Express 5, Colyseus **0.18** (`@colyseus/core`, `@colyseus/ws-transport`), Schema **5** |
+| Client | Vite 8, PixiJS **8**, `@colyseus/sdk` 0.18 |
+| Auth | Clerk: `@clerk/clerk-js` (CDN UI) on the client, `@clerk/backend` `verifyToken` on the server |
+| Sim clock | `setSimulationInterval` every **50 ms** (20 Hz). `dt` is always `1/20` |
+| Transport | WebSocket (default `ws` + Express). Not uWebSockets |
 
-Matchmaking: Colyseus **Lobby / `matchMaker.joinOrCreate("game", { … })`**. One room type `game` for v1. No sharding, no Redis in the tick path.
+### Hosting
 
-Transport: default Colyseus **`ws` + Express**. Skip uWebSockets until deploy is boring.
+| Piece | Where |
+|---|---|
+| Game server | Render Colyseus, `wss://nomad-defense.onrender.com` |
+| Client | Vercel, production `https://nomad-defense.vercel.app` (previews `nomad-defense-*.vercel.app`) |
+| Local | `pnpm dev` → Vite `:5173` + Colyseus `:2567` (`VITE_SERVER_URL=ws://localhost:2567`) |
+| Client vs remote server | `pnpm dev:client:remote` (Vite `--mode remote`) |
 
-### Input protocol (client → server)
+Shared config changes require `pnpm --filter @zombs/shared build` then a refresh. There is no JSON game-data loader; numbers are compiled TypeScript.
 
-One message type, e.g. `"input"`, sent at **20 Hz** (sample from the 60 Hz render loop; do not send every frame).
+### Environment
 
-Conceptual payload:
+**Server** (`server/.env`, gitignored; `server/.env.example` is the template):
 
-- `seq` — monotonically increasing
-- `moveX`, `moveY` — desired stick, expected in `[-1, 1]`
-- `aimX`, `aimY` or `aim` — look direction
-- `bits` — fire, harvest, interact
-- `build` — optional `{ type, cellX, cellY }` only when placing
+| Variable | Role |
+|---|---|
+| `PORT` | Listen port (default 2567) |
+| `ADMIN_SECRET` | Password for `AUTH_ADMIN` |
+| `CLERK_SECRET_KEY` | Token verification + `privateMetadata` for signup bonus |
+| `CORS_ORIGINS` | Optional extra production origins, comma-separated |
+| `NODE_ENV` | `production` enables origin lock |
 
-The Room **stores the latest input per session** (overwrite). It does not queue 60 samples per second.
+**Client** (Vite `VITE_*` only; never put Clerk secrets here):
 
-### Validation (drop, don’t argue)
+| Variable | Role |
+|---|---|
+| `VITE_SERVER_URL` | Colyseus WebSocket URL |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Clerk CDN + `clerk.load` |
 
-On receive or at tick start:
+Local vs Render: local `.env` does **not** deploy. Render env vars are independent.
 
-- Clamp move vector length to 1
-- Ignore NaN / non-finite
-- Rate-limit fire using **server** weapon cooldown from `/shared`, not client timestamps
-- Build: adjacent to player, cell empty, in stash radius, resources sufficient, type unlocked
-- Harvest: in range of a node
-- Never apply client-supplied `x` / `y` / `hp`
+### Clerk integration
 
-Invalid **build/fire** is dropped. Movement still applies from the clamped stick. Always advance `lastProcessedSeq` for that `seq` so the client can stop waiting.
+1. Client loads Clerk from the Clerk frontend CDN (`clerk.browser.js` + `ui.browser.js`), then `clerk.load({ clerkUICtor, localization })`.
+2. Sign In / User Profile are Clerk prebuilt modals (`openSignIn`, `openUserProfile`). Delete-account copy is set in `clerk.load` localization (`userProfile.deletePage`), not in `openUserProfile` options.
+3. On session change the client sends `MESSAGE.AUTHENTICATE` with `{ token }` from `clerk.session.getToken()`, or `{ token: "" }` on sign-out.
+4. Server `applyAuthenticate` calls `verifyToken`. Empty token **unauthenticates** and strips premium looks. Missing `CLERK_SECRET_KEY` fails closed.
+5. `player.isAuthenticated` is public schema (needed so other clients see premium tints as legitimate). Signup bonus readiness and claim flags are **private** `.view()` fields.
+6. Claiming the Sign-Up quest writes `privateMetadata.claimedSignupBonus` via Clerk Backend so it cannot be farmed per session.
 
-### Movement
-
-- Speed and collision radii live in `/shared`
-- Each tick: `pos += clamp(move) * speed * dt`
-- Collide players vs **building AABBs** and **map bounds**
-- **No Box2D.** Circles for actors, AABB for buildings, occupancy grid for placement
-- **One uniform spatial hash** on the server (cell ~64–128 px) for collision, AI queries, and tower targeting
-
-Zombies never send input. AI writes their `x,y` the same way players do.
-
-### Game loop (fixed order every 50 ms)
-
-1. **Input** — copy last validated intent onto sim
-2. **Move players**
-3. **Zombie AI** — acquire target, steer, melee if in range and cooldown ready
-4. **Towers** — nearest zombie in range; hitscan or spawn projectile
-5. **Projectiles** — integrate, hit-test, delete
-6. **Combat resolve** — apply queued damage, deaths, loot
-7. **Waves / stash** — spawn, phase, lose condition
-8. **Cleanup** — `map.delete` dead entities; `tick++`
-
-Do not interleave damage inside movement. A single resolve step makes bugs obvious.
-
-`dt` is **always 0.05**. Do not use wall-clock deltas inside combat.
-
-### Events (unreliable juice, not truth)
-
-Use Colyseus `client.send` / `broadcast` for one-shots: `shot`, `playerDied`, `waveStart`, `buildingDestroyed`. HP and existence still come from Schema. If an event is lost, the world is still correct; VFX just skips.
+Premium skin/shirt IDs are rejected unless `isAuthenticated`. Server replies `NEEDS_LOGIN` if a guest tries them.
 
 ---
 
-## 3. Client: PixiJS reading Colyseus state
-
-### Responsibilities
-
-| Module | Does |
-|---|---|
-| Net | `Client.joinOrCreate`, hold `room.state` |
-| Input | Keyboard/pointer → 20 Hz `input` messages + local predict |
-| Interp | Snapshot buffer of remote transforms keyed by entity id + `tick` |
-| Render | Pixi world layers + camera |
-| HUD | Gold, wave, inventory (DOM or Pixi; **not** for world sprites) |
-
-Pixi is a **view**. It does not own HP or decide hits.
-
-### Binding Schema → sprites
-
-- `state.players.onAdd` / `onRemove` (same for zombies, buildings, projectiles)
-- Create/destroy a view object keyed by Schema id
-- **Do not** set `sprite.x = player.x` every `onChange` as the only motion model — that stutters at 20 Hz
-
-### Interpolation (remotes)
-
-Colyseus patches ~every 50 ms. Render at 60 Hz.
-
-1. Each patch, record `{ tick, x, y }` (and `aim` if needed) per entity.
-2. Render **~100 ms behind** the latest patch (about two sim ticks).
-3. Lerp between the two samples that straddle `now - interpDelay`.
-4. Buildings barely move; interp still works (they’ll sit still).
-
-If a packet is late, hold the last pose; do not extrapolate zombies in v1 (extrapolation looks like rubber-banding when they turn).
-
-### Local player (the only prediction)
-
-Waiting 50–150 ms to move your own character feels bad.
-
-- Apply stick to a **local pose** every render frame (same speed constant as server).
-- Camera follows **local pose**.
-- When a patch arrives, compare to `lastProcessedSeq`.
-- If error **≤ ~16 px**, lerp toward server.
-- If error is large (collision you didn’t see), **snap**.
-
-Do **not** replay a buffer of inputs against a client physics clone in v1. That is the next upgrade if this still feels spongy.
-
-Combat: local **muzzle flash** on click; actual damage only when Schema HP or a `shot` event arrives. You will miss visually sometimes. That is acceptable for v1.
-
-### Pixi structure
-
-- Stage → `world` container (camera) → layers: ground, buildings, actors, fx
-- `ui` stays untransformed
-- Camera: `world.position = screenCenter - localPose`
-- Cull sprites outside an expanded viewport if counts grow; v1 can draw everything in-room
-
-Asset pipeline can stay trivial (colored circles/rects) until netcode is stable. Do not block architecture on art.
-
-### Clock summary
-
-| Clock | Rate | Owner |
-|---|---|---|
-| Sim + Schema patch | 20 Hz | Server Room |
-| Input send | 20 Hz | Client |
-| Render | ~60 Hz rAF | PixiJS |
-| Interp delay | ~100 ms | Client |
-
----
-
-## 4. Monorepo structure (pnpm)
-
-Three workspaces at the repo root — **not** `apps/` + extra protocol packages. Turbo is optional later; v1 is three `package.json`s and TypeScript project references.
+## 2. Repository layout
 
 ```
 zombs-clone/
-  package.json                 # private root: pnpm scripts, dev concurrently
-  pnpm-workspace.yaml          # packages: ['client', 'server', 'shared']
-  tsconfig.base.json           # strict, shared compiler options
-  .gitignore
-  README.md
-
-  shared/
-    package.json               # name: @zombs/shared, no runtime server deps
-    tsconfig.json              # composite; referenced by client + server
-    src/
-      index.ts                 # public barrel
-      constants.ts             # tick rate, speeds, caps, grid size
-      protocol.ts              # input message shape, event names (types only)
-      math/
-        vec2.ts
-        grid.ts                # world ↔ cell
-      catalogs/
-        weapons.ts             # cooldown, damage, range (data)
-        buildings.ts           # cost, hp, size, tower range
-        zombies.ts             # hp, speed, melee
-        waves.ts               # spawn tables
-
-  server/
-    package.json               # @zombs/server — colyseus, express, ws, @zombs/shared
-    tsconfig.json
-    src/
-      index.ts                 # HTTP + Colyseus Server listen
-      rooms/
-        GameRoom.ts            # lifecycle, messages, simulationInterval
-      state/
-        GameState.ts
-        Player.ts
-        Zombie.ts
-        Building.ts
-        Projectile.ts
-      sim/
-        tick.ts                # ordered system list
-        input.ts               # validate + store
-        movement.ts
-        ai.ts
-        combat.ts
-        towers.ts
-        projectiles.ts
-        waves.ts
-        spatialHash.ts         # server-only
-      types/
-        inputBuffer.ts         # sessionId → last input (not Schema)
-
-  client/
-    package.json               # @zombs/client — vite, pixi.js, colyseus.js, @zombs/shared
-    tsconfig.json
-    index.html
-    vite.config.ts
-    src/
-      main.ts                  # boot Pixi + join room
-      net/
-        colyseus.ts            # client, room, sendInput
-      input/
-        sample.ts              # 60 Hz sample, 20 Hz send
-      interp/
-        buffer.ts              # tick-indexed poses
-        localPlayer.ts         # predict + snap/lerp
-      render/
-        app.ts                 # Pixi application
-        camera.ts
-        layers.ts
-        views/
-          PlayerView.ts
-          ZombieView.ts
-          BuildingView.ts
-      ui/
-        hud.ts                 # wave, resources, build bar
+  client/          Vite + PixiJS + Colyseus SDK + Clerk CDN loader
+  server/          Colyseus GameRoom + sim + Clerk verify
+  shared/          GAME_CONFIG, catalogs, protocol message names, math
+  docs/            ARCHITECTURE.md, TESTING.md
+  scripts/         atlas packer (build:atlas)
 ```
 
-**Dependency rule:** `client` and `server` depend on `shared`. `shared` depends on neither. Schema **classes** live on the **server** (`@colyseus/schema`). `shared` holds the **field lists as types/constants** so the client does not import Node/Colyseus server packages. The client’s runtime types come from `colyseus.js` inferred state plus duplicated type shapes in `shared` if needed.
+**Dependency rule:** `client` and `server` depend on `@zombs/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
 
-**Dev loop:** `pnpm --filter @zombs/server dev` and `pnpm --filter @zombs/client dev`. Root script can run both. Colyseus default port (e.g. 2567); Vite proxies `/colyseus` or the client uses `VITE_COLYSEUS_URL`.
+Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
 
-**Out of v1 tree on purpose:** `packages/protocol`, `packages/sim`, Turbo, Docker, Redis. Add when a real pain appears.
+Art: `client/public/atlas.png` + `atlas.json`, mapped by `visualId` in config.
 
 ---
 
-## Explicitly deferred
+## 3. Network flow
 
-| Item | Revisit when |
+```
+Browser (Vite)
+  → Clerk CDN (optional sign-in)
+  → Colyseus SDK joinOrCreate("game") | joinById | reconnect
+      HTTP matchmake (CORS) then WebSocket
+Server GameRoom
+  onAuth (IP cap) → onJoin (Player + StateView)
+  20 Hz tick mutates Schema
+  Colyseus patches state; broadcasts one-shot VFX messages
+```
+
+### Join / party / reconnect
+
+- **Public Play:** `joinOrCreate("game", { name })`. `partyId` defaults to that client’s `sessionId` (a party of one).
+- **Invite:** URL `?room=<roomId>&party=<partyId>`. Client `joinById`. Server accepts `partyId` only if that party already exists in the room; otherwise the joiner stays a solo party keyed by session id.
+- **Reconnect:** `reconnectionToken` in `localStorage`, window **180 s**. Player entity is kept; movement idles. `onReconnect` / `allowReconnection` restore presence and re-attach `StateView`.
+- **Leave after timeout:** player removed; if the party has no members, party buildings are wiped.
+
+### Tick and input
+
+| Clock | Rate | Owner |
+|---|---|---|
+| Simulation | 20 Hz (`TICK_MS = 50`) | `GameRoom.setSimulationInterval` |
+| Schema patches | Colyseus default (tied to room encoder; sim mutates at 20 Hz) | Server |
+| Input send | 20 Hz, **skipped if unchanged** | `client/src/input/sample.ts` |
+| Render | Pixi ticker (~60 Hz) | Client |
+
+Input payload: `seq`, clamped `moveX/moveY`, `aim`, fire/harvest/melee/potion flags, `weapon`, optional `buildIntent` / `sellIntent` / `upgradeIntent`. Server **overwrites** the latest intent per session (no 60 Hz queue). Build intents are merged so a held drag-place is not dropped by a later move-only packet.
+
+The client **does not** predict physics. Camera follows `player.x/y` from Schema. Sprite walk cycles are cosmetic.
+
+### Messages (not Schema)
+
+Defined in `shared/src/protocol.ts` `MESSAGE`:
+
+| Direction | Types |
 |---|---|
-| AOI / Schema filters | Full-room patches get expensive |
-| Lag compensation | Hitscan vs other players feels unfair |
-| Full prediction + input replay | Snap/lerp local move still feels bad |
-| Persistence | You want accounts / loadouts |
-| uWebSockets | `ws` is the bottleneck (it won’t be first) |
+| C→S | `input`, `buy_item`, `upgrade_weapon`, `set_looks`, `claim_quest`, `claim_party_quest`, `authenticate`, `auth_admin`, `cheat`, `cheat_heal`, `emoji` |
+| S→C | `shot`, `tower_shot`, `sword_swing`, `collect_vfx`, `puke_shot`, `boomer_fuse`, `boomer_explode`, `base_destroyed`, `player_dead`, `building_removed`, `needs_login`, `auth_admin_ok`, `emoji` |
+
+Hitscan, tower shots, melee, puke, and boomer FX are **events**. There is no `Projectile` Schema map. HP and existence always come from Schema; a lost VFX message only skips juice.
 
 ---
 
-## Phase 1 note
+## 4. State schema and privacy
 
-Workspace scaffolding creates the folder tree and installs Vite, PixiJS, Colyseus, and TypeScript. Gameplay simulation, PixiJS render loops, and Colyseus Schema classes are **out of Phase 1**.
+Root `GameState` (`server/src/state/GameState.ts`):
+
+| Field | Role |
+|---|---|
+| `waveIndex` | Current wave number |
+| `wavePhase` | `0` day, `1` night |
+| `phaseEndTime` | Wall-clock end of the current phase (HUD bar) |
+| `players` | `Map<sessionId, Player>` |
+| `parties` | `Map<partyId, Party>` shared quest counters |
+| `zombies` | Live enemies |
+| `resources` | Trees / rocks (type + position; depleted nodes are removed) |
+| `buildings` | Castle, walls, doors, towers |
+| `decorations` | Cosmetic grass, not collidable |
+
+There is **no** `tick`, `mapSeed`, `daytime`, or projectile map on Schema. Wave phase **is** the day/night cycle.
+
+### `StateView` (how privacy works)
+
+Colyseus 0.16+ replaced `@filter` with **`.view()` + `StateView`**.
+
+On join/reconnect the room does:
+
+```ts
+const view = new StateView();
+view.add(player);          // this client's Player instance only
+client.view = view;
+```
+
+Fields tagged `.view()` are encoded **only** for clients whose view contains that Player. Other clients still see the Player entity (position, HP, …) but tagged fields stay unset (`undefined` / default).
+
+`attachPrivateView` runs on first join, existing-session join, `onReconnect`, and successful `allowReconnection`.
+
+### Player field split
+
+**Public (everyone in the room):**
+
+- Identity / pose: `id`, `name`, `partyId`, `x`, `y`, `aim`, `weapon`, `isDead`
+- Combat vis: `hp`, `maxHp`, weapon **levels** (other clients can see equipped weapon stats)
+- Looks: `skinColor`, `shirtColor`, `isAuthenticated`
+- Kill / activity: `zombiesKilled`, all `lifetime*` counters, `maxWaveReached`, `playTimeSeconds`
+- `potions` (active stack, shown on the hotbar / library)
+
+**Private (own client only, `.view()`):**
+
+- Wallet: `wood`, `stone`, `gold`, `gems`
+- `isAdmin`
+- Quest **claim flags**: `signupBonusReady`, all `quest*` and `partyQuest*` uint8 counters
+- Inventory **unlocks**: `swordUnlocked`, `bowUnlocked`, `hammerUnlocked`, `fireballUnlocked`, `spearUnlocked`, `staffUnlocked`, `armorUnlocked`
+
+Lifetime counters used as quest *progress* are still public (they are also kill/build stats). Claimed-tier flags are private.
+
+### Other schemas
+
+**Party:** `id`, `zombiesKilled`, `bossesKilled`, `towersUpgraded`, `maxWaveReached` — public party quest progress.
+
+**Building:** `id`, `type`, `x`, `y`, `hp`, `level`, `ownerId`, `partyId`. Placement is world pixels snapped to the 48 px grid (not separate `cellX/cellY`).
+
+**Zombie:** `id`, `x`, `y`, `hp`, `type` (numeric catalog key). AI target, cooldowns, and fuses are **room memory**, not Schema.
+
+**ResourceNode / Decoration:** id, type/visual, x, y.
+
+### Server-only (never Schema)
+
+Spatial hash, last inputs, weapon/melee/harvest/potion/tower/zombie attack cooldowns, shop timestamps, packet timestamps, IP map, god/fast-move sets, gold accumulator, regen timers, death revive deadlines, Clerk userId map, reconnection set, boomer fuses.
+
+---
+
+## 5. Server simulation
+
+`stepSimulation` (`server/src/sim/tick.ts`) runs in this order every 50 ms:
+
+1. Move players (intent + collision + map clamp)
+2. Potions
+3. Harvest
+4. Building place / sell / upgrade
+5. Castle gold income
+6. Wave phase + zombie spawn
+7. Zombie AI (melee, puke, boomer fuse, stash focus)
+8. Player hitscan
+9. Melee
+10. Towers
+11. Health regen
+12. Death collect + respawn / solo wipe
+13. God-mode HP clamp
+
+### Movement and collision
+
+- Speed **260** px/s (`PLAYER.SPEED`). Fast-move cheat uses 800.
+- Move vector is clamped to unit length on receive.
+- Dead players do not move or act (`playerCanAct`).
+- Collision: `separatePlayer` vs buildings/resources/actors via spatial hash. **Doors** are walkable for players. No physics engine.
+
+### Combat
+
+Hitscan (bow, fireball, staff chain) and melee cones use shared weapon stats + **server cooldowns**. Fireball has AoE; staff chains. Hammer knockback. Zombie types include normal, skeleton, tank, dog, puker (ranged), boomer (fuse + explode), and bosses (big tank, warlock, big dog) via wave `bossBudget`.
+
+Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitscan/AoE, not Schema bullets.
+
+### Buildings
+
+- One **Castle** (`stash`) per party, limit 1. Other buildings must sit in a **360** px stash radius (does not grow with level).
+- Limits: walls/doors 50, each tower type 8. Max building level **10**. Sell refund **50%**.
+- Place / sell / upgrade require Euclidean distance **≤ 300** from the player’s **server** position. Placement has **no** shop-style cooldown (drag-build must stay responsive).
+- Cannot sell the Castle. Cannot place in another party’s stash area.
+
+### Economy
+
+- **Wood / stone:** harvest trees/rocks with pickaxe (amount scales with pickaxe level).
+- **Gold:** Castle `goldPerSecond` (**2** at the catalog base, scaled by stash level helper) paid once per second to **connected** party members. Also shop bundles, sell refunds, some quests.
+- **Gems:** quests (personal + party), shop sinks (weapons, upgrades, bundles, armor). **Not** generated passively. Death does **not** wipe gems.
+- Shop buy + weapon upgrade share a **400 ms** server cooldown (and the same lock on shop buttons client-side). Building placement is excluded.
+- Weapon shop order: pickaxe, sword, bow, hammer, spear, fireball, staff. Staff is **coming soon** (UI locked). Weapon upgrades require Castle **level ≥ 5**. Max weapon level **5**.
+
+### Day / night / waves
+
+- Phase 0 **day** 60 s, phase 1 **night** 60 s (`WAVES`). HUD uses `phaseEndTime`.
+- Night overlay alpha 0.4. Zombies spawn at night with a cap that grows with wave index. Boss budget at waves 5, 10, 15, …
+- If the Castle dies, the party’s buildings are removed (`base_destroyed`).
+
+### Death
+
+1. HP hits 0 → `isDead`, wood/stone/gold **zeroed**, gems kept, `PLAYER_DEAD` for ghost VFX (**3 s**).
+2. After 3 s, respawn at map center, full HP.
+3. If the party has **exactly one connected player**, the Castle is destroyed (solo wipe) as part of that respawn.
+
+God-mode skips death.
+
+### Parties and quests
+
+- Solo `partyId === sessionId` is normal.
+- Party quest **progress** only increments when `connectedPartySize >= 2`. Party tab is locked when alone.
+- Personal quests use lifetime stats + claim flags. Signup bonus: 50 gems, persisted in Clerk `privateMetadata`.
+
+### Chat
+
+Emoji whitelist in `GAME_CONFIG.CHAT.EMOJIS`. Server rate limit **1200 ms** per session, then `broadcast` `{ sessionId, emoji }`.
+
+---
+
+## 6. Security and anti-cheat
+
+| Control | Behavior |
+|---|---|
+| Authoritative sim | Positions, HP, wallets, builds, combat all server-side |
+| Input clamp | Finite numbers, unit move vector, known weapon/building types |
+| Attack CDs | Maps in room memory, not client timestamps |
+| Build reach | 300 px Euclidean vs server pose |
+| Shop debounce | 400 ms shared buy + weapon upgrade |
+| Emoji debounce | 1200 ms |
+| Packet flood | Rolling **30 messages / 1 s** per session; excess **dropped** (not kicked). 20 Hz input + extras fit; macros do not. `createPacketLimiter` in `bindMessage` |
+| IP cap | `onAuth`: max **4** sockets per `context.ip` **in that room**; 5th → `ServerError(403)` |
+| Origin lock | Production: HTTP CORS + WebSocket `beforeUpgrade`. Allow `https://nomad-defense.vercel.app`, `nomad-defense*.vercel.app`, and `CORS_ORIGINS`. Reject missing/non-https origins. Dev: allow all |
+| Admin | `isAdmin` always **false** on join. Only `AUTH_ADMIN` with timing-safe compare to `ADMIN_SECRET`. Cheats ignored otherwise |
+| Clerk | Verify JWT; empty token signs out |
+| Looks | Premium colors require `isAuthenticated` |
+| Privacy | Wallet / admin / quest flags / unlocks not on other clients’ encodings |
+
+Origin lock stops a random website from using the production API from a browser. A non-browser client can still spoof `Origin`; it is not a substitute for auth.
+
+**Not in this architecture:** fog of war, per-entity AOI, hiding other players’ positions, or stripping cheat **code** from the production bundle. The cheat **panel** is hidden until handshake; the JS still exists.
+
+---
+
+## 7. Admin tooling
+
+There is **no** corner hit-target and **no** password field in the DOM.
+
+1. Cheat/debug UI (`#cheats`, `#debug`, `#logs-toggle`) start `display: none`.
+2. In a live session, **F8** or **Backquote (`~`)** (ignored while typing in inputs) opens `window.prompt("Password")` and sends `AUTH_ADMIN { secret }`.
+3. On success the server sets `player.isAdmin = true` (private field) and sends `AUTH_ADMIN_OK`. The client adds `body.admin-tools-open`, which reveals cheats + Debug.
+4. Later presses of the same key **toggle** visibility if already admin. Reconnect with `isAdmin` still true re-reveals the UI.
+
+Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. Collision overlay is client-only.
+
+`ADMIN_SECRET` is local `server/.env` and/or Render env — they are not shared automatically.
+
+---
+
+## 8. Client architecture
+
+Pixi is a **view**. HUD/shop/quests/settings are DOM (`index.html` + CSS modules).
+
+| Area | Role |
+|---|---|
+| `net/colyseus.ts` | URL, join, invite query, reconnect token |
+| `net/bindWorld.ts` | Schema `onAdd`/`onChange` → sprites + local HUD |
+| `input/sample.ts` | WASD, pointer, 20 Hz input, right-click place, T sell, U upgrade |
+| `render/` | Pixi app, layers, camera zoom **2.3**, night overlay, atlas, VFX, minimap |
+| `ui/` | Start menu, dock (Looks, Quests, Shop, Library, Settings), hotbar, team HUD, tutorial |
+| `auth/clerk.ts` | CDN load + localization |
+
+Dock panels are mutually exclusive. Settings holds volume. Tutorial cues (WASD arrows, gather/build right-click icons) clear with their text prompts.
+
+Staff slot is disabled in hotbar and shop (“Coming soon…”).
+
+---
+
+## 9. Explicit non-goals (still deferred)
+
+| Item | Why it is out |
+|---|---|
+| Box2D / rigid physics | Circles + AABBs + hash |
+| Lag-compensation rewind | Hitscan uses server pose at tick |
+| Client movement prediction / input replay | Camera follows Schema |
+| Custom protocol / protobuf | Schema patches |
+| AOI / fog of war | Full-room sync except `.view()` fields |
+| uWebSockets / Redis in the tick path | Single Node process per Render service |
+| Persistent loadouts / inventory DB | Session Schema + Clerk metadata for one bonus flag |
+
+When full-room zombie/building patches get expensive, the next step is AOI or streamed collections — not a new protocol.
+
+---
+
+## 10. Dev commands
+
+```bash
+pnpm --filter @zombs/shared build   # after shared config edits
+pnpm dev                            # client :5173 + server :2567
+pnpm dev:client:remote              # Vite → Render
+pnpm typecheck
+pnpm build
+```
+
+Typecheck after gameplay/protocol phases: `@zombs/client` and `@zombs/server` (and shared if its types changed).
