@@ -1,0 +1,35 @@
+const PRODUCTION_HOST = "nomad-defense.vercel.app";
+const PREVIEW_HOST = /^nomad-defense([.-].+)?\.vercel\.app$/i;
+
+export function isOriginAllowed(origin: string): boolean {
+  if (process.env.NODE_ENV !== "production") {
+    return true;
+  }
+  if (!origin) {
+    return false;
+  }
+  let host: string;
+  try {
+    const url = new URL(origin);
+    if (url.protocol !== "https:") {
+      return false;
+    }
+    host = url.hostname;
+  } catch {
+    return false;
+  }
+  if (host === PRODUCTION_HOST || PREVIEW_HOST.test(host)) {
+    return true;
+  }
+  return extraOrigins().has(origin);
+}
+
+function extraOrigins(): Set<string> {
+  const raw = process.env.CORS_ORIGINS ?? "";
+  return new Set(
+    raw
+      .split(",")
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0),
+  );
+}

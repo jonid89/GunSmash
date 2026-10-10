@@ -515,3 +515,8 @@
 - [ ] **Shop Rate Limiting:** Purchasing items or upgrading weapons enforces a 400ms server debounce.
 - [ ] **Connection Throttling:** Attempting to open 5 or more concurrent socket connections from the same IP address in a room is blocked with 403.
 
+## 79. Security & Anti-Cheat (Network Layer)
+- [ ] **State Privacy:** Using a secondary browser/client, verify that inspecting the game state (or another player's UI if visible) shows their wood, stone, gold, gems, and `isAdmin` fields as `undefined` or default.
+- [ ] **Packet Flood Guard:** Spamming inputs or Shop clicks at an extreme rate (macro) does not disconnect the client but correctly drops inputs exceeding 30/sec without crashing the server.
+- [ ] **Origin Lock:** The server successfully connects from `localhost` in development and the verified `vercel.app` domains in production.
+

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { Room, ServerError } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
+import { StateView } from "@colyseus/schema";
 import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
@@ -14,6 +15,7 @@ import {
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase, forgetShopCooldown } from "../sim/shop.js";
+import { createPacketLimiter } from "../sim/packetRate.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
 import { applyAuthenticate, forgetClerkUser } from "../sim/auth.js";
 import { applyLooks } from "../sim/looks.js";
@@ -54,6 +56,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly lastEmojiAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
   private readonly clientIps = new Map<string, string>();
+  private readonly packets = createPacketLimiter();
 
   onCreate(): void {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
@@ -118,7 +121,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     }, GAME_CONFIG.WORLD.TICK_MS);
 
-    this.onMessage(MESSAGE.INPUT, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.INPUT, (client, message: unknown) => {
       if (!this.state.players.has(client.sessionId)) {
         return;
       }
@@ -145,33 +148,33 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     });
 
-    this.onMessage(MESSAGE.BUY_ITEM, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.BUY_ITEM, (client, message: unknown) => {
       applyShopPurchase(this.state, client.sessionId, message);
     });
 
-    this.onMessage(MESSAGE.UPGRADE_WEAPON, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.UPGRADE_WEAPON, (client, message: unknown) => {
       applyWeaponUpgrade(this.state, client.sessionId, message);
     });
 
-    this.onMessage(MESSAGE.SET_LOOKS, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.SET_LOOKS, (client, message: unknown) => {
       if (applyLooks(this.state, client.sessionId, message) === "needs_login") {
         client.send(MESSAGE.NEEDS_LOGIN);
       }
     });
 
-    this.onMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
       void applyAuthenticate(this.state, client.sessionId, message);
     });
 
-    this.onMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.CLAIM_QUEST, (client, message: unknown) => {
       void applyQuestClaim(this.state, client.sessionId, message);
     });
 
-    this.onMessage(MESSAGE.CLAIM_PARTY_QUEST, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.CLAIM_PARTY_QUEST, (client, message: unknown) => {
       applyPartyQuestClaim(this.state, client.sessionId, message);
     });
 
-    this.onMessage(MESSAGE.EMOJI, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.EMOJI, (client, message: unknown) => {
       if (!this.state.players.has(client.sessionId)) {
         return;
       }
@@ -187,7 +190,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.broadcast(MESSAGE.EMOJI, { sessionId: client.sessionId, emoji });
     });
 
-    this.onMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
       const player = this.state.players.get(client.sessionId);
       const secret = parseAuthSecret(message);
       const expected = process.env.ADMIN_SECRET;
@@ -198,7 +201,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       client.send(MESSAGE.AUTH_ADMIN_OK);
     });
 
-    this.onMessage(MESSAGE.CHEAT_HEAL, (client) => {
+    this.bindMessage(MESSAGE.CHEAT_HEAL, (client) => {
       const player = this.state.players.get(client.sessionId);
       if (!player?.isAdmin) {
         return;
@@ -206,7 +209,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       player.hp = player.maxHp;
     });
 
-    this.onMessage(MESSAGE.CHEAT, (client, message: unknown) => {
+    this.bindMessage(MESSAGE.CHEAT, (client, message: unknown) => {
       const wipedOwner = applyCheat(
         this.state,
         client.sessionId,
@@ -245,6 +248,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   onJoin(client: Client, options?: unknown): void {
     if (this.state.players.has(client.sessionId)) {
       this.restorePresence(client.sessionId);
+      this.attachPrivateView(client);
       return;
     }
     const index = this.state.players.size;
@@ -325,6 +329,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.meleeCooldowns.set(client.sessionId, 0);
     this.harvestCooldowns.set(client.sessionId, 0);
     this.potionCooldowns.set(client.sessionId, 0);
+    this.attachPrivateView(client);
   }
 
   async onDrop(client: Client): Promise<void> {
@@ -333,6 +338,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   async onReconnect(client: Client): Promise<void> {
     this.restorePresence(client.sessionId);
+    this.attachPrivateView(client);
   }
 
   async onLeave(client: Client): Promise<void> {
@@ -358,6 +364,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     try {
       await this.allowReconnection(client, GAME_CONFIG.WORLD.RECONNECT_SECONDS);
       this.restorePresence(client.sessionId);
+      this.attachPrivateView(client);
     } catch {
       // Window expired or room disposed. onLeave performs cleanup when this came from onDrop.
     }
@@ -371,6 +378,25 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
     this.hash.upsertPlayer(sessionId, player.x, player.y);
     this.idlePresence(sessionId);
+  }
+
+  private bindMessage(type: string, handler: (client: Client, message: unknown) => void): void {
+    this.onMessage(type, (client, message: unknown) => {
+      if (!this.packets.allow(client.sessionId)) {
+        return;
+      }
+      handler(client, message);
+    });
+  }
+
+  private attachPrivateView(client: Client): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player) {
+      return;
+    }
+    const view = new StateView();
+    view.add(player);
+    client.view = view;
   }
 
   private idlePresence(sessionId: string): void {
@@ -404,6 +430,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.lastEmojiAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
     this.clientIps.delete(sessionId);
+    this.packets.forget(sessionId);
     forgetShopCooldown(sessionId);
     forgetClerkUser(sessionId);
     if (!partyHasMembers(this.state, partyId)) {

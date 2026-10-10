@@ -1,6 +1,7 @@
 import { Server } from "@colyseus/core";
 import { WebSocketTransport } from "@colyseus/ws-transport";
 import { loadServerEnv } from "./env.js";
+import { isOriginAllowed } from "./http/origins.js";
 import { GameRoom } from "./rooms/GameRoom.js";
 
 loadServerEnv();
@@ -8,15 +9,24 @@ loadServerEnv();
 const port = Number(process.env.PORT) || 2567;
 
 const gameServer = new Server({
-  transport: new WebSocketTransport(),
+  transport: new WebSocketTransport({
+    beforeUpgrade: (request) => {
+      const origin = request.headers.get("origin") ?? "";
+      if (!isOriginAllowed(origin)) {
+        return new Response("origin not allowed", { status: 403 });
+      }
+    },
+  }),
   express: (app) => {
     app.use((req, res, next) => {
-      const origin = req.headers.origin;
-      if (typeof origin === "string" && origin.length > 0) {
-        res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Vary", "Origin");
-      } else {
-        res.setHeader("Access-Control-Allow-Origin", "*");
+      const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
+      if (isOriginAllowed(origin)) {
+        if (origin) {
+          res.setHeader("Access-Control-Allow-Origin", origin);
+          res.setHeader("Vary", "Origin");
+        } else {
+          res.setHeader("Access-Control-Allow-Origin", "*");
+        }
       }
       res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
       res.setHeader(
