@@ -481,3 +481,8 @@
 - [ ] The auth UI updates to show a "Manage Account" button that opens the Clerk user profile.
 - [ ] Premium colors unlock for authenticated users and correctly sync across the network.
 
+## 73. Clerk CDN Integration
+- [ ] Clerk script and UI bundle load successfully from the CDN on startup.
+- [ ] Clicking "Sign Up" / "Log In" renders Clerk's prebuilt modal over the canvas without console errors.
+- [ ] Auth state persists across reloads and syncs cleanly with Colyseus.
+
