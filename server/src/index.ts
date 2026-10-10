@@ -13,6 +13,11 @@ const gameServer = new Server({
     beforeUpgrade: (request) => {
       const origin = request.headers.get("origin") ?? "";
       if (!isOriginAllowed(origin)) {
+        console.warn("origin rejected", {
+          origin: origin || "(none)",
+          path: request.url,
+          nodeEnv: process.env.NODE_ENV ?? "(unset)",
+        });
         return new Response("origin not allowed", { status: 403 });
       }
     },

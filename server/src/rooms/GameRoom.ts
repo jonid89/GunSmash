@@ -227,8 +227,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
   }
 
-  onAuth(client: Client, _options: unknown, context: { ip?: string | undefined }): boolean {
+  onAuth(client: Client, _options: unknown, context: { ip?: string | undefined; headers?: Headers }): boolean {
     const ip = typeof context.ip === "string" && context.ip.trim().length > 0 ? context.ip.trim() : "unknown";
+    const origin = context.headers?.get("origin") ?? "";
     let count = 0;
     for (const other of this.clients) {
       if (other.sessionId === client.sessionId) {
@@ -238,7 +239,16 @@ export class GameRoom extends Room<{ state: GameState }> {
         count += 1;
       }
     }
+    console.log("onAuth", {
+      sessionId: client.sessionId,
+      ip,
+      origin: origin || "(none)",
+      sameIpInRoom: count,
+      clients: this.clients.length,
+      nodeEnv: process.env.NODE_ENV ?? "(unset)",
+    });
     if (count >= 4) {
+      console.warn("onAuth reject, too many connections from this IP", ip, "count", count);
       throw new ServerError(403, "too many connections from this IP");
     }
     this.clientIps.set(client.sessionId, ip);

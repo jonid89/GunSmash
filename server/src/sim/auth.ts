@@ -27,6 +27,12 @@ export async function applyAuthenticate(
     console.warn("auth, fail, missing CLERK_SECRET_KEY", sessionId);
     return false;
   }
+  const keyKind = secretKey.startsWith("sk_live_")
+    ? "sk_live"
+    : secretKey.startsWith("sk_test_")
+      ? "sk_test"
+      : "sk_unknown";
+  console.log("auth, verify start", sessionId, keyKind, "tokenChars", token.length);
   try {
     const claims = await verifyToken(token, { secretKey });
     const userId = typeof claims.sub === "string" ? claims.sub : "";
@@ -38,12 +44,14 @@ export async function applyAuthenticate(
     player.isAuthenticated = true;
     player.signupBonusReady = 1;
     await syncSignupBonusFromClerk(player, userId);
+    console.log("auth, ok", sessionId, "sub", userId, "azp", claims.azp ?? "none");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
+    const stack = error instanceof Error ? error.stack : undefined;
+    console.warn("auth, verify fail", sessionId, keyKind, message, stack ?? "");
     clearAuthentication(player, sessionId, `verify ${message}`);
     return false;
   }
-  console.log("auth, ok", sessionId);
   return true;
 }
 
