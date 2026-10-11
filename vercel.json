@@ -1,8 +1,0 @@
-{
-  "rewrites": [
-    {
-      "source": "/__clerk/(.*)",
-      "destination": "https://frontend-api.clerk.dev/$1"
-    }
-  ]
-}

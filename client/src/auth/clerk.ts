@@ -21,11 +21,10 @@ async function createClerk(): Promise<Clerk | undefined> {
     return undefined;
   }
   const fapi = clerkFrontendHost(key);
-  const proxyUrl = `${window.location.origin}/__clerk`;
-  addLog(`auth, clerk load, key: ${key.slice(0, 10)}…, fapi: ${fapi || "unknown"}, proxy: ${proxyUrl}`);
+  addLog(`auth, clerk load, key: ${key.slice(0, 10)}…, fapi: ${fapi || "unknown"}`);
   try {
-    const ClerkUI = await loadClerkUiConstructor(proxyUrl);
-    const clerk = new Clerk(key, { proxyUrl });
+    const ClerkUI = await loadClerkUiConstructor(fapi);
+    const clerk = new Clerk(key);
     await clerk.load({
       ui: { ClerkUI: ClerkUI as never },
       afterSignOutUrl: window.location.href,
@@ -50,17 +49,89 @@ async function createClerk(): Promise<Clerk | undefined> {
 }
 
 export function formatAuthError(error: unknown): string {
+  if (typeof error === "object" && error !== null) {
+    const record = error as {
+      message?: unknown;
+      longMessage?: unknown;
+      code?: unknown;
+      errors?: unknown;
+    };
+    if (Array.isArray(record.errors) && record.errors.length > 0) {
+      return record.errors.map((item) => formatAuthError(item)).join("; ");
+    }
+    const parts = [record.code, record.message, record.longMessage]
+      .filter((part) => typeof part === "string" && part.trim())
+      .map((part) => String(part));
+    if (parts.length > 0) {
+      return parts.join(" — ");
+    }
+  }
   if (error instanceof Error) {
     return error.message;
   }
   return String(error);
 }
 
-async function loadClerkUiConstructor(proxyUrl: string): Promise<unknown> {
+let lastClerkErrorKey = "";
+
+export function logClerkResourceErrors(clerk: Clerk): void {
+  const client = clerk.client;
+  const messages = [
+    ...clerkErrorMessages("signIn", client?.signIn),
+    ...clerkErrorMessages("signUp", client?.signUp),
+  ];
+  const key = messages.join(" | ");
+  if (!key || key === lastClerkErrorKey) {
+    return;
+  }
+  lastClerkErrorKey = key;
+  for (const message of messages) {
+    addErrorLog(`auth, clerk, ${message}`);
+  }
+}
+
+function clerkErrorMessages(label: string, resource: unknown): string[] {
+  if (!resource || typeof resource !== "object") {
+    return [];
+  }
+  const found: string[] = [];
+  const visit = (value: unknown, path: string): void => {
+    if (!value || typeof value !== "object") {
+      return;
+    }
+    const record = value as { error?: unknown; errors?: unknown };
+    if (record.error) {
+      found.push(`${path}: ${formatAuthError(record.error)}`);
+    }
+    if (Array.isArray(record.errors)) {
+      for (const item of record.errors) {
+        found.push(`${path}: ${formatAuthError(item)}`);
+      }
+    }
+    if (path.split(".").length > 6) {
+      return;
+    }
+    for (const [key, child] of Object.entries(record)) {
+      if (key === "error" || key === "errors") {
+        continue;
+      }
+      if (child && typeof child === "object") {
+        visit(child, `${path}.${key}`);
+      }
+    }
+  };
+  visit(resource, label);
+  return [...new Set(found)];
+}
+
+async function loadClerkUiConstructor(fapiHost: string): Promise<unknown> {
   if (window.__internal_ClerkUICtor) {
     return window.__internal_ClerkUICtor;
   }
-  const src = `${proxyUrl}/npm/@clerk/ui@1/dist/ui.browser.js`;
+  if (!fapiHost) {
+    throw new Error("Clerk UI load fail, could not decode Frontend API host from publishable key");
+  }
+  const src = `https://${fapiHost}/npm/@clerk/ui@1/dist/ui.browser.js`;
   await new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
     script.src = src;

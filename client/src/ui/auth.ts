@@ -1,6 +1,6 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { formatAuthError, loadClerk } from "../auth/clerk";
+import { formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
 import { addErrorLog, addLog } from "./eventLog";
 
 export function startAuth(room: Room): () => void {
@@ -38,6 +38,7 @@ export function startAuth(room: Room): () => void {
     unsubscribe = clerk.addListener(() => {
       const signedIn = Boolean(clerk.session);
       addLog(`auth, session, signedIn: ${signedIn}`);
+      logClerkResourceErrors(clerk);
       syncAuthButtons(signedIn);
       void sendSessionToken(room);
     });
@@ -67,7 +68,7 @@ async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
       return;
     }
     if (kind === "signIn") {
-      clerk.openSignIn({ routing: "hash", withSignUp: true });
+      clerk.openSignIn();
       addLog("auth, opened sign in");
       return;
     }
