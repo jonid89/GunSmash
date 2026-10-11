@@ -30,7 +30,7 @@ import { addLog, startEventLog } from "./ui/eventLog";
 import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
-import { hideStartMenu, setStartMenuReconnecting, startMenu, type PlayMode } from "./ui/startMenu";
+import { hideStartMenu, setStartMenuReconnecting, showStartMenuError, startMenu, type PlayMode } from "./ui/startMenu";
 import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
@@ -48,6 +48,7 @@ async function resumeSession(): Promise<void> {
   const room = await tryReconnect();
   if (!room) {
     setStartMenuReconnecting(false);
+    showStartMenuError("Could not reconnect to the game server. Click Play to try again.");
     return;
   }
   hideStartMenu();

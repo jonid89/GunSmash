@@ -101,6 +101,15 @@ export function hideStartMenu(): void {
   document.body.classList.add("in-session");
 }
 
+export function showStartMenuError(message: string): void {
+  const error = document.getElementById("start-menu-error");
+  if (!(error instanceof HTMLElement)) {
+    return;
+  }
+  error.hidden = false;
+  error.textContent = message;
+}
+
 export function setStartMenuReconnecting(active: boolean): void {
   const form = document.getElementById("start-menu-form");
   const status = document.getElementById("start-menu-status");

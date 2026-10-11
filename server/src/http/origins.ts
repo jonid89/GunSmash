@@ -1,4 +1,8 @@
-const PRODUCTION_HOST = "nomad-defense.vercel.app";
+const PRODUCTION_HOSTS = new Set([
+  "nomadfort.com",
+  "www.nomadfort.com",
+  "nomad-defense.vercel.app",
+]);
 const PREVIEW_HOST = /^nomad-defense([.-].+)?\.vercel\.app$/i;
 
 export function isOriginAllowed(origin: string): boolean {
@@ -18,7 +22,7 @@ export function isOriginAllowed(origin: string): boolean {
   } catch {
     return false;
   }
-  if (host === PRODUCTION_HOST || PREVIEW_HOST.test(host)) {
+  if (PRODUCTION_HOSTS.has(host) || PREVIEW_HOST.test(host)) {
     return true;
   }
   return extraOrigins().has(origin);
