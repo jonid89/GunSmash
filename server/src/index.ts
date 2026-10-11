@@ -23,6 +23,10 @@ const gameServer = new Server({
     },
   }),
   express: (app) => {
+    app.get("/health", (_req, res) => {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.json({ ok: true });
+    });
     app.use((req, res, next) => {
       const origin = typeof req.headers.origin === "string" ? req.headers.origin : "";
       if (isOriginAllowed(origin)) {

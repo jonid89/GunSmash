@@ -15,13 +15,40 @@ export function colyseusUrl(): string {
   return import.meta.env.VITE_SERVER_URL || DEFAULT_COLYSEUS_URL;
 }
 
+export function colyseusHttpUrl(): string {
+  return colyseusUrl().replace(/^ws/i, "http").replace(/\/$/, "");
+}
+
 export function colyseusHost(): string {
-  const url = colyseusUrl();
   try {
-    return new URL(url.replace(/^ws/i, "http")).host;
+    return new URL(colyseusHttpUrl()).host;
   } catch {
-    return url;
+    return colyseusUrl();
   }
+}
+
+const WAKE_INTERVAL_MS = 2000;
+const WAKE_TIMEOUT_MS = 90_000;
+
+export async function wakeGameServer(): Promise<void> {
+  const url = `${colyseusHttpUrl()}/health`;
+  addLog(`server, wake, ${url}`);
+  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  while (Date.now() <= deadline) {
+    try {
+      const response = await fetch(url, { method: "GET", cache: "no-store" });
+      if (response.ok) {
+        addLog("server, ready");
+        return;
+      }
+    } catch {
+      /* Render is still spinning up */
+    }
+    await new Promise((resolve) => {
+      window.setTimeout(resolve, WAKE_INTERVAL_MS);
+    });
+  }
+  throw new Error("Game server did not wake up. Wait a moment and click Play.");
 }
 
 export function rawRoomParam(search = window.location.search): string | null {
@@ -125,7 +152,7 @@ export async function connectGameRoom(
     if (invite) {
       throw new Error(partyJoinMessage(error));
     }
-    throw error;
+    throw new Error(joinMessage(error));
   }
 }
 
@@ -208,6 +235,18 @@ function formatConnectError(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+function joinMessage(error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error);
+  const lower = raw.toLowerCase();
+  if (lower.includes("1006") || lower.includes("closed unexpectedly") || lower.includes("failed to fetch")) {
+    return "Could not reach the game server. Wait for it to wake, then click Play.";
+  }
+  if (lower.includes("origin")) {
+    return "This site is not allowed to connect to the game server.";
+  }
+  return `Could not join a room. ${raw}`;
 }
 
 function partyJoinMessage(error: unknown): string {

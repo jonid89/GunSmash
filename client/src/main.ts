@@ -7,7 +7,6 @@ import {
   colyseusHost,
   colyseusUrl,
   connectGameRoom,
-  hasReconnection,
   inviteFromUrl,
   inviteLinkForRoom,
   rawPartyParam,
@@ -37,11 +36,7 @@ import type { Room } from "@colyseus/sdk";
 applyPaletteToDocument();
 startEventLog();
 void loadClerk();
-startMenu(bootSession);
-if (hasReconnection()) {
-  setStartMenuReconnecting(true);
-  void resumeSession();
-}
+startMenu(bootSession, resumeSession);
 
 async function resumeSession(): Promise<void> {
   addLog(`server, ${colyseusUrl()}`);

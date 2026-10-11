@@ -1,12 +1,18 @@
 import { GAME_CONFIG } from "@zombs/shared";
-import { inviteFromUrl } from "../net/colyseus";
-import { addErrorLog } from "./eventLog";
+import { hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
+import { addErrorLog, addLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
+const PLAY_LABEL = "Play";
+const WAKING_LABEL = "Waking Server... (This may take a minute)";
 
 export type PlayMode = "party" | "public";
+export type ServerStatus = "waking" | "ready";
 
-export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void>): void {
+export function startMenu(
+  onPlay: (name: string, mode: PlayMode) => Promise<void>,
+  onResume?: () => Promise<void>,
+): void {
   const overlay = document.getElementById("start-menu");
   const form = document.getElementById("start-menu-form");
   const input = document.getElementById("player-name");
@@ -22,6 +28,29 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
   ) {
     return;
   }
+
+  let serverStatus: ServerStatus = "waking";
+  let errorMessage = "";
+  let joining = false;
+
+  const render = (): void => {
+    const waking = serverStatus === "waking";
+    button.disabled = waking || joining;
+    button.textContent = waking ? WAKING_LABEL : PLAY_LABEL;
+    if (publicButton instanceof HTMLButtonElement) {
+      publicButton.disabled = waking || joining;
+    }
+    if (error instanceof HTMLElement) {
+      const text = errorMessage.trim();
+      error.hidden = !text;
+      error.textContent = text;
+    }
+  };
+
+  const setError = (message: string): void => {
+    errorMessage = message;
+    render();
+  };
 
   input.maxLength = GAME_CONFIG.PLAYER.NAME_MAX_LENGTH;
   input.placeholder = GAME_CONFIG.PLAYER.DEFAULT_NAME;
@@ -44,6 +73,7 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
     publicButton.hidden = !showParty;
   }
   setStartMenuReconnecting(false);
+  render();
   input.focus();
 
   const submit = (mode: PlayMode): void => {
@@ -54,33 +84,21 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
     try {
       window.localStorage.setItem(STORAGE_KEY, typed.slice(0, GAME_CONFIG.PLAYER.NAME_MAX_LENGTH));
     } catch {
-      /* ignore */
+      /* ignore quota / private mode */
     }
-    button.disabled = true;
-    if (publicButton instanceof HTMLButtonElement) {
-      publicButton.disabled = true;
-    }
-    if (error) {
-      error.hidden = true;
-      error.textContent = "";
-    }
+    joining = true;
+    errorMessage = "";
+    render();
     void onPlay(typed, mode)
       .then(() => {
         overlay.hidden = true;
         document.body.classList.add("in-session");
       })
       .catch((failed: unknown) => {
-        button.disabled = false;
-        if (publicButton instanceof HTMLButtonElement) {
-          publicButton.disabled = false;
-          publicButton.hidden = false;
-        }
+        joining = false;
         const message = failed instanceof Error ? failed.message : "Could not join a room";
         addErrorLog(`play, ${message}`);
-        if (error) {
-          error.hidden = false;
-          error.textContent = message;
-        }
+        setError(message);
       });
   };
 
@@ -91,6 +109,24 @@ export function startMenu(onPlay: (name: string, mode: PlayMode) => Promise<void
   publicButton?.addEventListener("click", () => {
     submit("public");
   });
+
+  void wakeGameServer()
+    .then(() => {
+      serverStatus = "ready";
+      render();
+      if (!onResume || !hasReconnection()) {
+        return;
+      }
+      setStartMenuReconnecting(true);
+      return onResume();
+    })
+    .catch((failed: unknown) => {
+      serverStatus = "ready";
+      const message = failed instanceof Error ? failed.message : "Could not reach the game server.";
+      addErrorLog(`server, wake fail, ${message}`);
+      addLog("server, wake timeout, play still available");
+      setError(message);
+    });
 }
 
 export function hideStartMenu(): void {

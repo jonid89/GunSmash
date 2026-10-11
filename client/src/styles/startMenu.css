@@ -83,6 +83,7 @@
 #play-button:disabled {
   cursor: wait;
   opacity: 0.7;
+  line-height: 1.35;
 }
 #start-menu-status {
   margin: 0 0 16px;
