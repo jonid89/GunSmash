@@ -1,6 +1,12 @@
 import { Clerk } from "@clerk/clerk-js";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
+declare global {
+  interface Window {
+    __internal_ClerkUICtor?: unknown;
+  }
+}
+
 let clerkPromise: Promise<Clerk | undefined> | undefined;
 
 export function loadClerk(): Promise<Clerk | undefined> {
@@ -18,8 +24,10 @@ async function createClerk(): Promise<Clerk | undefined> {
   const proxyUrl = `${window.location.origin}/__clerk`;
   addLog(`auth, clerk load, key: ${key.slice(0, 10)}…, fapi: ${fapi || "unknown"}, proxy: ${proxyUrl}`);
   try {
+    const ClerkUI = await loadClerkUiConstructor(proxyUrl);
     const clerk = new Clerk(key, { proxyUrl });
     await clerk.load({
+      ui: { ClerkUI: ClerkUI as never },
       afterSignOutUrl: window.location.href,
       localization: {
         userProfile: {
@@ -46,6 +54,33 @@ export function formatAuthError(error: unknown): string {
     return error.message;
   }
   return String(error);
+}
+
+async function loadClerkUiConstructor(proxyUrl: string): Promise<unknown> {
+  if (window.__internal_ClerkUICtor) {
+    return window.__internal_ClerkUICtor;
+  }
+  const src = `${proxyUrl}/npm/@clerk/ui@1/dist/ui.browser.js`;
+  await new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.crossOrigin = "anonymous";
+    script.addEventListener("load", () => resolve(), { once: true });
+    script.addEventListener(
+      "error",
+      () => {
+        script.remove();
+        reject(new Error(`Failed to load Clerk UI from ${src}`));
+      },
+      { once: true },
+    );
+    document.head.appendChild(script);
+  });
+  if (!window.__internal_ClerkUICtor) {
+    throw new Error("Clerk UI script loaded without __internal_ClerkUICtor");
+  }
+  return window.__internal_ClerkUICtor;
 }
 
 function clerkFrontendHost(publishableKey: string): string {
