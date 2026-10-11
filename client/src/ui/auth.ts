@@ -67,7 +67,7 @@ async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
       return;
     }
     if (kind === "signIn") {
-      clerk.openSignIn();
+      clerk.openSignIn({ routing: "hash", withSignUp: true });
       addLog("auth, opened sign in");
       return;
     }

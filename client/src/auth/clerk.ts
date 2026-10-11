@@ -1,5 +1,4 @@
 import { Clerk } from "@clerk/clerk-js";
-import { ui } from "@clerk/ui";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 let clerkPromise: Promise<Clerk | undefined> | undefined;
@@ -21,7 +20,6 @@ async function createClerk(): Promise<Clerk | undefined> {
   try {
     const clerk = new Clerk(key, { proxyUrl });
     await clerk.load({
-      ui,
       afterSignOutUrl: window.location.href,
       localization: {
         userProfile: {

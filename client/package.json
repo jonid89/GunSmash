@@ -16,7 +16,6 @@
   },
   "dependencies": {
     "@clerk/clerk-js": "^6.38.1",
-    "@clerk/ui": "^1.39.1",
     "@colyseus/sdk": "^0.18.2",
     "@zombs/shared": "workspace:*",
     "pixi.js": "^8.20.1"
