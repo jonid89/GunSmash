@@ -16,9 +16,10 @@ async function createClerk(): Promise<Clerk | undefined> {
     return undefined;
   }
   const fapi = clerkFrontendHost(key);
-  addLog(`auth, clerk load, key: ${key.slice(0, 10)}…, fapi: ${fapi || "unknown"}`);
+  const proxyUrl = `${window.location.origin}/__clerk`;
+  addLog(`auth, clerk load, key: ${key.slice(0, 10)}…, fapi: ${fapi || "unknown"}, proxy: ${proxyUrl}`);
   try {
-    const clerk = new Clerk(key);
+    const clerk = new Clerk(key, { proxyUrl });
     await clerk.load({
       ui,
       afterSignOutUrl: window.location.href,
