@@ -59,7 +59,7 @@ export function isZombieType(value: number): boolean {
 export function zombieDef(type: number): ZombieTypeDef {
   return TYPES[type] ?? TYPES[firstZombieType()] ?? {
     id: "normal",
-    speed: 100,
+    speed: 75,
     maxHp: 30,
     damage: 10,
     spawnWeight: 1,

@@ -1,5 +1,5 @@
 export const PLAYER = {
-  SPEED: 260,
+  SPEED: 160,
   MAX_HP: 100,
   RADIUS: 16,
   HALF_LEN: 12,
