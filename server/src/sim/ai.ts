@@ -35,6 +35,7 @@ const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const MELEE_CONTACT_EPS = 2;
 /** Hash query for local aggro. Wider than warlock/puker range; far targets use the stash/player fallback. */
 const NEAR_TARGET_RADIUS = 720;
+const zombieStepIds: string[] = [];
 
 type BuildingRef = { id: string; building: Building };
 
@@ -56,7 +57,12 @@ export function chaseNearestPlayer(
   const stashOwners: string[] = [];
 
   const siegeBuildings = indexSiegeBuildings(state);
-  for (const [id, zombie] of [...state.zombies.entries()]) {
+  collectZombieIds(state, zombieStepIds);
+  for (const id of zombieStepIds) {
+    const zombie = state.zombies.get(id);
+    if (!zombie) {
+      continue;
+    }
     const remaining = attackCooldowns.get(id) ?? 0;
     attackCooldowns.set(id, Math.max(0, remaining - DT));
 
@@ -364,6 +370,13 @@ function pickSiegeTarget(
     return nearestOf(players) ?? nearestOf(stashes);
   }
   return nearestOf([...players, ...stashes, ...towers]);
+}
+
+function collectZombieIds(state: GameState, ids: string[]): void {
+  ids.length = 0;
+  state.zombies.forEach((_zombie, id) => {
+    ids.push(id);
+  });
 }
 
 function indexSiegeBuildings(state: GameState): { stashes: BuildingRef[]; towers: BuildingRef[] } {
