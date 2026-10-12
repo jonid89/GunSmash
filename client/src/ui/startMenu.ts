@@ -73,6 +73,7 @@ export function startMenu(
     publicButton.hidden = !showParty;
   }
   setStartMenuReconnecting(false);
+  bindImpressumModal();
   render();
   input.focus();
 
@@ -91,6 +92,10 @@ export function startMenu(
     render();
     void onPlay(typed, mode)
       .then(() => {
+        const modal = document.getElementById("impressum-modal");
+        if (modal) {
+          modal.hidden = true;
+        }
         overlay.hidden = true;
         document.body.classList.add("in-session");
       })
@@ -129,10 +134,56 @@ export function startMenu(
     });
 }
 
+function bindImpressumModal(): void {
+  const modal = document.getElementById("impressum-modal");
+  const dialog = document.getElementById("impressum-dialog");
+  const openButton = document.getElementById("impressum-open");
+  const closeButton = document.getElementById("impressum-close");
+  if (
+    !(modal instanceof HTMLElement) ||
+    !(dialog instanceof HTMLElement) ||
+    !(openButton instanceof HTMLButtonElement) ||
+    !(closeButton instanceof HTMLButtonElement)
+  ) {
+    return;
+  }
+
+  const setOpen = (open: boolean): void => {
+    modal.hidden = !open;
+    if (open) {
+      closeButton.focus();
+    } else {
+      openButton.focus();
+    }
+  };
+
+  openButton.addEventListener("click", () => {
+    setOpen(true);
+  });
+  closeButton.addEventListener("click", () => {
+    setOpen(false);
+  });
+  modal.addEventListener("click", () => {
+    setOpen(false);
+  });
+  dialog.addEventListener("click", (event) => {
+    event.stopPropagation();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !modal.hidden) {
+      setOpen(false);
+    }
+  });
+}
+
 export function hideStartMenu(): void {
   const overlay = document.getElementById("start-menu");
+  const modal = document.getElementById("impressum-modal");
   if (overlay) {
     overlay.hidden = true;
+  }
+  if (modal) {
+    modal.hidden = true;
   }
   document.body.classList.add("in-session");
 }
