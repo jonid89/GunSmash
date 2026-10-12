@@ -25,12 +25,9 @@ async function createClerk(): Promise<Clerk | undefined> {
   try {
     const ClerkUI = await loadClerkUiConstructor(fapi);
     const clerk = new Clerk(key);
-    const appUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
     await clerk.load({
       ui: { ClerkUI: ClerkUI as never },
-      signInUrl: appUrl,
-      signUpUrl: appUrl,
-      afterSignOutUrl: appUrl,
+      afterSignOutUrl: window.location.href,
       localization: {
         userProfile: {
           deletePage: {
@@ -42,7 +39,6 @@ async function createClerk(): Promise<Clerk | undefined> {
         },
       },
     });
-    await finishOAuthCallback(clerk, appUrl);
     addLog(`auth, clerk ready, signedIn: ${Boolean(clerk.session)}`);
     return clerk;
   } catch (error) {
@@ -126,32 +122,6 @@ function clerkErrorMessages(label: string, resource: unknown): string[] {
   };
   visit(resource, label);
   return [...new Set(found)];
-}
-
-async function finishOAuthCallback(clerk: Clerk, appUrl: string): Promise<void> {
-  if (!window.location.hash.includes("sso-callback")) {
-    return;
-  }
-  addLog(`auth, oauth callback, ${window.location.href}`);
-  try {
-    await clerk.handleRedirectCallback({
-      signInForceRedirectUrl: appUrl,
-      signUpForceRedirectUrl: appUrl,
-    });
-    window.history.replaceState(null, "", appUrl);
-    addLog(`auth, oauth callback ok, signedIn: ${Boolean(clerk.session)}`);
-  } catch (error) {
-    addErrorLog(`auth, oauth callback fail, ${formatAuthError(error)}`);
-  }
-}
-
-export function clerkModalOptions(): { routing: "hash"; signInUrl: string; signUpUrl: string } {
-  const appUrl = `${window.location.origin}${window.location.pathname}${window.location.search}`;
-  return {
-    routing: "hash",
-    signInUrl: appUrl,
-    signUpUrl: appUrl,
-  };
 }
 
 async function loadClerkUiConstructor(fapiHost: string): Promise<unknown> {

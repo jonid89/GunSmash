@@ -1,6 +1,6 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { clerkModalOptions, formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
+import { formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
 import { addErrorLog, addLog } from "./eventLog";
 
 export function startAuth(room: Room): () => void {
@@ -68,7 +68,7 @@ async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
       return;
     }
     if (kind === "signIn") {
-      clerk.openSignIn({ ...clerkModalOptions(), withSignUp: true });
+      clerk.openSignIn();
       addLog("auth, opened sign in");
       return;
     }
