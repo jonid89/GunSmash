@@ -4,7 +4,7 @@ import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, Res
 import { getStateCallbacks } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
-import { forEachMap, type PlayerLike, type PosLike } from "./schemaMaps";
+import { forEachMap, listenFields, type PlayerLike, type PosLike } from "./schemaMaps";
 import { createWorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
@@ -60,20 +60,12 @@ export function bindWorld(
     layers.entities.addChild(view.root);
     playerViews.set(sessionId, view);
 
-    callbacks(player).onChange(() => {
+    listenFields(callbacks, player, ["x", "y", "aim"], () => {
       syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
-      setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
-      const nextName = player.name ?? "";
-      if (nextName !== lastName) {
-        lastName = nextName;
-        setPlayerNameTag(view, nextName);
-      }
-      const nextWeapon = player.weapon ?? "pickaxe";
-      if (nextWeapon !== lastWeapon) {
-        lastWeapon = nextWeapon;
-        setPlayerHeldVisual(view, heldVisualId(nextWeapon));
-      }
+    });
+    listenFields(callbacks, player, ["hp", "maxHp", "isDead"], () => {
       const hp = player.hp ?? 0;
+      setPlayerHealthBar(view.hpFill, hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
       if (hp < lastHp) {
         playPlayerHurt(view, lastHp - hp);
       }
@@ -83,50 +75,103 @@ export function bindWorld(
       }
       lastHp = hp;
       setPlayerDead(view, Boolean(player.isDead));
-      const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
-      const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
-      if (skin !== lastSkin || shirt !== lastShirt) {
-        lastSkin = skin;
-        lastShirt = shirt;
-        applyPlayerLooks(view, skin, shirt);
-      }
       if (sessionId === room.sessionId) {
         events.onLocalPlayerHud(player, hp);
-        if (!lastSword && player.swordUnlocked) {
-          events.onShopBuy("sword", sessionId);
-        }
-        if (!lastBow && player.bowUnlocked) {
-          events.onShopBuy("bow", sessionId);
-        }
-        if (!lastHammer && player.hammerUnlocked) {
-          events.onShopBuy("hammer", sessionId);
-        }
-        if (!lastFireball && player.fireballUnlocked) {
-          events.onShopBuy("fireball", sessionId);
-        }
-        if (!lastSpear && player.spearUnlocked) {
-          events.onShopBuy("spear", sessionId);
-        }
-        if (!lastStaff && player.staffUnlocked) {
-          events.onShopBuy("staff", sessionId);
-        }
-        if (!lastArmor && player.armorUnlocked) {
-          events.onShopBuy("armor", sessionId);
-        }
-        if ((player.potions ?? 0) > lastPotions) {
-          events.onShopBuy("potion", sessionId);
-        }
-        lastSword = Boolean(player.swordUnlocked);
-        lastBow = Boolean(player.bowUnlocked);
-        lastHammer = Boolean(player.hammerUnlocked);
-        lastFireball = Boolean(player.fireballUnlocked);
-        lastSpear = Boolean(player.spearUnlocked);
-        lastStaff = Boolean(player.staffUnlocked);
-        lastArmor = Boolean(player.armorUnlocked);
-        lastPotions = player.potions ?? 0;
-        syncCastleUpgradeDots();
       }
     });
+    listenFields(callbacks, player, ["name"], () => {
+      const nextName = player.name ?? "";
+      if (nextName === lastName) {
+        return;
+      }
+      lastName = nextName;
+      setPlayerNameTag(view, nextName);
+    });
+    listenFields(callbacks, player, ["weapon"], () => {
+      const nextWeapon = player.weapon ?? "pickaxe";
+      if (nextWeapon === lastWeapon) {
+        return;
+      }
+      lastWeapon = nextWeapon;
+      setPlayerHeldVisual(view, heldVisualId(nextWeapon));
+    });
+    listenFields(callbacks, player, ["skinColor", "shirtColor"], () => {
+      const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
+      const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
+      if (skin === lastSkin && shirt === lastShirt) {
+        return;
+      }
+      lastSkin = skin;
+      lastShirt = shirt;
+      applyPlayerLooks(view, skin, shirt);
+      if (sessionId === room.sessionId) {
+        events.onLocalPlayerHud(player, player.hp ?? 0);
+      }
+    });
+    if (sessionId === room.sessionId) {
+      listenFields(
+        callbacks,
+        player,
+        [
+          "wood",
+          "stone",
+          "gold",
+          "gems",
+          "zombiesKilled",
+          "potions",
+          "swordUnlocked",
+          "bowUnlocked",
+          "hammerUnlocked",
+          "fireballUnlocked",
+          "spearUnlocked",
+          "staffUnlocked",
+          "armorUnlocked",
+          "pickaxeLevel",
+          "bowLevel",
+          "swordLevel",
+          "hammerLevel",
+          "fireballLevel",
+          "spearLevel",
+          "staffLevel",
+        ],
+        () => {
+          events.onLocalPlayerHud(player, player.hp ?? 0);
+          if (!lastSword && player.swordUnlocked) {
+            events.onShopBuy("sword", sessionId);
+          }
+          if (!lastBow && player.bowUnlocked) {
+            events.onShopBuy("bow", sessionId);
+          }
+          if (!lastHammer && player.hammerUnlocked) {
+            events.onShopBuy("hammer", sessionId);
+          }
+          if (!lastFireball && player.fireballUnlocked) {
+            events.onShopBuy("fireball", sessionId);
+          }
+          if (!lastSpear && player.spearUnlocked) {
+            events.onShopBuy("spear", sessionId);
+          }
+          if (!lastStaff && player.staffUnlocked) {
+            events.onShopBuy("staff", sessionId);
+          }
+          if (!lastArmor && player.armorUnlocked) {
+            events.onShopBuy("armor", sessionId);
+          }
+          if ((player.potions ?? 0) > lastPotions) {
+            events.onShopBuy("potion", sessionId);
+          }
+          lastSword = Boolean(player.swordUnlocked);
+          lastBow = Boolean(player.bowUnlocked);
+          lastHammer = Boolean(player.hammerUnlocked);
+          lastFireball = Boolean(player.fireballUnlocked);
+          lastSpear = Boolean(player.spearUnlocked);
+          lastStaff = Boolean(player.staffUnlocked);
+          lastArmor = Boolean(player.armorUnlocked);
+          lastPotions = player.potions ?? 0;
+          syncCastleUpgradeDots();
+        },
+      );
+    }
   };
 
   const syncCastleUpgradeDots = (): void => {
@@ -179,14 +224,16 @@ export function bindWorld(
     events.refreshZombieCounts();
     let lastHp = zombie.hp ?? 0;
 
-    callbacks(zombie).onChange(() => {
+    listenFields(callbacks, zombie, ["x", "y"], () => {
       syncZombieRig(view, zombie.x, zombie.y);
-      events.refreshZombieCounts();
+    });
+    listenFields(callbacks, zombie, ["hp"], () => {
       const hp = zombie.hp ?? 0;
       if (hp < lastHp) {
         playZombieHurt(view);
       }
       lastHp = hp;
+      events.refreshZombieCounts();
     });
   };
 
@@ -284,10 +331,12 @@ export function bindWorld(
       events.onBuildingPlaced(building);
     }
 
-    callbacks(building).onChange(() => {
-      const nextLevel = building.level ?? 1;
+    listenFields(callbacks, building, ["x", "y"], () => {
       view.root.position.set(building.x, building.y);
       setPlantDepth(view.root, building.y + GAME_CONFIG.WORLD.GRID_SIZE / 2);
+    });
+    listenFields(callbacks, building, ["hp", "level"], () => {
+      const nextLevel = building.level ?? 1;
       setBuildingAppearance(view, building.type, nextLevel);
       setBuildingHealthBar(
         view.hpFill,

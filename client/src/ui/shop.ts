@@ -16,6 +16,7 @@ import {
   type WeaponType,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
@@ -263,12 +264,35 @@ export function startShop(room: Room): () => void {
 
   const player = room.state.players?.get(room.sessionId);
   const callbacks = getStateCallbacks(room);
-  if (player) {
-    callbacks(player).onChange(render);
-  }
+  listenFields(
+    callbacks,
+    player,
+    [
+      "wood",
+      "stone",
+      "gold",
+      "gems",
+      "potions",
+      "swordUnlocked",
+      "bowUnlocked",
+      "hammerUnlocked",
+      "fireballUnlocked",
+      "spearUnlocked",
+      "staffUnlocked",
+      "armorUnlocked",
+      "pickaxeLevel",
+      "bowLevel",
+      "swordLevel",
+      "hammerLevel",
+      "fireballLevel",
+      "spearLevel",
+      "staffLevel",
+    ],
+    render,
+  );
   const buildings = callbacks(room.state).buildings;
   const watchBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
-    callbacks(building).onChange(render);
+    listenFields(callbacks, building, ["level"], render);
   };
   buildings?.onAdd(watchBuilding);
   buildings?.onRemove(() => {

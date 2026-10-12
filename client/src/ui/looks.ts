@@ -11,6 +11,7 @@ import {
   skinTint,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { hideNeedsLogin, refreshAuth, showNeedsLoginNear } from "./auth";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -103,9 +104,7 @@ export function startLooks(room: Room): () => void {
 
   const player = room.state.players?.get(room.sessionId);
   const callbacks = getStateCallbacks(room);
-  if (player) {
-    callbacks(player).onChange(render);
-  }
+  listenFields(callbacks, player, ["skinColor", "shirtColor", "isAuthenticated"], render);
   render();
 
   toggle.addEventListener("click", onToggle);

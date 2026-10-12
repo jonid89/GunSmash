@@ -2,6 +2,7 @@ import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, stashGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
 import { atlasTexture, drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
@@ -112,7 +113,7 @@ export function startLibrary(room: Room): () => void {
 
   const watchBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
     noteBuilding(building);
-    callbacks(building).onChange(() => {
+    listenFields(callbacks, building, ["level"], () => {
       noteBuilding(building);
     });
   };

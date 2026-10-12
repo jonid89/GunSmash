@@ -13,6 +13,7 @@ import {
   type QuestId,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { localPartyId } from "../net/party";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { spawnFloatEmoji } from "./floatFx";
@@ -144,9 +145,36 @@ export function startQuests(room: Room): () => void {
 
   const player = room.state.players?.get(room.sessionId);
   const callbacks = getStateCallbacks(room);
-  if (player) {
-    callbacks(player).onChange(render);
-  }
+  listenFields(
+    callbacks,
+    player,
+    [
+      "gems",
+      "lifetimeZombiesKilled",
+      "lifetimeWoodGathered",
+      "lifetimeStoneGathered",
+      "lifetimeTowersBuilt",
+      "lifetimeTowersUpgraded",
+      "lifetimeBossesKilled",
+      "maxWaveReached",
+      "playTimeSeconds",
+      "signupBonusReady",
+      "questSignupBonus",
+      "questKillZombies",
+      "questReachWave",
+      "questBuildStructures",
+      "questGatherWood",
+      "questGatherStone",
+      "questUpgradeBuildings",
+      "questPlayTime",
+      "questKillBosses",
+      "partyQuestKillZombies",
+      "partyQuestKillBosses",
+      "partyQuestUpgradeTowers",
+      "partyQuestReachWave",
+    ],
+    render,
+  );
   const players = callbacks(room.state).players;
   players?.onAdd((member: { partyId?: string }) => {
     callbacks(member).listen("partyId", render);

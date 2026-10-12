@@ -12,6 +12,7 @@ import {
   type UpgradeIntent,
 } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { hideBuildingRange, initRangeOverlay, showBuildingRange } from "../render/rangeOverlay";
 import { paintCostButton } from "./costIcons";
@@ -117,12 +118,10 @@ export function startBuildingContext(room: Room, world: Container): () => void {
   };
   const callbacks = getStateCallbacks(room);
   const player = room.state.players?.get(room.sessionId);
-  if (player) {
-    callbacks(player).onChange(renderIfOpen);
-  }
+  listenFields(callbacks, player, ["x", "y", "wood", "stone", "gold"], renderIfOpen);
   const buildings = callbacks(room.state).buildings;
   const watchBuilding = (building: BuildingRecord): void => {
-    callbacks(building).onChange(renderIfOpen);
+    listenFields(callbacks, building, ["hp", "level"], renderIfOpen);
   };
   buildings?.onAdd(watchBuilding);
   buildings?.onRemove(() => {

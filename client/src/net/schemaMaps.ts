@@ -74,3 +74,19 @@ export function iterateMap<T>(
   });
   return entries;
 }
+
+/** Subscribe to named Schema fields only (not every 20 Hz pose patch). */
+export function listenFields(
+  bind: (instance: never) => { listen: (field: string, cb: () => void) => unknown },
+  instance: object | undefined,
+  fields: readonly string[],
+  handler: () => void,
+): void {
+  if (!instance) {
+    return;
+  }
+  const proxy = bind(instance as never);
+  for (const field of fields) {
+    proxy.listen(field, handler);
+  }
+}
