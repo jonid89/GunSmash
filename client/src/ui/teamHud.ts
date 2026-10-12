@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { DEFAULT_SKIN_COLOR, GAME_CONFIG, skinTint } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
-import { forEachMap, listenFields, type PlayerLike } from "../net/schemaMaps";
+import { forEachMap, listenFields, PLAYER_TEAM_FIELDS, type PlayerLike } from "../net/schemaMaps";
 import { PALETTE, toCss } from "../render/palette";
 import { drawAtlasFrame } from "../render/visualRegistry";
 
@@ -84,7 +84,7 @@ export function startTeamHud(room: Room): void {
   };
 
   players.onAdd((player: PlayerLike) => {
-    listenFields(callbacks, player, ["name", "hp", "maxHp", "skinColor", "partyId"], paint);
+    listenFields(callbacks, player, PLAYER_TEAM_FIELDS, paint);
     paint();
   });
   players.onRemove(paint);

@@ -25,35 +25,15 @@ import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim
 import { scatterDecorations } from "../sim/decorations.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, removePartyBuildings } from "../sim/buildings.js";
-import { SpatialHash } from "../sim/spatialHash.js";
-import { stepSimulation } from "../sim/tick.js";
+import { createSimContext, stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
-import type { StoredInput } from "../types/inputBuffer.js";
 
 export class GameRoom extends Room<{ state: GameState }> {
   maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
   private readonly joinedAt = new Map<string, number>();
-  private readonly moveIntents = new Map<string, StoredInput>();
-  private readonly spawn = { nextZombieId: 0, spawnCooldown: 0, bossesForWave: 0 };
-  private readonly weaponCooldowns = new Map<string, number>();
-  private readonly meleeCooldowns = new Map<string, number>();
-  private readonly zombieAttackCooldowns = new Map<string, number>();
-  private readonly harvestCooldowns = new Map<string, number>();
-  private readonly potionCooldowns = new Map<string, number>();
-  private readonly hash = new SpatialHash();
-  private readonly buildings = {
-    nextBuildingId: 0,
-    removals: [] as { reason: "sold" | "destroyed" }[],
-    hash: this.hash,
-  };
-  private readonly towerCooldowns = new Map<string, number>();
-  private readonly godMode = new Set<string>();
-  private readonly fastMove = new Set<string>();
-  private readonly gold = { accumulator: 0, connectedIds: new Set<string>() };
-  private readonly regen = { accumulator: 0, lastHitRemaining: new Map<string, number>() };
-  private readonly boomerFuses = new Map<string, number>();
+  private readonly sim = createSimContext();
   private readonly lastEmojiAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
   private readonly kicked = new Set<string>();
@@ -65,31 +45,14 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.setState(new GameState());
     this.state.waveIndex = 1;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
-    scatterResourceNodes(this.state, this.hash);
+    scatterResourceNodes(this.state, this.sim.hash);
     scatterDecorations(this.state);
     this.setSimulationInterval(() => {
-      this.gold.connectedIds.clear();
+      this.sim.gold.connectedIds.clear();
       for (const client of this.clients) {
-        this.gold.connectedIds.add(client.sessionId);
+        this.sim.gold.connectedIds.add(client.sessionId);
       }
-      const events = stepSimulation(
-        this.state,
-        this.moveIntents,
-        this.spawn,
-        this.weaponCooldowns,
-        this.meleeCooldowns,
-        this.zombieAttackCooldowns,
-        this.harvestCooldowns,
-        this.potionCooldowns,
-        this.buildings,
-        this.towerCooldowns,
-        this.godMode,
-        this.fastMove,
-        this.gold,
-        this.regen,
-        this.hash,
-        this.boomerFuses,
-      );
+      const events = stepSimulation(this.state, this.sim);
       syncPlayTimeSeconds(this.state, this.joinedAt);
       for (const shot of events.playerShots) {
         this.broadcast(MESSAGE.SHOT, shot);
@@ -131,7 +94,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       if (!input) {
         return;
       }
-      const prev = this.moveIntents.get(client.sessionId);
+      const prev = this.sim.inputs.get(client.sessionId);
       if (prev) {
         if (!input.buildIntent && prev.buildIntent) {
           input.buildIntent = prev.buildIntent;
@@ -143,7 +106,7 @@ export class GameRoom extends Room<{ state: GameState }> {
           input.upgradeIntent = prev.upgradeIntent;
         }
       }
-      this.moveIntents.set(client.sessionId, input);
+      this.sim.inputs.set(client.sessionId, input);
       const player = this.state.players.get(client.sessionId);
       if (player) {
         player.weapon = heldWeaponFromMessage(message, input.weapon);
@@ -220,11 +183,11 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.state,
         client.sessionId,
         message,
-        this.spawn,
-        this.godMode,
-        this.fastMove,
-        this.hash,
-        this.buildings,
+        this.sim.spawn,
+        this.sim.godMode,
+        this.sim.fastMove,
+        this.sim.hash,
+        this.sim.buildings,
       );
       if (!wipedOwner) {
         return;
@@ -329,8 +292,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     ensureParty(this.state, player.partyId);
     syncMaxWaveReached(this.state);
     this.joinedAt.set(client.sessionId, Date.now());
-    this.hash.upsertPlayer(client.sessionId, player.x, player.y);
-    this.moveIntents.set(client.sessionId, {
+    this.sim.hash.upsertPlayer(client.sessionId, player.x, player.y);
+    this.sim.inputs.set(client.sessionId, {
       seq: 0,
       moveX: 0,
       moveY: 0,
@@ -341,10 +304,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       isUsingPotion: false,
       weapon: "pickaxe",
     });
-    this.weaponCooldowns.set(client.sessionId, 0);
-    this.meleeCooldowns.set(client.sessionId, 0);
-    this.harvestCooldowns.set(client.sessionId, 0);
-    this.potionCooldowns.set(client.sessionId, 0);
+    this.sim.weaponCooldowns.set(client.sessionId, 0);
+    this.sim.meleeCooldowns.set(client.sessionId, 0);
+    this.sim.harvestCooldowns.set(client.sessionId, 0);
+    this.sim.potionCooldowns.set(client.sessionId, 0);
     this.attachPrivateView(client);
   }
 
@@ -427,7 +390,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) {
       return;
     }
-    this.hash.upsertPlayer(sessionId, player.x, player.y);
+    this.sim.hash.upsertPlayer(sessionId, player.x, player.y);
     this.idlePresence(sessionId);
   }
 
@@ -451,8 +414,8 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private idlePresence(sessionId: string): void {
-    const previous = this.moveIntents.get(sessionId);
-    this.moveIntents.set(sessionId, {
+    const previous = this.sim.inputs.get(sessionId);
+    this.sim.inputs.set(sessionId, {
       seq: previous?.seq ?? 0,
       moveX: 0,
       moveY: 0,
@@ -470,15 +433,15 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.kicked.delete(sessionId);
     this.reconnecting.delete(sessionId);
     this.state.players.delete(sessionId);
-    this.hash.remove(sessionId);
-    this.moveIntents.delete(sessionId);
-    this.weaponCooldowns.delete(sessionId);
-    this.meleeCooldowns.delete(sessionId);
-    this.harvestCooldowns.delete(sessionId);
-    this.potionCooldowns.delete(sessionId);
-    this.godMode.delete(sessionId);
-    this.fastMove.delete(sessionId);
-    this.regen.lastHitRemaining.delete(sessionId);
+    this.sim.hash.remove(sessionId);
+    this.sim.inputs.delete(sessionId);
+    this.sim.weaponCooldowns.delete(sessionId);
+    this.sim.meleeCooldowns.delete(sessionId);
+    this.sim.harvestCooldowns.delete(sessionId);
+    this.sim.potionCooldowns.delete(sessionId);
+    this.sim.godMode.delete(sessionId);
+    this.sim.fastMove.delete(sessionId);
+    this.sim.regen.lastHitRemaining.delete(sessionId);
     this.lastEmojiAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
     this.clientIps.delete(sessionId);
@@ -486,7 +449,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     forgetShopCooldown(sessionId);
     forgetClerkUser(sessionId);
     if (!partyHasMembers(this.state, partyId)) {
-      removePartyBuildings(this.state, partyId, this.buildings);
+      removePartyBuildings(this.state, partyId, this.sim.buildings);
     }
     forgetPartyIfEmpty(this.state, partyId);
   }

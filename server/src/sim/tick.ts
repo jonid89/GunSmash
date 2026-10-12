@@ -10,10 +10,28 @@ import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
 import { applyPotions } from "./potions.js";
-import type { SpatialHash } from "./spatialHash.js";
+import { SpatialHash } from "./spatialHash.js";
 import { resolveTowers } from "./towers.js";
 import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
 import { emptySpecialZombieEvents } from "./zombieSpecial.js";
+
+export type SimContext = {
+  inputs: Map<string, StoredInput>;
+  spawn: SpawnContext;
+  weaponCooldowns: Map<string, number>;
+  meleeCooldowns: Map<string, number>;
+  zombieAttackCooldowns: Map<string, number>;
+  harvestCooldowns: Map<string, number>;
+  potionCooldowns: Map<string, number>;
+  buildings: BuildingContext;
+  towerCooldowns: Map<string, number>;
+  godMode: Set<string>;
+  fastMove: Set<string>;
+  gold: GoldContext;
+  regen: RegenContext;
+  hash: SpatialHash;
+  boomerFuses: Map<string, number>;
+};
 
 export type SimEvents = {
   playerShots: ShotEvent[];
@@ -28,24 +46,49 @@ export type SimEvents = {
   buildingRemovals: BuildingRemovedEvent[];
 };
 
-export function stepSimulation(
-  state: GameState,
-  inputs: Map<string, StoredInput>,
-  spawn: SpawnContext,
-  weaponCooldowns: Map<string, number>,
-  meleeCooldowns: Map<string, number>,
-  zombieAttackCooldowns: Map<string, number>,
-  harvestCooldowns: Map<string, number>,
-  potionCooldowns: Map<string, number>,
-  buildings: BuildingContext,
-  towerCooldowns: Map<string, number>,
-  godMode: Set<string>,
-  fastMove: Set<string>,
-  gold: GoldContext,
-  regen: RegenContext,
-  hash: SpatialHash,
-  boomerFuses: Map<string, number>,
-): SimEvents {
+export function createSimContext(): SimContext {
+  const hash = new SpatialHash();
+  return {
+    inputs: new Map(),
+    spawn: { nextZombieId: 0, spawnCooldown: 0, bossesForWave: 0 },
+    weaponCooldowns: new Map(),
+    meleeCooldowns: new Map(),
+    zombieAttackCooldowns: new Map(),
+    harvestCooldowns: new Map(),
+    potionCooldowns: new Map(),
+    buildings: {
+      nextBuildingId: 0,
+      removals: [],
+      hash,
+    },
+    towerCooldowns: new Map(),
+    godMode: new Set(),
+    fastMove: new Set(),
+    gold: { accumulator: 0, connectedIds: new Set() },
+    regen: { accumulator: 0, lastHitRemaining: new Map() },
+    hash,
+    boomerFuses: new Map(),
+  };
+}
+
+export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
+  const {
+    inputs,
+    spawn,
+    weaponCooldowns,
+    meleeCooldowns,
+    zombieAttackCooldowns,
+    harvestCooldowns,
+    potionCooldowns,
+    buildings,
+    towerCooldowns,
+    godMode,
+    fastMove,
+    gold,
+    regen,
+    hash,
+    boomerFuses,
+  } = sim;
   buildings.removals.length = 0;
   const special = emptySpecialZombieEvents();
   const killCtx = { special, buildings, godMode, regen };

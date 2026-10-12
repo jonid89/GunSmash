@@ -75,6 +75,73 @@ export function iterateMap<T>(
   return entries;
 }
 
+export const PLAYER_POSE_FIELDS = ["x", "y", "aim"] as const;
+export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead"] as const;
+export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor"] as const;
+export const PLAYER_LOOKS_FIELDS = [...PLAYER_APPEARANCE_FIELDS, "isAuthenticated"] as const;
+export const PLAYER_WALLET_FIELDS = ["wood", "stone", "gold", "gems"] as const;
+export const PLAYER_UNLOCK_FIELDS = [
+  "swordUnlocked",
+  "bowUnlocked",
+  "hammerUnlocked",
+  "fireballUnlocked",
+  "spearUnlocked",
+  "staffUnlocked",
+  "armorUnlocked",
+] as const;
+export const PLAYER_WEAPON_LEVEL_FIELDS = [
+  "pickaxeLevel",
+  "bowLevel",
+  "swordLevel",
+  "hammerLevel",
+  "fireballLevel",
+  "spearLevel",
+  "staffLevel",
+] as const;
+export const PLAYER_HUD_FIELDS = [
+  ...PLAYER_WALLET_FIELDS,
+  "zombiesKilled",
+  "potions",
+  ...PLAYER_UNLOCK_FIELDS,
+  ...PLAYER_WEAPON_LEVEL_FIELDS,
+] as const;
+export const PLAYER_SHOP_FIELDS = [
+  ...PLAYER_WALLET_FIELDS,
+  "potions",
+  ...PLAYER_UNLOCK_FIELDS,
+  ...PLAYER_WEAPON_LEVEL_FIELDS,
+] as const;
+export const PLAYER_QUEST_FIELDS = [
+  "gems",
+  "lifetimeZombiesKilled",
+  "lifetimeWoodGathered",
+  "lifetimeStoneGathered",
+  "lifetimeTowersBuilt",
+  "lifetimeTowersUpgraded",
+  "lifetimeBossesKilled",
+  "maxWaveReached",
+  "playTimeSeconds",
+  "signupBonusReady",
+  "questSignupBonus",
+  "questKillZombies",
+  "questReachWave",
+  "questBuildStructures",
+  "questGatherWood",
+  "questGatherStone",
+  "questUpgradeBuildings",
+  "questPlayTime",
+  "questKillBosses",
+  "partyQuestKillZombies",
+  "partyQuestKillBosses",
+  "partyQuestUpgradeTowers",
+  "partyQuestReachWave",
+] as const;
+export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "partyId"] as const;
+export const PLAYER_BUILD_MENU_FIELDS = ["x", "y", "wood", "stone", "gold"] as const;
+export const BUILDING_POSE_FIELDS = ["x", "y"] as const;
+export const BUILDING_STATS_FIELDS = ["hp", "level"] as const;
+export const ZOMBIE_POSE_FIELDS = ["x", "y"] as const;
+
 /** Subscribe to named Schema fields only (not every 20 Hz pose patch). */
 export function listenFields(
   bind: (instance: never) => { listen: (field: string, cb: () => void) => unknown },
