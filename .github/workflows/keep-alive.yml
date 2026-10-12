@@ -2,7 +2,8 @@ name: Keep Render awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    # 10:00–23:50 Europe/Berlin (UTC+2): 08:00–21:50 UTC
+    - cron: "*/10 8-21 * * *"
   workflow_dispatch:
 
 jobs:
