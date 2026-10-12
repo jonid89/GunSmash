@@ -30,6 +30,7 @@ const GHOST_MS = 3000;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
 const FLOAT_FONT_SIZE = 9;
+export const SESSION_TAG_LEN = 6;
 
 const rigs = new Set<PlayerView>();
 
@@ -46,6 +47,7 @@ export type PlayerView = {
   slash: Graphics;
   hpFill: Graphics;
   nameTag: Text;
+  idTag: Text;
   chatBubble: Container;
   chatBg: Graphics;
   chat: Text;
@@ -153,6 +155,25 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   nameTag.scale.set(1 / zoom);
   nameTag.position.set(0, barY - 1);
   living.addChild(nameTag);
+  const idTag = new Text({
+    text: sessionTag(sessionId),
+    resolution: Math.max(1, window.devicePixelRatio || 1),
+    roundPixels: true,
+    style: {
+      fontFamily: "Arial",
+      fontSize: 7 * zoom,
+      fontWeight: "700",
+      fill: PALETTE.accent.gold,
+      stroke: { color: PALETTE.ui.bg, width: 3 },
+      align: "center",
+      padding: 4,
+    },
+  });
+  idTag.anchor.set(0.5, 1);
+  idTag.scale.set(1 / zoom);
+  idTag.position.set(0, barY - 11);
+  idTag.visible = adminToolsOpen();
+  living.addChild(idTag);
   const chatBubble = new Container();
   chatBubble.visible = false;
   const chatBg = new Graphics();
@@ -184,6 +205,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     slash,
     hpFill,
     nameTag,
+    idTag,
     chatBubble,
     chatBg,
     chat,
@@ -302,6 +324,23 @@ export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: n
     ghost.destroy();
   };
   tick();
+}
+
+export function sessionTag(sessionId: string): string {
+  return sessionId.slice(0, SESSION_TAG_LEN);
+}
+
+function adminToolsOpen(): boolean {
+  return document.body.classList.contains("admin-tools-open");
+}
+
+export function setAdminSessionTagsVisible(visible: boolean): void {
+  for (const view of rigs) {
+    if (view.idTag.destroyed) {
+      continue;
+    }
+    view.idTag.visible = visible;
+  }
 }
 
 export function setPlayerNameTag(view: PlayerView, name: string | undefined): void {

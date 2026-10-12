@@ -1,14 +1,8 @@
 
 
 
-moshunga99
 
-
-
-
-
-Admin control. Bad Players kick, etc. Cheater, etc.
-
+No Clerk role, no banned flag, no mute, no IP ban list.
 
 
 Improve coding and architecture for better performance. Consider performance improvements, factorization, architecture, readability.
@@ -43,7 +37,6 @@ NO Room chat. Party Chat. (Necessary? Better not, to halt predators)
 
 
 Quests. Later:
-Sign Up.
 Log in X days in a row.
 Story Quests (Zombies Base appears on map and must destroy, Save a character surrounded by zombies in the map, retrieve Artifact, …)
 …
@@ -51,7 +44,7 @@ Upgrade a weapon.
 Upgrade weapons 10 times.
 Upgrade weapons 20 times.
 …
-More complex Party quests.
+More complex Party quests. (players must go to different locations: light the beacons (can be on edge of map))
 
 
 
@@ -87,6 +80,7 @@ Weapons
 Later:
 Idea: Increase damage potion. Add a multiplicator to all damage temporarily, or is it difficult to implement?
 Idea: Sparkles. Throwing small fires that go in random direction. 
+Idea: Windwhilr. Makes wind all around that pushes enemies back. Low damage, big reach, pushes back 3 times, slow cooldown.
 
 
 Zombies

@@ -43,6 +43,7 @@ body:not(.admin-tools-open) #logs {
 }
 #cheats button,
 #cheats input,
+#cheats select,
 #wave-input,
 #kills-input {
   font-size: 12px;
@@ -89,19 +90,31 @@ body:not(.admin-tools-open) #logs {
   opacity: 0.35;
 }
 #wave-row,
-#kills-row {
+#kills-row,
+#kick-row {
   display: flex;
   gap: 4px;
 }
+#kick-row {
+  flex-direction: column;
+}
+#kick-target,
 #wave-input,
 #kills-input {
-  width: 52px;
   padding: 4px 6px;
   border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 4px;
   background: var(--ui-bg, #18181b);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
+}
+#kick-target {
+  box-sizing: border-box;
+  width: 100%;
+}
+#wave-input,
+#kills-input {
+  width: 52px;
 }
 #hotbar {
   position: fixed;

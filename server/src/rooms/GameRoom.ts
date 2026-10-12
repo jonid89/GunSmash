@@ -5,6 +5,7 @@ import { StateView } from "@colyseus/schema";
 import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
+  CLOSE_KICKED,
   GAME_CONFIG,
   MESSAGE,
   EMOJI_CHAT,
@@ -55,6 +56,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly boomerFuses = new Map<string, number>();
   private readonly lastEmojiAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
+  private readonly kicked = new Set<string>();
   private readonly clientIps = new Map<string, string>();
   private readonly packets = createPacketLimiter();
 
@@ -199,6 +201,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       player.isAdmin = true;
       client.send(MESSAGE.AUTH_ADMIN_OK);
+    });
+
+    this.bindMessage(MESSAGE.KICK, (client, message: unknown) => {
+      this.kickPlayer(client, message);
     });
 
     this.bindMessage(MESSAGE.CHEAT_HEAL, (client) => {
@@ -365,7 +371,42 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
+  private kickPlayer(admin: Client, payload: unknown): void {
+    const adminPlayer = this.state.players.get(admin.sessionId);
+    if (!adminPlayer?.isAdmin) {
+      return;
+    }
+    const targetId = parseKickSessionId(payload);
+    if (!targetId || targetId === admin.sessionId) {
+      return;
+    }
+    const targetPlayer = this.state.players.get(targetId);
+    let target: Client | undefined;
+    for (const entry of this.clients) {
+      if (entry.sessionId === targetId) {
+        target = entry;
+        break;
+      }
+    }
+    if (!targetPlayer || !target) {
+      return;
+    }
+    console.log("kick", {
+      by: admin.sessionId,
+      byName: adminPlayer.name,
+      target: targetId,
+      name: targetPlayer.name,
+    });
+    this.kicked.add(targetId);
+    target.send(MESSAGE.KICKED);
+    target.leave(CLOSE_KICKED);
+  }
+
   private async waitForReconnect(client: Client): Promise<void> {
+    if (this.kicked.has(client.sessionId)) {
+      this.forgetPlayer(client.sessionId);
+      return;
+    }
     if (!this.state.players.has(client.sessionId)) {
       return;
     }
@@ -426,6 +467,7 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private forgetPlayer(sessionId: string): void {
     const partyId = this.state.players.get(sessionId)?.partyId || sessionId;
+    this.kicked.delete(sessionId);
     this.reconnecting.delete(sessionId);
     this.state.players.delete(sessionId);
     this.hash.remove(sessionId);
@@ -505,6 +547,21 @@ function parseEmoji(message: unknown): string | undefined {
   }
   const emoji = value.trim();
   return (EMOJI_CHAT as readonly string[]).includes(emoji) ? emoji : undefined;
+}
+
+function parseKickSessionId(message: unknown): string | undefined {
+  if (message === null || typeof message !== "object" || !("sessionId" in message)) {
+    return undefined;
+  }
+  const sessionId = (message as { sessionId: unknown }).sessionId;
+  if (typeof sessionId !== "string") {
+    return undefined;
+  }
+  const id = sessionId.trim();
+  if (id.length < 2 || id.length > 64) {
+    return undefined;
+  }
+  return id;
 }
 
 function parseAuthSecret(message: unknown): string | undefined {

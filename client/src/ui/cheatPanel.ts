@@ -1,6 +1,9 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
+import { getStateCallbacks } from "../net/colyseus";
+import { iterateMap, type PlayerLike } from "../net/schemaMaps";
 import { toggleCollisionDebug } from "../render/collisionDebug";
+import { sessionTag, setAdminSessionTagsVisible } from "../render/views/PlayerView";
 import { addLog } from "./eventLog";
 
 function localIsAdmin(room: Room): boolean {
@@ -10,6 +13,12 @@ function localIsAdmin(room: Room): boolean {
 
 function revealAdminUi(): void {
   document.body.classList.add("admin-tools-open");
+  setAdminSessionTagsVisible(true);
+}
+
+function setAdminToolsOpen(open: boolean): void {
+  document.body.classList.toggle("admin-tools-open", open);
+  setAdminSessionTagsVisible(open);
 }
 
 function sendCheat(room: Room, payload: { command: string; value?: string; args?: string[] }): void {
@@ -38,6 +47,32 @@ function isAdminHotkey(event: KeyboardEvent): boolean {
   return event.code === "F8" || event.code === "Backquote";
 }
 
+function bindKickTargets(room: Room, select: HTMLSelectElement): void {
+  const refresh = (): void => {
+    const previous = select.value;
+    const options: HTMLOptionElement[] = [];
+    for (const [sessionId, player] of iterateMap<PlayerLike>(room.state.players)) {
+      if (sessionId === room.sessionId) {
+        continue;
+      }
+      const option = document.createElement("option");
+      option.value = sessionId;
+      const name = player.name?.trim() || "Survivor";
+      option.textContent = `${name} · ${sessionTag(sessionId)}`;
+      options.push(option);
+    }
+    select.replaceChildren(...options);
+    if (options.some((option) => option.value === previous)) {
+      select.value = previous;
+    }
+    select.disabled = options.length === 0;
+  };
+  refresh();
+  const players = getStateCallbacks(room)(room.state).players;
+  players?.onAdd(refresh);
+  players?.onRemove(refresh);
+}
+
 export function startCheatPanel(room: Room): () => void {
   const panel = document.getElementById("cheats");
   if (!panel) {
@@ -46,6 +81,11 @@ export function startCheatPanel(room: Room): () => void {
 
   if (localIsAdmin(room)) {
     revealAdminUi();
+  }
+
+  const kickSelect = document.getElementById("kick-target");
+  if (kickSelect instanceof HTMLSelectElement) {
+    bindKickTargets(room, kickSelect);
   }
 
   room.onMessage(MESSAGE.AUTH_ADMIN_OK, () => {
@@ -59,7 +99,7 @@ export function startCheatPanel(room: Room): () => void {
     }
     event.preventDefault();
     if (localIsAdmin(room)) {
-      document.body.classList.toggle("admin-tools-open");
+      setAdminToolsOpen(!document.body.classList.contains("admin-tools-open"));
       return;
     }
     const secret = window.prompt("Password");
@@ -72,6 +112,24 @@ export function startCheatPanel(room: Room): () => void {
   const onClick = (event: Event): void => {
     const target = event.target;
     if (!(target instanceof HTMLButtonElement)) {
+      return;
+    }
+    if (target.id === "cheat-kick") {
+      if (!localIsAdmin(room)) {
+        addLog("kick ignored, admin: false (production server)");
+        return;
+      }
+      const select = document.getElementById("kick-target");
+      const sessionId = select instanceof HTMLSelectElement ? select.value.trim() : "";
+      if (!sessionId) {
+        return;
+      }
+      const label = select instanceof HTMLSelectElement ? select.selectedOptions[0]?.textContent ?? sessionId : sessionId;
+      if (!window.confirm(`Kick ${label}?`)) {
+        return;
+      }
+      addLog(`kick, ${label}`);
+      room.send(MESSAGE.KICK, { sessionId });
       return;
     }
     if (target.id === "cheat-collisions") {

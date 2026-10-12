@@ -155,6 +155,7 @@ export {
 } from "./math/collision.js";
 export {
   INPUT_BITS,
+  CLOSE_KICKED,
   MESSAGE,
   ROOM_NAME,
   ResourceType,
@@ -166,6 +167,7 @@ export {
   type UpgradeWeaponPayload,
   type SetLooksPayload,
   type CheatPayload,
+  type KickPayload,
   type ClaimQuestPayload,
   type ClaimPartyQuestPayload,
   type CollectVfxEvent,

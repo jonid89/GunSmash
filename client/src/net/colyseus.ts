@@ -1,5 +1,5 @@
 import { Client, MatchMakeError, getStateCallbacks, type Room } from "@colyseus/sdk";
-import { ROOM_NAME, sanitizePartyId } from "@zombs/shared";
+import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizePartyId } from "@zombs/shared";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
@@ -101,6 +101,29 @@ export function setInviteInUrl(roomId: string, partyId: string): void {
 
 const TOKEN_KEY = "reconnectionToken";
 const TOKEN_ROOM_KEY = "reconnectionRoomId";
+const KICKED_KEY = "kickedFromRoom";
+
+export function consumeKickedNotice(): boolean {
+  try {
+    if (window.sessionStorage.getItem(KICKED_KEY) !== "1") {
+      return false;
+    }
+    window.sessionStorage.removeItem(KICKED_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function markKickedAndReload(): void {
+  try {
+    window.sessionStorage.setItem(KICKED_KEY, "1");
+  } catch {
+    /* ignore quota / private mode */
+  }
+  clearReconnection();
+  window.location.reload();
+}
 
 export function hasReconnection(): boolean {
   return Boolean(loadReconnection());
@@ -158,8 +181,14 @@ export async function connectGameRoom(
 
 export function bindRoomConnectionLogs(room: Room, method: string): void {
   addLog(`connect, ok, method: ${method}, room: ${room.roomId}, session: ${room.sessionId}`);
+  room.onMessage(MESSAGE.KICKED, () => {
+    markKickedAndReload();
+  });
   room.onLeave((code) => {
     addLog(`disconnect, room: ${room.roomId}, session: ${room.sessionId}, code: ${code}`);
+    if (code === CLOSE_KICKED) {
+      markKickedAndReload();
+    }
   });
   room.onError((code, message) => {
     addErrorLog(`room, code: ${code}, ${message ?? ""}`);

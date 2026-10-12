@@ -27,8 +27,13 @@ export const MESSAGE = {
   AUTH_ADMIN: "auth_admin",
   AUTH_ADMIN_OK: "auth_admin_ok",
   CHEAT_HEAL: "cheat_heal",
+  KICK: "kick",
+  KICKED: "kicked",
   EMOJI: "emoji",
 } as const;
+
+/** WebSocket close code when an admin removes a player from the room. */
+export const CLOSE_KICKED = 4001;
 
 export type MessageType = (typeof MESSAGE)[keyof typeof MESSAGE];
 
@@ -173,6 +178,10 @@ export type ClaimPartyQuestPayload = {
 
 export type AuthAdminPayload = {
   secret: string;
+};
+
+export type KickPayload = {
+  sessionId: string;
 };
 
 export const EMOJI_CHAT = CHAT.EMOJIS;

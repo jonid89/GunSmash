@@ -1,5 +1,5 @@
 import { GAME_CONFIG } from "@zombs/shared";
-import { hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
+import { consumeKickedNotice, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
 import { addErrorLog, addLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
@@ -74,6 +74,9 @@ export function startMenu(
   }
   setStartMenuReconnecting(false);
   bindImpressumModal();
+  if (consumeKickedNotice()) {
+    setError("You were kicked from the game.");
+  }
   render();
   input.focus();
 
