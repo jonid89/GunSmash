@@ -1,8 +1,9 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
 import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
+import { paintCostRow } from "./costIcons";
 import { selectBuildingType } from "./hud";
 import { flashShopWeapon } from "./shop";
 
@@ -25,6 +26,9 @@ let staffOwned = false;
 let potionCount = 0;
 let stashOwned = false;
 let hotbarRoom: Room | undefined;
+let costTip: HTMLElement | undefined;
+const queuedWeaponFlash = new Set<string>();
+
 const weaponLevels: Record<string, number> = {
   pickaxe: 1,
   bow: 1,
@@ -57,6 +61,9 @@ export function getHotbarMode(): HotbarMode {
 
 export function setHotbarMode(mode: HotbarMode): void {
   hotbarMode = mode;
+  if (mode !== "BUILDINGS") {
+    hideBuildCostTip();
+  }
   syncHotbarChrome();
 }
 
@@ -294,9 +301,40 @@ export function startBuildHotbar(room: Room): () => void {
     }
   };
 
+  const onBuildHover = (event: Event): void => {
+    if (event.type === "pointerleave" || event.type === "focusout") {
+      const next =
+        "relatedTarget" in event && event.relatedTarget instanceof Element ? event.relatedTarget : undefined;
+      if (next?.closest("#build-row [data-build]")) {
+        return;
+      }
+      hideBuildCostTip();
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const button = target.closest<HTMLButtonElement>("#build-row [data-build]");
+    if (button) {
+      showBuildCostTip(button);
+      return;
+    }
+    hideBuildCostTip();
+  };
+
   hotbar.addEventListener("click", onClick);
+  hotbar.addEventListener("pointerover", onBuildHover);
+  hotbar.addEventListener("pointerleave", onBuildHover);
+  hotbar.addEventListener("focusin", onBuildHover);
+  hotbar.addEventListener("focusout", onBuildHover);
   return () => {
     hotbar.removeEventListener("click", onClick);
+    hotbar.removeEventListener("pointerover", onBuildHover);
+    hotbar.removeEventListener("pointerleave", onBuildHover);
+    hotbar.removeEventListener("focusin", onBuildHover);
+    hotbar.removeEventListener("focusout", onBuildHover);
+    hideBuildCostTip();
     hotbarRoom = undefined;
   };
 }
@@ -445,8 +483,69 @@ function syncHotbarChrome(): void {
 }
 
 function flashWeaponGain(tool: string): void {
-  flashToolSlot(tool);
-  flashShopWeapon(tool);
+  if (queuedWeaponFlash.has(tool)) {
+    return;
+  }
+  queuedWeaponFlash.add(tool);
+  requestAnimationFrame(() => {
+    queuedWeaponFlash.delete(tool);
+    flashToolSlot(tool);
+    flashShopWeapon(tool);
+  });
+}
+
+function showBuildCostTip(button: HTMLButtonElement): void {
+  const type = button.dataset.build;
+  if (!type || !isBuildingType(type) || hotbarMode !== "BUILDINGS") {
+    hideBuildCostTip();
+    return;
+  }
+  const stats = buildingLevelStats(type, 1);
+  const tip = ensureCostTip();
+  const name = tip.querySelector(".hotbar-cost-name");
+  const row = tip.querySelector(".hotbar-cost-row");
+  if (name) {
+    name.textContent = buildingDisplayName(type);
+  }
+  if (row instanceof HTMLElement) {
+    paintCostRow(row, { wood: stats.wood, stone: stats.stone, gold: stats.gold });
+    if (!row.childElementCount) {
+      row.textContent = "Free";
+    }
+  }
+  tip.hidden = false;
+  const rect = button.getBoundingClientRect();
+  const tipRect = tip.getBoundingClientRect();
+  const left = Math.min(
+    window.innerWidth - tipRect.width - 8,
+    Math.max(8, rect.left + rect.width / 2 - tipRect.width / 2),
+  );
+  tip.style.left = `${left}px`;
+  tip.style.top = `${Math.max(8, rect.top - tipRect.height - 8)}px`;
+}
+
+function hideBuildCostTip(): void {
+  if (costTip) {
+    costTip.hidden = true;
+  }
+}
+
+function ensureCostTip(): HTMLElement {
+  if (costTip) {
+    return costTip;
+  }
+  const tip = document.createElement("div");
+  tip.id = "hotbar-cost-tip";
+  tip.setAttribute("role", "tooltip");
+  tip.hidden = true;
+  const name = document.createElement("div");
+  name.className = "hotbar-cost-name";
+  const row = document.createElement("div");
+  row.className = "hotbar-cost-row";
+  tip.append(name, row);
+  document.body.appendChild(tip);
+  costTip = tip;
+  return tip;
 }
 
 function flashToolSlot(tool: string): void {

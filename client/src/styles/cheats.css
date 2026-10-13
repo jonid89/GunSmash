@@ -225,6 +225,36 @@ body:not(.admin-tools-open) #logs {
   line-height: 1;
   pointer-events: none;
 }
+#hotbar-cost-tip {
+  position: fixed;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 5px;
+  background: rgba(15, 15, 18, 0.94);
+  color: var(--ui-text, #e8e8ed);
+  font-size: 11px;
+  line-height: 1.15;
+  pointer-events: none;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+#hotbar-cost-tip[hidden] {
+  display: none;
+}
+.hotbar-cost-name {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hotbar-cost-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  opacity: 0.95;
+}
 #hotbar button.slot-flash {
   animation: slot-flash 1.15s ease;
 }

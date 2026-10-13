@@ -5,6 +5,7 @@ export type ShopItemId = keyof typeof GAME_CONFIG.SHOP;
 type ShopListing = {
   gold?: number;
   gems?: number;
+  minStash?: number;
   maxHp?: number;
   grants?: { wood?: number; stone?: number; gold?: number };
 };
@@ -32,4 +33,15 @@ export function shopGrants(item: ShopItemId): { wood: number; stone: number; gol
     stone: grants?.stone ?? 0,
     gold: grants?.gold ?? 0,
   };
+}
+
+export function shopUnlockMinStash(item: ShopItemId): number {
+  const listed = shopListing(item).minStash;
+  if (typeof listed === "number") {
+    return listed;
+  }
+  if (item in GAME_CONFIG.WEAPON_UPGRADES.gems) {
+    return GAME_CONFIG.WEAPON_UPGRADES.minStashLevel;
+  }
+  return 0;
 }

@@ -8,6 +8,7 @@ import {
   shopGemsCost,
   shopGoldCost,
   shopGrants,
+  shopUnlockMinStash,
   weaponMaxLevel,
   weaponStats,
   weaponUpgradeGemCost,
@@ -23,7 +24,7 @@ import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { paintCostButton } from "./costIcons";
 import { spawnFloatEmoji } from "./floatFx";
 
-const SHOP_ACTION_COOLDOWN_MS = 400;
+const SHOP_ACTION_COOLDOWN_MS = 700;
 
 type ShopPlayer = {
   gold?: number;
@@ -436,9 +437,9 @@ function addWeaponCard(
     } else {
       const goldCost = shopGoldCost(item.type as ShopItemId);
       const gemsCost = shopGemsCost(item.type as ShopItemId);
-      const minStash = weaponUpgradeMinStash();
+      const minStash = shopUnlockMinStash(item.type as ShopItemId);
       if (item.stashLevel < minStash) {
-        buy.textContent = "Need Castle Lvl 5.";
+        buy.textContent = `Need Castle Lvl ${minStash}.`;
         buy.disabled = true;
       } else {
         paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
@@ -459,7 +460,7 @@ function addWeaponCard(
       upgrade.textContent = "Maxed";
       upgrade.disabled = true;
     } else if (item.stashLevel < minStash) {
-      upgrade.textContent = "Need Castle Lvl 5.";
+      upgrade.textContent = `Need Castle Lvl ${minStash}.`;
       upgrade.disabled = true;
     } else {
       paintCostButton(upgrade, "Upgrade", { gems: cost });
@@ -472,9 +473,6 @@ function addWeaponCard(
   right.append(title, statsEl);
   card.append(left, right);
   content.appendChild(card);
-  if (pendingShopFlash.has(item.type)) {
-    flashElement(lookWrap);
-  }
 }
 
 function addItem(
@@ -567,31 +565,25 @@ function canAffordWeapon(player: ShopPlayer | undefined, item: ShopItemId): bool
 }
 
 function hasAffordableWeapon(player: ShopPlayer | undefined, stashLevel: number): boolean {
-  if (stashLevel < weaponUpgradeMinStash()) {
-    return false;
-  }
   return WEAPON_SHOP_ITEMS.some(
-    (item) => item !== "staff" && !weaponOwned(player, item) && canAffordWeapon(player, item),
+    (item) =>
+      item !== "staff" &&
+      !weaponOwned(player, item) &&
+      stashLevel >= shopUnlockMinStash(item) &&
+      canAffordWeapon(player, item),
   );
 }
 
-const pendingShopFlash = new Set<string>();
-
 export function flashShopWeapon(type: string): void {
-  pendingShopFlash.add(type);
   const wrap = document.querySelector<HTMLElement>(`.shop-look-wrap[data-weapon="${type}"]`);
-  if (wrap) {
-    flashElement(wrap);
+  if (!wrap) {
+    return;
   }
-}
-
-function flashElement(el: HTMLElement): void {
-  el.classList.remove("slot-flash");
-  void el.offsetWidth;
-  el.classList.add("slot-flash");
+  wrap.classList.remove("slot-flash");
+  void wrap.offsetWidth;
+  wrap.classList.add("slot-flash");
   window.setTimeout(() => {
-    el.classList.remove("slot-flash");
-    pendingShopFlash.delete(el.dataset.weapon ?? "");
+    wrap.classList.remove("slot-flash");
   }, 1200);
 }
 

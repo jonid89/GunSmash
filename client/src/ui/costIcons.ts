@@ -12,6 +12,14 @@ const ICONS: Record<keyof CostAmounts, string> = {
   gems: "💎",
 };
 
+export function paintCostRow(parent: HTMLElement, costs: CostAmounts): void {
+  parent.replaceChildren();
+  appendCost(parent, costs.wood, "wood");
+  appendCost(parent, costs.stone, "stone");
+  appendCost(parent, costs.gold, "gold");
+  appendCost(parent, costs.gems, "gems");
+}
+
 export function paintCostButton(
   button: HTMLButtonElement,
   label: string,

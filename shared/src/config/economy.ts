@@ -1,6 +1,6 @@
 export const SHOP = {
-  bow: { gems: 100 },
-  sword: { gold: 200 },
+  bow: { gold: 300, minStash: 2 },
+  sword: { gold: 200, minStash: 2 },
   hammer: { gems: 500 },
   fireball: { gems: 700 },
   spear: { gems: 300 },

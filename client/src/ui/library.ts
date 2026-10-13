@@ -27,6 +27,7 @@ type BuildingLevelRow = {
 const PREVIEW = 56;
 const WEAPON_ORDER = ["pickaxe", "sword", "bow", "hammer", "spear", "fireball", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
+const discoveredZombies = new Set<number>();
 const expandedTypes = new Set<string>();
 
 let tab: LibraryTab = "buildings";
@@ -48,7 +49,6 @@ type PlayerUnlocks = {
   staffLevel?: number;
 };
 
-let getWaveIndex = (): number => 1;
 let getSwordUnlocked = (): boolean => false;
 let getBowUnlocked = (): boolean => false;
 let getHammerUnlocked = (): boolean => false;
@@ -73,8 +73,8 @@ export function startLibrary(room: Room): () => void {
   }
 
   discoveredLevels.clear();
+  discoveredZombies.clear();
   libraryRoom = room;
-  getWaveIndex = () => room.state.waveIndex ?? 1;
   getSwordUnlocked = () => {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.swordUnlocked);
@@ -121,8 +121,14 @@ export function startLibrary(room: Room): () => void {
   const callbacks = getStateCallbacks(room);
   const bind = fieldBind(callbacks);
   const buildings = callbacks(room.state).buildings;
+  const zombies = callbacks(room.state).zombies;
   const refreshBuildings = (): void => {
     if (panel.classList.contains("open") && tab === "buildings") {
+      renderTab(content, tab);
+    }
+  };
+  const refreshEnemies = (): void => {
+    if (panel.classList.contains("open") && tab === "enemies") {
       renderTab(content, tab);
     }
   };
@@ -134,6 +140,15 @@ export function startLibrary(room: Room): () => void {
     refreshBuildings();
   });
   room.state.buildings?.forEach(watchBuilding);
+  const noteZombie = (zombie: { type?: number }): void => {
+    if (typeof zombie.type !== "number" || discoveredZombies.has(zombie.type)) {
+      return;
+    }
+    discoveredZombies.add(zombie.type);
+    refreshEnemies();
+  };
+  zombies?.onAdd(noteZombie);
+  room.state.zombies?.forEach(noteZombie);
 
   const setOpen = (next: boolean): void => {
     if (next) {
@@ -389,10 +404,9 @@ function renderWeapons(content: HTMLElement): void {
 }
 
 function renderEnemies(content: HTMLElement): void {
-  const waveIndex = getWaveIndex();
   let shown = 0;
   for (const entry of listZombieTypes()) {
-    if (!entry.bossCost && waveIndex < (entry.minWave ?? 0)) {
+    if (!discoveredZombies.has(entry.type)) {
       continue;
     }
     shown += 1;
@@ -412,7 +426,7 @@ function renderEnemies(content: HTMLElement): void {
     );
   }
   if (shown === 0) {
-    addEmpty(content, "No enemies are available at this wave yet.");
+    addEmpty(content, "No enemies have appeared yet.");
   }
 }
 

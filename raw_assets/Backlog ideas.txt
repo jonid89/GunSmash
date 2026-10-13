@@ -1,13 +1,10 @@
 
 
 
-Improve coding and architecture for better performance. Consider performance improvements, factorization, architecture, readability.
-
-
-
 Cannot build on other party's build area, done?
 Waves per party. Night/day cicles can stay general. 
 Waves Foes targets the specific party, not others. How to handle zombies location?
+
 
 
 
@@ -21,9 +18,15 @@ Sounds:
 
 
 
+UI
 
 
 Aesthetics: Can purchase with Gems
+
+
+
+- Improve coding and architecture for better performance. Consider performance improvements, factorization, architecture.
+- Improve coding readability and following programming principles
 
 
 
@@ -32,8 +35,11 @@ Balancing and monetization.
 
 
 
+
 NO Room chat. Party Chat. (Necessary? Better not, to halt predators)
 ("Never reveal personal information!")
+
+
 
 
 
@@ -47,6 +53,8 @@ Upgrade weapons 10 times.
 Upgrade weapons 20 times.
 …
 More complex Party quests. (players must go to different locations: light the beacons (can be on edge of map))
+
+
 
 
 

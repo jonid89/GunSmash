@@ -34,7 +34,15 @@ export {
   type WeaponLevelFields,
   type WeaponLevelStats,
 } from "./catalogs/weapons.js";
-export { isShopItemId, shopGemsCost, shopGoldCost, shopGrants, shopListing, type ShopItemId } from "./catalogs/shop.js";
+export {
+  isShopItemId,
+  shopGemsCost,
+  shopGoldCost,
+  shopGrants,
+  shopListing,
+  shopUnlockMinStash,
+  type ShopItemId,
+} from "./catalogs/shop.js";
 export {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
