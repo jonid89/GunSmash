@@ -1,7 +1,5 @@
 
 
-
-Cannot build on other party's build area, done?
 Waves per party. Night/day cicles can stay general. 
 Waves Foes targets the specific party, not others. How to handle zombies location?
 

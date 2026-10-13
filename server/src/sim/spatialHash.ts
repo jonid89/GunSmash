@@ -7,15 +7,24 @@ type HashRecord = {
   kind: SpatialKind;
   x: number;
   y: number;
-  keys: string[];
+  keys: number[];
 };
+
+/** Fits cells from about -512..3583 so radius queries past the map stay packed. */
+const CELL_BIAS = 512;
+const CELL_SHIFT = 12;
+
+function cellKey(cx: number, cy: number): number {
+  return ((cx + CELL_BIAS) << CELL_SHIFT) | (cy + CELL_BIAS);
+}
 
 export class SpatialHash {
   readonly cellSize: number;
   readonly buildingAabbs = new Map<string, Aabb>();
 
-  private readonly cells = new Map<string, Set<string>>();
+  private readonly cells = new Map<number, Set<string>>();
   private readonly records = new Map<string, HashRecord>();
+  private readonly keyScratch: number[] = [];
 
   constructor(cellSize = GAME_CONFIG.WORLD.GRID_SIZE) {
     this.cellSize = cellSize;
@@ -55,7 +64,8 @@ export class SpatialHash {
   nearbyIds(kind: SpatialKind, x: number, y: number, radius: number): string[] {
     const ids: string[] = [];
     const seen = new Set<string>();
-    for (const key of this.keysForCircle(x, y, radius)) {
+    this.fillKeysForCircle(x, y, radius, this.keyScratch);
+    for (const key of this.keyScratch) {
       const cell = this.cells.get(key);
       if (!cell) {
         continue;
@@ -102,7 +112,7 @@ export class SpatialHash {
     return this.nearbyIds("resource", x, y, radius);
   }
 
-  private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: string[]): void {
+  private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: number[]): void {
     const existing = this.records.get(id);
     if (existing) {
       if (existing.kind !== kind) {
@@ -114,22 +124,22 @@ export class SpatialHash {
         for (const key of existing.keys) {
           this.removeFromCell(key, id);
         }
-        for (const key of keys) {
+        copyKeys(existing.keys, keys);
+        for (const key of existing.keys) {
           this.addToCell(key, id);
         }
-        existing.keys = keys;
       }
       existing.x = x;
       existing.y = y;
       return;
     }
-    this.records.set(id, { id, kind, x, y, keys });
+    this.records.set(id, { id, kind, x, y, keys: keys.slice() });
     for (const key of keys) {
       this.addToCell(key, id);
     }
   }
 
-  private addToCell(key: string, id: string): void {
+  private addToCell(key: number, id: string): void {
     let cell = this.cells.get(key);
     if (!cell) {
       cell = new Set();
@@ -138,7 +148,7 @@ export class SpatialHash {
     cell.add(id);
   }
 
-  private removeFromCell(key: string, id: string): void {
+  private removeFromCell(key: number, id: string): void {
     const cell = this.cells.get(key);
     if (!cell) {
       return;
@@ -149,30 +159,35 @@ export class SpatialHash {
     }
   }
 
-  private keysForCircle(x: number, y: number, radius: number): string[] {
-    return this.keysForBounds(x - radius, y - radius, x + radius, y + radius);
+  private keysForCircle(x: number, y: number, radius: number): number[] {
+    this.fillKeysForCircle(x, y, radius, this.keyScratch);
+    return this.keyScratch;
   }
 
-  private keysForAabb(box: Aabb): string[] {
-    return this.keysForBounds(box.minX, box.minY, box.maxX, box.maxY);
+  private keysForAabb(box: Aabb): number[] {
+    this.fillKeys(box.minX, box.minY, box.maxX, box.maxY, this.keyScratch);
+    return this.keyScratch;
   }
 
-  private keysForBounds(minX: number, minY: number, maxX: number, maxY: number): string[] {
+  private fillKeysForCircle(x: number, y: number, radius: number, out: number[]): void {
+    this.fillKeys(x - radius, y - radius, x + radius, y + radius, out);
+  }
+
+  private fillKeys(minX: number, minY: number, maxX: number, maxY: number, out: number[]): void {
     const x0 = Math.floor(minX / this.cellSize);
     const y0 = Math.floor(minY / this.cellSize);
     const x1 = Math.floor(maxX / this.cellSize);
     const y1 = Math.floor(maxY / this.cellSize);
-    const keys: string[] = [];
+    out.length = 0;
     for (let cy = y0; cy <= y1; cy += 1) {
       for (let cx = x0; cx <= x1; cx += 1) {
-        keys.push(`${cx},${cy}`);
+        out.push(cellKey(cx, cy));
       }
     }
-    return keys;
   }
 }
 
-function sameKeys(a: readonly string[], b: readonly string[]): boolean {
+function sameKeys(a: readonly number[], b: readonly number[]): boolean {
   if (a.length !== b.length) {
     return false;
   }
@@ -182,4 +197,11 @@ function sameKeys(a: readonly string[], b: readonly string[]): boolean {
     }
   }
   return true;
+}
+
+function copyKeys(dest: number[], src: readonly number[]): void {
+  dest.length = src.length;
+  for (let i = 0; i < src.length; i += 1) {
+    dest[i] = src[i] ?? 0;
+  }
 }

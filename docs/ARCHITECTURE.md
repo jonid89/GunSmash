@@ -36,7 +36,7 @@ The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`
 | Piece | Where |
 |---|---|
 | Game server | Render Colyseus, `wss://nomad-defense.onrender.com` |
-| Client | Vercel, production `https://nomad-defense.vercel.app` (previews `nomad-defense-*.vercel.app`) |
+| Client | Vercel, production `https://www.nomadfort.com` (previews `nomad-defense-*.vercel.app`) |
 | Local | `pnpm dev` → Vite `:5173` + Colyseus `:2567` (`VITE_SERVER_URL=ws://localhost:2567`) |
 | Client vs remote server | `pnpm dev:client:remote` (Vite `--mode remote`) |
 
@@ -134,8 +134,8 @@ Defined in `shared/src/protocol.ts` `MESSAGE`:
 
 | Direction | Types |
 |---|---|
-| C→S | `input`, `buy_item`, `upgrade_weapon`, `set_looks`, `claim_quest`, `claim_party_quest`, `authenticate`, `auth_admin`, `cheat`, `cheat_heal`, `emoji` |
-| S→C | `shot`, `tower_shot`, `sword_swing`, `collect_vfx`, `puke_shot`, `boomer_fuse`, `boomer_explode`, `base_destroyed`, `player_dead`, `building_removed`, `needs_login`, `auth_admin_ok`, `emoji` |
+| C→S | `input`, `buy_item`, `upgrade_weapon`, `set_looks`, `claim_quest`, `claim_party_quest`, `authenticate`, `auth_admin`, `cheat`, `cheat_heal`, `kick`, `emoji` |
+| S→C | `shot`, `tower_shot`, `sword_swing`, `collect_vfx`, `puke_shot`, `boomer_fuse`, `boomer_explode`, `base_destroyed`, `player_dead`, `building_removed`, `needs_login`, `auth_admin_ok`, `kicked`, `emoji` |
 
 Hitscan, tower shots, melee, puke, and boomer FX are **events**. There is no `Projectile` Schema map. HP and existence always come from Schema; a lost VFX message only skips juice.
 
@@ -155,9 +155,9 @@ Root `GameState` (`server/src/state/GameState.ts`):
 | `zombies` | Live enemies |
 | `resources` | Trees / rocks (type + position; depleted nodes are removed) |
 | `buildings` | Castle, walls, doors, towers |
-| `decorations` | Cosmetic grass, not collidable |
+| `mapSeed` | Room RNG seed; clients place cosmetic grass locally |
 
-There is **no** `tick`, `mapSeed`, `daytime`, or projectile map on Schema. Wave phase **is** the day/night cycle.
+There is **no** `tick`, `daytime`, projectile map, or decoration Schema map. Wave phase **is** the day/night cycle. Grass is `listGrassPatches(mapSeed)` on the client.
 
 ### `StateView` (how privacy works)
 
@@ -202,7 +202,7 @@ Lifetime counters used as quest *progress* are still public (they are also kill/
 
 **Zombie:** `id`, `x`, `y`, `hp`, `type` (numeric catalog key). AI target, cooldowns, and fuses are **room memory**, not Schema.
 
-**ResourceNode / Decoration:** id, type/visual, x, y.
+**ResourceNode:** id, type, x, y. Grass is not Schema.
 
 ### Server-only (never Schema)
 
@@ -230,7 +230,7 @@ Spatial hash, last inputs, weapon/melee/harvest/potion/tower/zombie attack coold
 
 ### Movement and collision
 
-- Speed **260** px/s (`PLAYER.SPEED`). Fast-move cheat uses 800.
+- Speed **160** px/s (`PLAYER.SPEED`). Fast-move cheat uses 800.
 - Move vector is clamped to unit length on receive.
 - Dead players do not move or act (`playerCanAct`).
 - Collision: `separatePlayer` vs buildings/resources/actors via spatial hash. **Doors** are walkable for players. No physics engine.
@@ -253,8 +253,8 @@ Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitsc
 - **Wood / stone:** harvest trees/rocks with pickaxe (amount scales with pickaxe level).
 - **Gold:** Castle `goldPerSecond` (**2** at the catalog base, scaled by stash level helper) paid once per second to **connected** party members. Also shop bundles, sell refunds, some quests.
 - **Gems:** quests (personal + party), shop sinks (weapons, upgrades, bundles, armor). **Not** generated passively. Death does **not** wipe gems.
-- Shop buy + weapon upgrade share a **400 ms** server cooldown (and the same lock on shop buttons client-side). Building placement is excluded.
-- Weapon shop order: pickaxe, sword, bow, hammer, spear, fireball, staff. Staff is **coming soon** (UI locked). Weapon upgrades require Castle **level ≥ 5**. Max weapon level **5**.
+- Shop buy + weapon upgrade share a **700 ms** server cooldown (and the same lock on shop buttons client-side). Building placement is excluded.
+- Weapon shop order: pickaxe, sword, bow, hammer, spear, fireball, staff. Staff is **coming soon** (UI locked). Sword/bow unlocks require Castle **level ≥ 2**; other weapon buys and all weapon upgrades require Castle **level ≥ 5**. Max weapon level **5**. Bow unlock is **300 gold**.
 
 ### Day / night / waves
 
@@ -290,11 +290,11 @@ Emoji whitelist in `GAME_CONFIG.CHAT.EMOJIS`. Server rate limit **1200 ms** per 
 | Input clamp | Finite numbers, unit move vector, known weapon/building types |
 | Attack CDs | Maps in room memory, not client timestamps |
 | Build reach | 300 px Euclidean vs server pose |
-| Shop debounce | 400 ms shared buy + weapon upgrade |
+| Shop debounce | 700 ms shared buy + weapon upgrade |
 | Emoji debounce | 1200 ms |
 | Packet flood | Rolling **30 messages / 1 s** per session; excess **dropped** (not kicked). 20 Hz input + extras fit; macros do not. `createPacketLimiter` in `bindMessage` |
 | IP cap | `onAuth`: max **4** sockets per `context.ip` **in that room**; 5th → `ServerError(403)` |
-| Origin lock | Production: HTTP CORS + WebSocket `beforeUpgrade`. Allow `https://nomad-defense.vercel.app`, `nomad-defense*.vercel.app`, and `CORS_ORIGINS`. Reject missing/non-https origins. Dev: allow all |
+| Origin lock | Production: HTTP CORS + WebSocket `beforeUpgrade`. Allow `https://www.nomadfort.com`, `https://nomadfort.com`, `nomad-defense*.vercel.app`, and `CORS_ORIGINS`. Reject missing/non-https origins. Dev: allow all |
 | Admin | `isAdmin` always **false** on join. Only `AUTH_ADMIN` with timing-safe compare to `ADMIN_SECRET`. Cheats ignored otherwise |
 | Clerk | Verify JWT; empty token signs out |
 | Looks | Premium colors require `isAuthenticated` |
@@ -315,7 +315,7 @@ There is **no** corner hit-target and **no** password field in the DOM.
 3. On success the server sets `player.isAdmin = true` (private field) and sends `AUTH_ADMIN_OK`. The client adds `body.admin-tools-open`, which reveals cheats + Debug.
 4. Later presses of the same key **toggle** visibility if already admin. Reconnect with `isAdmin` still true re-reveals the UI.
 
-Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. Collision overlay is client-only.
+Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. Collision overlay is client-only. Kick uses `MESSAGE.KICK` / `KICKED` and close code `4001`; short session tags show above names while the admin panel is open.
 
 `ADMIN_SECRET` is local `server/.env` and/or Render env — they are not shared automatically.
 

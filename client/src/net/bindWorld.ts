@@ -1,6 +1,6 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, nextBuildingLevel } from "@zombs/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, listGrassPatches, nextBuildingLevel } from "@zombs/shared";
 import { fieldBind, getStateCallbacks, type FieldBind } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
@@ -51,8 +51,7 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   const zombies = callbacks(room.state).zombies;
   const resources = callbacks(room.state).resources;
   const buildings = callbacks(room.state).buildings;
-  const decorations = callbacks(room.state).decorations;
-  if (!players || !zombies || !resources || !buildings || !decorations) {
+  if (!players || !zombies || !resources || !buildings) {
     throw new Error("GameState maps are missing");
   }
 
@@ -72,8 +71,9 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
 
   bindPlayers(world, players);
   bindZombies(world, zombies);
-  bindProps(world, resources, decorations);
+  bindProps(world, resources);
   bindBuildings(world, buildings);
+  plantGrass(world);
 
   forEachMap<PlayerLike>(room.state.players, (player, id) => {
     addPlayer(world, player, id);
@@ -83,9 +83,6 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   });
   forEachMap<{ type: string; x: number; y: number }>(room.state.resources, (node, id) => {
     addResource(world, node, id);
-  });
-  forEachMap<{ visualId?: string; x: number; y: number }>(room.state.decorations, (deco, id) => {
-    addDecoration(world, deco, id);
   });
   forEachMap<{ type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string }>(
     room.state.buildings,
@@ -292,7 +289,6 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
 function bindProps(
   world: WorldBind,
   resources: SchemaCollection<{ type: string; x: number; y: number }>,
-  decorations: SchemaCollection<{ visualId?: string; x: number; y: number }>,
 ): void {
   resources.onAdd((node, id) => {
     addResource(world, node, id);
@@ -305,17 +301,12 @@ function bindProps(
     view.destroy();
     world.resourceViews.delete(id);
   });
-  decorations.onAdd((deco, id) => {
-    addDecoration(world, deco, id);
-  });
-  decorations.onRemove((_deco, id) => {
-    const view = world.decorationViews.get(id);
-    if (!view) {
-      return;
-    }
-    view.destroy();
-    world.decorationViews.delete(id);
-  });
+}
+
+function plantGrass(world: WorldBind): void {
+  for (const patch of listGrassPatches(world.room.state.mapSeed ?? 0)) {
+    addDecoration(world, patch, patch.id);
+  }
 }
 
 function addResource(world: WorldBind, node: { type: string; x: number; y: number }, id: string): void {

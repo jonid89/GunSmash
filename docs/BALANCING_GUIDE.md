@@ -95,7 +95,7 @@ All paths are under `shared/src/config/`. They are assembled in `index.ts` as `G
 | `RESOURCES.TREE_COUNT` / `ROCK_COUNT` | Nodes scattered at room start (50 / 40). |
 | `RESOURCES.TREE_RADIUS` | Tree **collision** circle (18). |
 | `RESOURCES.ROCK_SIZE` | Rock **collision** box (35). |
-| `DECORATIONS.GRASS_COUNT` / `GRASS_SIZE` | Cosmetic grass. No collision. |
+| `DECORATIONS.GRASS_COUNT` / `GRASS_SIZE` | Cosmetic grass, generated on the client from `mapSeed`. No collision. |
 
 Harvesting does **not** despawn nodes; they are infinite.
 

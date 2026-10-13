@@ -43,6 +43,7 @@ export {
   shopUnlockMinStash,
   type ShopItemId,
 } from "./catalogs/shop.js";
+export { listGrassPatches, type GrassPatch } from "./catalogs/decorations.js";
 export {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
