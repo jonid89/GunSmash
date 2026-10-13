@@ -11,7 +11,7 @@ import {
   type SellIntent,
   type UpgradeIntent,
 } from "@zombs/shared";
-import { getStateCallbacks } from "../net/colyseus";
+import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { BUILDING_STATS_FIELDS, listenFields, PLAYER_BUILD_MENU_FIELDS } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { hideBuildingRange, initRangeOverlay, showBuildingRange } from "../render/rangeOverlay";
@@ -117,11 +117,12 @@ export function startBuildingContext(room: Room, world: Container): () => void {
     renderContext();
   };
   const callbacks = getStateCallbacks(room);
+  const bind = fieldBind(callbacks);
   const player = room.state.players?.get(room.sessionId);
-  listenFields(callbacks, player, PLAYER_BUILD_MENU_FIELDS, renderIfOpen);
+  listenFields(bind, player, PLAYER_BUILD_MENU_FIELDS, renderIfOpen);
   const buildings = callbacks(room.state).buildings;
   const watchBuilding = (building: BuildingRecord): void => {
-    listenFields(callbacks, building, BUILDING_STATS_FIELDS, renderIfOpen);
+    listenFields(bind, building, BUILDING_STATS_FIELDS, renderIfOpen);
   };
   buildings?.onAdd(watchBuilding);
   buildings?.onRemove(() => {

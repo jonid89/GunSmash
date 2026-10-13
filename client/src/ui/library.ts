@@ -1,7 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, stashGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
-import { getStateCallbacks } from "../net/colyseus";
+import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
@@ -113,12 +113,13 @@ export function startLibrary(room: Room): () => void {
 
   const watchBuilding = (building: { type?: string; ownerId?: string; level?: number }): void => {
     noteBuilding(building);
-    listenFields(callbacks, building, ["level"], () => {
+    listenFields(bind, building, ["level"], () => {
       noteBuilding(building);
     });
   };
 
   const callbacks = getStateCallbacks(room);
+  const bind = fieldBind(callbacks);
   const buildings = callbacks(room.state).buildings;
   const refreshBuildings = (): void => {
     if (panel.classList.contains("open") && tab === "buildings") {

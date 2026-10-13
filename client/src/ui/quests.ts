@@ -12,7 +12,7 @@ import {
   type PartyQuestId,
   type QuestId,
 } from "@zombs/shared";
-import { getStateCallbacks } from "../net/colyseus";
+import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_QUEST_FIELDS } from "../net/schemaMaps";
 import { localPartyId } from "../net/party";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
@@ -145,7 +145,8 @@ export function startQuests(room: Room): () => void {
 
   const player = room.state.players?.get(room.sessionId);
   const callbacks = getStateCallbacks(room);
-  listenFields(callbacks, player, PLAYER_QUEST_FIELDS, render);
+  const bind = fieldBind(callbacks);
+  listenFields(bind, player, PLAYER_QUEST_FIELDS, render);
   const players = callbacks(room.state).players;
   players?.onAdd((member: { partyId?: string }) => {
     callbacks(member).listen("partyId", render);

@@ -1,7 +1,7 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
 import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, nextBuildingLevel } from "@zombs/shared";
-import { getStateCallbacks } from "./colyseus";
+import { fieldBind, getStateCallbacks, type FieldBind } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
 import {
@@ -35,6 +35,7 @@ type WorldBind = {
   room: Room;
   layers: WorldLayers;
   callbacks: ReturnType<typeof getStateCallbacks>;
+  bind: FieldBind;
   events: WorldEvents;
   playerViews: Map<string, PlayerView>;
   zombieViews: Map<string, ZombieView>;
@@ -59,6 +60,7 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
     room,
     layers,
     callbacks,
+    bind: fieldBind(callbacks),
     events: createWorldEvents(room),
     playerViews: new Map(),
     zombieViews: new Map(),
@@ -117,7 +119,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   if (world.playerViews.has(sessionId)) {
     return;
   }
-  const { room, layers, callbacks, events } = world;
+  const { room, layers, bind, events } = world;
   const view = createPlayerView(sessionId, sessionId === room.sessionId);
   syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
   applyPlayerLooks(view, player.skinColor, player.shirtColor);
@@ -142,10 +144,10 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   layers.entities.addChild(view.root);
   world.playerViews.set(sessionId, view);
 
-  listenFields(callbacks, player, PLAYER_POSE_FIELDS, () => {
+  listenFields(bind, player, PLAYER_POSE_FIELDS, () => {
     syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
   });
-  listenFields(callbacks, player, PLAYER_VITALS_FIELDS, () => {
+  listenFields(bind, player, PLAYER_VITALS_FIELDS, () => {
     const hp = player.hp ?? 0;
     setPlayerHealthBar(view.hpFill, hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
     if (hp < lastHp) {
@@ -161,7 +163,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
       events.onLocalPlayerHud(player, hp);
     }
   });
-  listenFields(callbacks, player, ["name"], () => {
+  listenFields(bind, player, ["name"], () => {
     const nextName = player.name ?? "";
     if (nextName === lastName) {
       return;
@@ -169,7 +171,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     lastName = nextName;
     setPlayerNameTag(view, nextName);
   });
-  listenFields(callbacks, player, ["weapon"], () => {
+  listenFields(bind, player, ["weapon"], () => {
     const nextWeapon = player.weapon ?? "pickaxe";
     if (nextWeapon === lastWeapon) {
       return;
@@ -177,7 +179,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     lastWeapon = nextWeapon;
     setPlayerHeldVisual(view, heldVisualId(nextWeapon));
   });
-  listenFields(callbacks, player, PLAYER_APPEARANCE_FIELDS, () => {
+  listenFields(bind, player, PLAYER_APPEARANCE_FIELDS, () => {
     const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
     const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
     if (skin === lastSkin && shirt === lastShirt) {
@@ -193,7 +195,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   if (sessionId !== room.sessionId) {
     return;
   }
-  listenFields(callbacks, player, PLAYER_HUD_FIELDS, () => {
+  listenFields(bind, player, PLAYER_HUD_FIELDS, () => {
     events.onLocalPlayerHud(player, player.hp ?? 0);
     if (!lastSword && player.swordUnlocked) {
       events.onShopBuy("sword", sessionId);
@@ -274,10 +276,10 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
   world.events.refreshZombieCounts();
   let lastHp = zombie.hp ?? 0;
 
-  listenFields(world.callbacks, zombie, ZOMBIE_POSE_FIELDS, () => {
+  listenFields(world.bind, zombie, ZOMBIE_POSE_FIELDS, () => {
     syncZombieRig(view, zombie.x, zombie.y);
   });
-  listenFields(world.callbacks, zombie, ["hp"], () => {
+  listenFields(world.bind, zombie, ["hp"], () => {
     const hp = zombie.hp ?? 0;
     if (hp < lastHp) {
       playZombieHurt(view);
@@ -387,11 +389,11 @@ function addBuilding(
     world.events.onBuildingPlaced(building);
   }
 
-  listenFields(world.callbacks, building, BUILDING_POSE_FIELDS, () => {
+  listenFields(world.bind, building, BUILDING_POSE_FIELDS, () => {
     view.root.position.set(building.x, building.y);
     setPlantDepth(view.root, building.y + GAME_CONFIG.WORLD.GRID_SIZE / 2);
   });
-  listenFields(world.callbacks, building, BUILDING_STATS_FIELDS, () => {
+  listenFields(world.bind, building, BUILDING_STATS_FIELDS, () => {
     const nextLevel = building.level ?? 1;
     setBuildingAppearance(view, building.type, nextLevel);
     setBuildingHealthBar(

@@ -298,4 +298,13 @@ function hasLocalPlayer(room: Room): boolean {
   return Boolean(players?.get(room.sessionId));
 }
 
+/** Schema listen proxy without Colyseus's Schema-class constraint. */
+export type FieldBind = (instance: object) => {
+  listen: (field: string, cb: () => void) => unknown;
+};
+
+export function fieldBind(callbacks: ReturnType<typeof getStateCallbacks>): FieldBind {
+  return (instance) => (callbacks as unknown as FieldBind)(instance);
+}
+
 export { getStateCallbacks };

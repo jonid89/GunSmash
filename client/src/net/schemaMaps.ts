@@ -1,3 +1,5 @@
+import type { FieldBind } from "./colyseus";
+
 export type PosLike = { x: number; y: number; onChange?: unknown };
 
 export type PlayerLike = PosLike & {
@@ -144,7 +146,7 @@ export const ZOMBIE_POSE_FIELDS = ["x", "y"] as const;
 
 /** Subscribe to named Schema fields only (not every 20 Hz pose patch). */
 export function listenFields(
-  bind: (instance: never) => { listen: (field: string, cb: () => void) => unknown },
+  bind: FieldBind,
   instance: object | undefined,
   fields: readonly string[],
   handler: () => void,
@@ -152,7 +154,7 @@ export function listenFields(
   if (!instance) {
     return;
   }
-  const proxy = bind(instance as never);
+  const proxy = bind(instance);
   for (const field of fields) {
     proxy.listen(field, handler);
   }
