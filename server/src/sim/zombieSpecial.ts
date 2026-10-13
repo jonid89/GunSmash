@@ -53,6 +53,7 @@ export function destroyZombie(
   const x = zombie.x;
   const y = zombie.y;
   const type = zombie.type;
+  const partyId = zombie.partyId;
   if (killer) {
     killer.zombiesKilled = (killer.zombiesKilled ?? 0) + 1;
     killer.lifetimeZombiesKilled = Math.min(0xffffffff, (killer.lifetimeZombiesKilled ?? 0) + 1);
@@ -65,7 +66,7 @@ export function destroyZombie(
   state.zombies.delete(zombieId);
   hash.remove(zombieId);
   if (zombieDef(type).explodes) {
-    detonateBoomer(state, x, y, type, events, buildings, godMode, regen);
+    detonateBoomer(state, x, y, type, events, buildings, godMode, regen, partyId);
   }
 }
 
@@ -78,6 +79,7 @@ export function detonateBoomer(
   buildings: BuildingContext,
   godMode: Set<string>,
   regen: RegenContext,
+  partyId = "",
 ): void {
   const radius = zombieAoeRadius(type);
   const damage = zombieStats(type).damage;
@@ -86,7 +88,7 @@ export function detonateBoomer(
     return;
   }
 
-  for (const id of buildings.hash.nearbyPlayerIds(x, y, radius + playerHurtboxExtent())) {
+  for (const id of buildings.hash.nearbyPlayerIds(x, y, radius + playerHurtboxExtent(), partyId || undefined)) {
     const player = state.players.get(id);
     if (!player || player.hp <= 0 || godMode.has(player.id)) {
       continue;
@@ -98,7 +100,7 @@ export function detonateBoomer(
     markPlayerDamaged(regen, player.id);
   }
 
-  for (const id of buildings.hash.nearbyBuildingIds(x, y, radius + GAME_CONFIG.WORLD.GRID_SIZE / 2)) {
+  for (const id of buildings.hash.nearbyBuildingIds(x, y, radius + GAME_CONFIG.WORLD.GRID_SIZE / 2, partyId || undefined)) {
     const building = state.buildings.get(id);
     if (!building) {
       continue;

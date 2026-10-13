@@ -8,7 +8,7 @@ import { setLocalHeldVisual, tickPlayerRigs } from "./views/PlayerView";
 import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
-import { paintCycleBar, startWaveHud } from "../ui/hud";
+import { localPartyWave, paintCycleBar, startWaveHud } from "../ui/hud";
 import { localPartyId } from "../net/party";
 import { iterateMap } from "../net/schemaMaps";
 import { getActiveTool } from "../ui/buildHotbar";
@@ -41,7 +41,8 @@ export function startSessionLoop(
     if (local) {
       followLocalPlayer(app, world, local.x, local.y);
     }
-    paintCycleBar(room.state.wavePhase ?? 0, room.state.phaseEndTime ?? Date.now());
+    const wave = localPartyWave(room);
+    paintCycleBar(wave.wavePhase, wave.phaseEndTime);
     updatePreview();
     paintCollisionDebug(collisionOverlay, room);
   });

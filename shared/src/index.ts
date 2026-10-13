@@ -124,7 +124,7 @@ export {
   playerHurtboxExtent,
   resourceHashExtent,
 } from "./catalogs/hurtboxes.js";
-export { clampToMap, snapToGrid } from "./math/grid.js";
+export { clampToMap, isInsideBuildableMap, snapToGrid } from "./math/grid.js";
 export {
   actorOccupiesCell,
   buildingOccupiesCell,

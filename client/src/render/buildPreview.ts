@@ -4,6 +4,7 @@ import {
   buildingOccupiesCell,
   buildingVisualId,
   isCombatTower,
+  isInsideBuildableMap,
   isInsideStashBuildArea,
   playerOccupiesCell,
   resourceOccupiesCell,
@@ -92,6 +93,9 @@ function canPreviewPlace(
   y: number,
   stash: { x: number; y: number } | undefined,
 ): boolean {
+  if (!isInsideBuildableMap(x, y)) {
+    return false;
+  }
   if (type === BuildingType.STASH && stash) {
     return false;
   }

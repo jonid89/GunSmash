@@ -28,7 +28,7 @@ export function applyMovement(
     const separated = separatePlayer(state, hash, player.x, player.y, tryingToMove);
     player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent());
+    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
   }
 }
 

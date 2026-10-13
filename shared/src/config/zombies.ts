@@ -25,6 +25,9 @@ export const WAVES = {
   SPAWN_CAP_PER_WAVE: 2.5,
   SPAWN_COOLDOWN_MIN: 1.5,
   SPAWN_COOLDOWN_RANDOM: 1.5,
+  /** Ring around the party Castle. Reroll if the point is off the map. */
+  SPAWN_RADIUS_MIN: 850,
+  SPAWN_RADIUS_MAX: 1050,
   // Wave number → boss budget. Missing or 0 = no bosses. Exact cost match wins; else a mix that sums to the budget.
   bossBudget: {
     5: 10,

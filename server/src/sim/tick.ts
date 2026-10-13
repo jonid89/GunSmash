@@ -48,9 +48,15 @@ export type SimEvents = {
 
 export function createSimContext(): SimContext {
   const hash = new SpatialHash();
+  const spawn: SpawnContext = {
+    nextZombieId: 0,
+    cooldownByParty: new Map(),
+    bossesForWaveByParty: new Map(),
+  };
+  const boomerFuses = new Map<string, number>();
   return {
     inputs: new Map(),
-    spawn: { nextZombieId: 0, spawnCooldown: 0, bossesForWave: 0 },
+    spawn,
     weaponCooldowns: new Map(),
     meleeCooldowns: new Map(),
     zombieAttackCooldowns: new Map(),
@@ -60,6 +66,8 @@ export function createSimContext(): SimContext {
       nextBuildingId: 0,
       removals: [],
       hash,
+      spawn,
+      boomerFuses,
     },
     towerCooldowns: new Map(),
     godMode: new Set(),
@@ -67,7 +75,7 @@ export function createSimContext(): SimContext {
     gold: { accumulator: 0, connectedIds: new Set() },
     regen: { accumulator: 0, lastHitRemaining: new Map() },
     hash,
-    boomerFuses: new Map(),
+    boomerFuses,
   };
 }
 

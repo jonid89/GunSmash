@@ -25,7 +25,6 @@ import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim
 import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, removePartyBuildings } from "../sim/buildings.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
-import { beginWavePhase } from "../sim/waves.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
 
@@ -42,8 +41,6 @@ export class GameRoom extends Room<{ state: GameState }> {
   onCreate(): void {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
     this.setState(new GameState());
-    this.state.waveIndex = 1;
-    beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     this.state.mapSeed = (Math.random() * 0xffffffff) >>> 0;
     scatterResourceNodes(this.state, this.sim.hash);
     this.setSimulationInterval(() => {
@@ -251,7 +248,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.lifetimeTowersBuilt = 0;
     player.lifetimeTowersUpgraded = 0;
     player.lifetimeBossesKilled = 0;
-    player.maxWaveReached = this.state.waveIndex || 1;
+    player.maxWaveReached = 1;
     player.playTimeSeconds = 0;
     player.signupBonusReady = 0;
     player.questSignupBonus = 0;
@@ -291,7 +288,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     ensureParty(this.state, player.partyId);
     syncMaxWaveReached(this.state);
     this.joinedAt.set(client.sessionId, Date.now());
-    this.sim.hash.upsertPlayer(client.sessionId, player.x, player.y);
+    this.sim.hash.upsertPlayer(client.sessionId, player.x, player.y, undefined, player.partyId);
     this.sim.inputs.set(client.sessionId, {
       seq: 0,
       moveX: 0,
@@ -389,7 +386,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) {
       return;
     }
-    this.sim.hash.upsertPlayer(sessionId, player.x, player.y);
+    this.sim.hash.upsertPlayer(sessionId, player.x, player.y, undefined, player.partyId);
     this.idlePresence(sessionId);
   }
 

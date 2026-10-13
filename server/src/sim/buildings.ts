@@ -9,6 +9,7 @@ import {
   clampToMap,
   isBuildingType,
   isCombatTower,
+  isInsideBuildableMap,
   isInsideStashBuildArea,
   nextBuildingLevel,
   playerExtent,
@@ -24,11 +25,14 @@ import { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import type { SpatialHash } from "./spatialHash.js";
+import type { SpawnContext } from "./waves.js";
 
 export type BuildingContext = {
   nextBuildingId: number;
   removals: BuildingRemovedEvent[];
   hash: SpatialHash;
+  spawn: SpawnContext;
+  boomerFuses: Map<string, number>;
 };
 
 const BUILD_REACH = 300;
@@ -53,13 +57,7 @@ export function applyBuildingPlacement(
     const stats = buildingLevelAt(intent.type, 1);
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
-    const map = GAME_CONFIG.WORLD.MAP;
-    if (
-      snapped.x < map.minX ||
-      snapped.y < map.minY ||
-      snapped.x > map.maxX ||
-      snapped.y > map.maxY
-    ) {
+    if (!isInsideBuildableMap(snapped.x, snapped.y)) {
       continue;
     }
     if (!withinReach(player.x, player.y, snapped.x, snapped.y)) {
@@ -106,7 +104,7 @@ export function applyBuildingPlacement(
     building.ownerId = sessionId;
     building.partyId = partyId;
     state.buildings.set(id, building);
-    ctx.hash.insertBuilding(id, building.x, building.y);
+    ctx.hash.insertBuilding(id, building.x, building.y, partyId);
     if (isCombatTower(intent.type)) {
       player.lifetimeTowersBuilt = Math.min(0xffffffff, (player.lifetimeTowersBuilt ?? 0) + 1);
     }
@@ -236,6 +234,7 @@ export function destroyDeadBuilding(
     ctx?.hash.remove(id);
     ctx?.removals.push({ reason: "destroyed" });
   }
+  wipePartyDefense(state, partyId, ctx);
   return partyId;
 }
 
@@ -303,6 +302,7 @@ export function removePartyBuildings(state: GameState, partyId: string, ctx?: Bu
     ctx?.hash.remove(id);
     ctx?.removals.push({ reason: "destroyed" });
   }
+  wipePartyDefense(state, partyId, ctx);
 }
 
 export function partyHasMembers(state: GameState, partyId: string): boolean {
@@ -317,7 +317,33 @@ export function partyHasMembers(state: GameState, partyId: string): boolean {
   return false;
 }
 
-function findPartyStash(state: GameState, partyId: string): Building | undefined {
+function wipePartyDefense(state: GameState, partyId: string, ctx?: BuildingContext): void {
+  if (!partyId || !ctx) {
+    return;
+  }
+  const ids: string[] = [];
+  state.zombies.forEach((zombie, id) => {
+    if (zombie.partyId === partyId) {
+      ids.push(id);
+    }
+  });
+  for (const id of ids) {
+    state.zombies.delete(id);
+    ctx.hash.remove(id);
+    ctx.boomerFuses.delete(id);
+  }
+  ctx.spawn.cooldownByParty.delete(partyId);
+  ctx.spawn.bossesForWaveByParty.delete(partyId);
+  const party = state.parties.get(partyId);
+  if (!party) {
+    return;
+  }
+  party.waveIndex = 1;
+  party.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
+  party.phaseEndTime = Date.now() + GAME_CONFIG.WAVES.DAY_DURATION_MS;
+}
+
+export function findPartyStash(state: GameState, partyId: string): Building | undefined {
   for (const building of state.buildings.values()) {
     if (building.type === BuildingType.STASH && buildingOwnedByParty(building, partyId)) {
       return building;

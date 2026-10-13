@@ -1,4 +1,5 @@
 import {
+  GAME_CONFIG,
   PARTY_QUEST_CLAIMED_FIELD,
   isPartyQuestId,
   partyQuestDef,
@@ -28,6 +29,9 @@ export function ensureParty(state: GameState, partyId: string): Party | undefine
   party.bossesKilled = 0;
   party.towersUpgraded = 0;
   party.maxWaveReached = 0;
+  party.waveIndex = 1;
+  party.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
+  party.phaseEndTime = Date.now() + GAME_CONFIG.WAVES.DAY_DURATION_MS;
   state.parties.set(partyId, party);
   return party;
 }

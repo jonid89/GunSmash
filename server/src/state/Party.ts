@@ -7,6 +7,9 @@ export const Party = schema(
     bossesKilled: t.uint32(),
     towersUpgraded: t.uint32(),
     maxWaveReached: t.uint32(),
+    waveIndex: t.uint16(),
+    wavePhase: t.uint8(),
+    phaseEndTime: t.number(),
   },
   "Party",
 );

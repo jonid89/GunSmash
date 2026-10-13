@@ -59,19 +59,20 @@ export function addLifetime(
   player[field] = Math.min(UINT32_MAX, (player[field] ?? 0) + amount);
 }
 
-export function syncMaxWaveReached(state: GameState): void {
-  const wave = state.waveIndex ?? 1;
-  for (const player of state.players.values()) {
-    if ((player.maxWaveReached ?? 0) < wave) {
-      player.maxWaveReached = wave;
-    }
-    const partyId = player.partyId || player.id;
-    if (connectedPartySize(state, partyId) < 2) {
-      continue;
-    }
-    const party = ensureParty(state, partyId);
-    if (party && (party.maxWaveReached ?? 0) < wave) {
+export function syncMaxWaveReached(state: GameState, only?: { id: string; waveIndex?: number; maxWaveReached?: number }): void {
+  const parties = only ? [only] : [...state.parties.values()];
+  for (const party of parties) {
+    const wave = party.waveIndex || 1;
+    if ((party.maxWaveReached ?? 0) < wave && connectedPartySize(state, party.id) >= 2) {
       party.maxWaveReached = wave;
+    }
+    for (const player of state.players.values()) {
+      if ((player.partyId || player.id) !== party.id) {
+        continue;
+      }
+      if ((player.maxWaveReached ?? 0) < wave) {
+        player.maxWaveReached = wave;
+      }
     }
   }
 }

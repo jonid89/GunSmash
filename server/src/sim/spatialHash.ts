@@ -8,6 +8,7 @@ type HashRecord = {
   x: number;
   y: number;
   keys: number[];
+  partyId: string;
 };
 
 /** Fits cells from about -512..3583 so radius queries past the map stay packed. */
@@ -30,22 +31,28 @@ export class SpatialHash {
     this.cellSize = cellSize;
   }
 
-  insertBuilding(id: string, x: number, y: number): void {
+  insertBuilding(id: string, x: number, y: number, partyId = ""): void {
     const aabb = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
     this.buildingAabbs.set(id, aabb);
-    this.upsert("building", id, x, y, this.keysForAabb(aabb));
+    this.upsert("building", id, x, y, this.keysForAabb(aabb), partyId);
   }
 
   insertResource(id: string, type: string, x: number, y: number): void {
-    this.upsert("resource", id, x, y, this.keysForCircle(x, y, resourceHashExtent(type)));
+    this.upsert("resource", id, x, y, this.keysForCircle(x, y, resourceHashExtent(type)), "");
   }
 
-  upsertPlayer(id: string, x: number, y: number, radius: number = playerExtent()): void {
-    this.upsert("player", id, x, y, this.keysForCircle(x, y, radius));
+  upsertPlayer(id: string, x: number, y: number, radius: number = playerExtent(), partyId = ""): void {
+    this.upsert("player", id, x, y, this.keysForCircle(x, y, radius), partyId);
   }
 
-  upsertZombie(id: string, x: number, y: number, radius: number = GAME_CONFIG.ZOMBIES.RADIUS + GAME_CONFIG.ZOMBIES.HALF_LEN): void {
-    this.upsert("zombie", id, x, y, this.keysForCircle(x, y, radius));
+  upsertZombie(
+    id: string,
+    x: number,
+    y: number,
+    radius: number = GAME_CONFIG.ZOMBIES.RADIUS + GAME_CONFIG.ZOMBIES.HALF_LEN,
+    partyId = "",
+  ): void {
+    this.upsert("zombie", id, x, y, this.keysForCircle(x, y, radius), partyId);
   }
 
   remove(id: string): void {
@@ -61,7 +68,7 @@ export class SpatialHash {
     this.buildingAabbs.delete(id);
   }
 
-  nearbyIds(kind: SpatialKind, x: number, y: number, radius: number): string[] {
+  nearbyIds(kind: SpatialKind, x: number, y: number, radius: number, partyId?: string): string[] {
     const ids: string[] = [];
     const seen = new Set<string>();
     this.fillKeysForCircle(x, y, radius, this.keyScratch);
@@ -76,6 +83,9 @@ export class SpatialHash {
         }
         const record = this.records.get(id);
         if (!record || record.kind !== kind) {
+          continue;
+        }
+        if (partyId && record.partyId !== partyId) {
           continue;
         }
         seen.add(id);
@@ -96,28 +106,28 @@ export class SpatialHash {
     return boxes;
   }
 
-  nearbyBuildingIds(x: number, y: number, radius: number): string[] {
-    return this.nearbyIds("building", x, y, radius);
+  nearbyBuildingIds(x: number, y: number, radius: number, partyId?: string): string[] {
+    return this.nearbyIds("building", x, y, radius, partyId);
   }
 
-  nearbyZombieIds(x: number, y: number, radius: number): string[] {
-    return this.nearbyIds("zombie", x, y, radius);
+  nearbyZombieIds(x: number, y: number, radius: number, partyId?: string): string[] {
+    return this.nearbyIds("zombie", x, y, radius, partyId);
   }
 
-  nearbyPlayerIds(x: number, y: number, radius: number): string[] {
-    return this.nearbyIds("player", x, y, radius);
+  nearbyPlayerIds(x: number, y: number, radius: number, partyId?: string): string[] {
+    return this.nearbyIds("player", x, y, radius, partyId);
   }
 
   nearbyResourceIds(x: number, y: number, radius: number): string[] {
     return this.nearbyIds("resource", x, y, radius);
   }
 
-  private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: number[]): void {
+  private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: number[], partyId: string): void {
     const existing = this.records.get(id);
     if (existing) {
       if (existing.kind !== kind) {
         this.remove(id);
-        this.upsert(kind, id, x, y, keys);
+        this.upsert(kind, id, x, y, keys, partyId);
         return;
       }
       if (!sameKeys(existing.keys, keys)) {
@@ -131,9 +141,10 @@ export class SpatialHash {
       }
       existing.x = x;
       existing.y = y;
+      existing.partyId = partyId;
       return;
     }
-    this.records.set(id, { id, kind, x, y, keys: keys.slice() });
+    this.records.set(id, { id, kind, x, y, keys: keys.slice(), partyId });
     for (const key of keys) {
       this.addToCell(key, id);
     }

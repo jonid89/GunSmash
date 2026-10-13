@@ -5,14 +5,18 @@ import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLoc
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { noteTutorialAction } from "../ui/tutorial";
-import { isLocalPartyBuilding } from "./party";
+import { isLocalPartyBuilding, localPartyId } from "./party";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
 export function createWorldEvents(room: Room) {
   const refreshZombieCounts = (): void => {
     const list: { type?: number }[] = [];
     const bosses: { id: string; type: number; hp: number }[] = [];
-    forEachMap(room.state.zombies, (zombie: { type?: number; hp?: number }, id) => {
+    const partyId = localPartyId(room);
+    forEachMap(room.state.zombies, (zombie: { type?: number; hp?: number; partyId?: string }, id) => {
+      if (partyId && zombie.partyId && zombie.partyId !== partyId) {
+        return;
+      }
       list.push(zombie);
       bosses.push({ id, type: zombie.type ?? 0, hp: zombie.hp ?? 0 });
     });

@@ -524,3 +524,17 @@
 - [ ] **Admin Hotkey:** In a live session, pressing `F8` or `~` opens a password prompt. Entering the correct `ADMIN_SECRET` reveals the Cheats/Debug UI. Incorrect passwords do nothing.
 - [ ] **UI Toggle:** Once authenticated, pressing the hotkey toggles the UI visibility on and off.
 - [ ] **StateView Expansion:** Quest flags and unlocks are successfully hidden from other clients' network payloads.
+
+81. Per-Party Waves & Map Boundaries
+- [ ] Outer Map Margin: Walk to the absolute edge of the map (coordinates near 0 or 4000) and verify that building placement is blocked on the outermost grid cell, and the UI preview reflects this restriction.
+
+- [ ] No Castle, No Waves: Reach the night phase without placing a Castle and confirm that zero wave zombies spawn.
+
+- [ ] Ring Spawning: Place a Castle, trigger the night phase, and verify zombies spawn in an off-screen ring (850–1050px away) and path directly toward your defenses.
+
+- [ ] AI Party Targeting: With two separate parties in the same room, trigger a wave for Party A and confirm those zombies completely ignore Party B's players and walls.
+
+- [ ] Global Hitscan: Walk Player B to Party A's base and confirm Player B can successfully shoot and damage Party A's zombies.
+
+- [ ] Base Wipe Cleanup: Destroy Party A's Castle (or use the admin wipe command) and verify that all active Party A zombies instantly vanish and their HUD resets to Day / Wave 1.
+

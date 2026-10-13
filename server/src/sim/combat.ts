@@ -423,7 +423,7 @@ function knockbackZombie(
   );
   zombie.x = separated.x;
   zombie.y = separated.y;
-  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieQueryExtent(zombie.type));
+  hash.upsertZombie(zombieId, zombie.x, zombie.y, zombieQueryExtent(zombie.type), zombie.partyId);
 }
 
 function damageZombie(

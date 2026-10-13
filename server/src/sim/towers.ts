@@ -40,7 +40,14 @@ export function resolveTowers(
       continue;
     }
 
-    const target = closestZombieInRange(state, hash, building.x, building.y, combat.range);
+    const target = closestZombieInRange(
+      state,
+      hash,
+      building.x,
+      building.y,
+      combat.range,
+      building.partyId || building.ownerId,
+    );
     if (!target) {
       continue;
     }
@@ -49,7 +56,17 @@ export function resolveTowers(
     const impactY = target.zombie.y;
     damageZombie(state, hash, target.id, combat.damage, killCtx);
     if (building.type === BuildingType.CANNON_TOWER && (combat.aoeRadius ?? 0) > 0) {
-      applyAoe(state, hash, target.id, impactX, impactY, combat.aoeRadius ?? 0, combat.damage, killCtx);
+      applyAoe(
+        state,
+        hash,
+        target.id,
+        impactX,
+        impactY,
+        combat.aoeRadius ?? 0,
+        combat.damage,
+        killCtx,
+        building.partyId || building.ownerId,
+      );
     }
 
     cooldowns.set(id, combat.cooldown / 1000);
@@ -75,8 +92,9 @@ function applyAoe(
   radius: number,
   damage: number,
   killCtx: ZombieKillCtx,
+  partyId: string,
 ): void {
-  const ids = hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT);
+  const ids = hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT, partyId);
   for (const id of ids) {
     if (id === primaryId) {
       continue;
@@ -116,12 +134,13 @@ function closestZombieInRange(
   x: number,
   y: number,
   range: number,
+  partyId: string,
 ): { id: string; zombie: { x: number; y: number; hp: number } } | undefined {
   let closestId: string | undefined;
   let closestZombie: { x: number; y: number; hp: number } | undefined;
   let closestDist: number = range;
 
-  for (const id of hash.nearbyZombieIds(x, y, range + MAX_HURTBOX_EXTENT)) {
+  for (const id of hash.nearbyZombieIds(x, y, range + MAX_HURTBOX_EXTENT, partyId)) {
     const zombie = state.zombies.get(id);
     if (!zombie) {
       continue;

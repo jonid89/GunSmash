@@ -57,6 +57,7 @@ export function chaseNearestPlayer(
   const stashOwners: string[] = [];
 
   const siegeBuildings = indexSiegeBuildings(state);
+  const livingPlayers = indexLivingPlayers(state);
   collectZombieIds(state, zombieStepIds);
   for (const id of zombieStepIds) {
     const zombie = state.zombies.get(id);
@@ -78,7 +79,17 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    const target = nearestSiegeTarget(state, hash, siegeBuildings, zombie.x, zombie.y, zombie.type);
+    const partyId = zombie.partyId;
+    const target = nearestSiegeTarget(
+      state,
+      hash,
+      siegeBuildings,
+      livingPlayers,
+      zombie.x,
+      zombie.y,
+      zombie.type,
+      partyId,
+    );
     if (!target) {
       continue;
     }
@@ -118,7 +129,7 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    if (tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners)) {
+    if (tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners, partyId)) {
       continue;
     }
 
@@ -144,8 +155,8 @@ export function chaseNearestPlayer(
     );
     zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
-    hash.upsertZombie(id, zombie.x, zombie.y, zombieQueryExtent(zombie.type));
-    tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners);
+    hash.upsertZombie(id, zombie.x, zombie.y, zombieQueryExtent(zombie.type), partyId);
+    tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners, partyId);
   }
 
   return stashOwners;
@@ -238,7 +249,7 @@ function knockbackPlayer(
   const separated = separatePlayer(state, hash, pushed.x, pushed.y, true);
   player.x = separated.x;
   player.y = separated.y;
-  hash.upsertPlayer(player.id, player.x, player.y, playerExtent());
+  hash.upsertPlayer(player.id, player.x, player.y, playerExtent(), player.partyId || player.id);
 }
 
 function tryAttackBuilding(
@@ -290,11 +301,12 @@ function tryAttackContact(
   boomerFuses: Map<string, number>,
   special: SpecialZombieEvents,
   stashOwners: string[],
+  partyId: string,
 ): boolean {
   if (def.ranged) {
     return false;
   }
-  const hit = contactingBuilding(state, hash, x, y, zombieType);
+  const hit = contactingBuilding(state, hash, x, y, zombieType, partyId);
   if (!hit) {
     return false;
   }
@@ -320,17 +332,22 @@ function tryAttackContact(
 function nearestSiegeTarget(
   state: GameState,
   hash: SpatialHash,
-  siegeBuildings: { stashes: BuildingRef[]; towers: BuildingRef[] },
+  siegeBuildings: Map<string, { stashes: BuildingRef[]; towers: BuildingRef[] }>,
+  livingPlayers: Map<string, Player[]>,
   x: number,
   y: number,
   zombieType: number,
+  partyId: string,
 ): SiegeTarget | undefined {
+  if (!partyId) {
+    return undefined;
+  }
   const def = zombieDef(zombieType);
   const radius = Math.max(NEAR_TARGET_RADIUS, zombieAttackRange(zombieType) + 160);
-  const nearbyBuildingIds = hash.nearbyBuildingIds(x, y, radius);
+  const nearbyBuildingIds = hash.nearbyBuildingIds(x, y, radius, partyId);
   const nearby = pickSiegeTarget(
     def,
-    livingPlayerTargetsFromIds(state, hash.nearbyPlayerIds(x, y, radius), x, y, zombieType),
+    livingPlayerTargetsFromIds(state, hash.nearbyPlayerIds(x, y, radius, partyId), x, y, zombieType),
     buildingTargetsFromRefs(
       buildingRefsFromIds(state, nearbyBuildingIds, (building) => building.type === BuildingType.STASH),
       x,
@@ -349,11 +366,12 @@ function nearestSiegeTarget(
   if (nearby) {
     return nearby;
   }
+  const partySiege = siegeBuildings.get(partyId);
   return pickSiegeTarget(
     def,
-    livingPlayerTargets(state, x, y, zombieType),
-    buildingTargetsFromRefs(siegeBuildings.stashes, x, y, zombieType),
-    def.ranged ? buildingTargetsFromRefs(siegeBuildings.towers, x, y, zombieType) : [],
+    livingPlayerTargets(livingPlayers.get(partyId) ?? [], x, y, zombieType),
+    buildingTargetsFromRefs(partySiege?.stashes ?? [], x, y, zombieType),
+    def.ranged ? buildingTargetsFromRefs(partySiege?.towers ?? [], x, y, zombieType) : [],
   );
 }
 
@@ -379,17 +397,42 @@ function collectZombieIds(state: GameState, ids: string[]): void {
   });
 }
 
-function indexSiegeBuildings(state: GameState): { stashes: BuildingRef[]; towers: BuildingRef[] } {
-  const stashes: BuildingRef[] = [];
-  const towers: BuildingRef[] = [];
+function indexSiegeBuildings(state: GameState): Map<string, { stashes: BuildingRef[]; towers: BuildingRef[] }> {
+  const byParty = new Map<string, { stashes: BuildingRef[]; towers: BuildingRef[] }>();
   for (const [id, building] of state.buildings) {
+    const partyId = building.partyId || building.ownerId;
+    if (!partyId) {
+      continue;
+    }
+    let bucket = byParty.get(partyId);
+    if (!bucket) {
+      bucket = { stashes: [], towers: [] };
+      byParty.set(partyId, bucket);
+    }
     if (building.type === BuildingType.STASH) {
-      stashes.push({ id, building });
+      bucket.stashes.push({ id, building });
     } else if (isCombatTower(building.type)) {
-      towers.push({ id, building });
+      bucket.towers.push({ id, building });
     }
   }
-  return { stashes, towers };
+  return byParty;
+}
+
+function indexLivingPlayers(state: GameState): Map<string, Player[]> {
+  const byParty = new Map<string, Player[]>();
+  for (const player of state.players.values()) {
+    if (player.hp <= 0) {
+      continue;
+    }
+    const partyId = player.partyId || player.id;
+    const list = byParty.get(partyId);
+    if (list) {
+      list.push(player);
+    } else {
+      byParty.set(partyId, [player]);
+    }
+  }
+  return byParty;
 }
 
 function buildingRefsFromIds(
@@ -455,12 +498,9 @@ function nearestOf(targets: SiegeTarget[]): SiegeTarget | undefined {
   return best;
 }
 
-function livingPlayerTargets(state: GameState, x: number, y: number, zombieType: number): SiegeTarget[] {
+function livingPlayerTargets(players: readonly Player[], x: number, y: number, zombieType: number): SiegeTarget[] {
   const out: SiegeTarget[] = [];
-  for (const player of state.players.values()) {
-    if (player.hp <= 0) {
-      continue;
-    }
+  for (const player of players) {
     const dist = playerCapsuleGap(x, y, zombieType, player.x, player.y);
     out.push({ kind: "player", player, dist, x: player.x, y: player.y });
   }
@@ -473,12 +513,13 @@ function contactingBuilding(
   x: number,
   y: number,
   zombieType: number,
+  partyId: string,
 ): { id: string; building: Building } | undefined {
   const capsule = zombieCapsule(x, y, zombieType);
   const reach = zombieQueryExtent(zombieType) + GAME_CONFIG.WORLD.GRID_SIZE;
   let best: { id: string; building: Building } | undefined;
   let bestDist = MELEE_CONTACT_EPS;
-  for (const id of hash.nearbyBuildingIds(x, y, reach)) {
+  for (const id of hash.nearbyBuildingIds(x, y, reach, partyId)) {
     const building = state.buildings.get(id);
     if (!building) {
       continue;

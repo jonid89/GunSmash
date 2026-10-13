@@ -58,7 +58,7 @@ export function respawnDeadPlayers(
     player.y = GAME_CONFIG.WORLD.MAP.height / 2;
     player.isDead = false;
     timers.delete(sessionId);
-    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent());
+    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
   }
   return wiped;
 }

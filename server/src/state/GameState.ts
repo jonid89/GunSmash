@@ -7,9 +7,6 @@ import { Zombie } from "./Zombie.js";
 
 export const GameState = schema(
   {
-    waveIndex: t.uint16(),
-    wavePhase: t.uint8(),
-    phaseEndTime: t.number(),
     mapSeed: t.uint32(),
     players: t.map(Player),
     parties: t.map(Party),

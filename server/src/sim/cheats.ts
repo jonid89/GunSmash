@@ -11,7 +11,7 @@ import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
 import { beginWavePhase, spawnZombieAt } from "./waves.js";
-import { addPartyQuestProgress } from "./partyQuests.js";
+import { addPartyQuestProgress, ensureParty } from "./partyQuests.js";
 import { addLifetime, syncMaxWaveReached } from "./quests.js";
 
 const CHEAT_RESOURCES = 10_000;
@@ -46,13 +46,18 @@ export function applyCheat(
     player.hp = GOD_HP;
     return undefined;
   }
+  const party = ensureParty(state, player.partyId || sessionId);
   if (command === "/day") {
-    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
+    if (party) {
+      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_DAY);
+    }
     return undefined;
   }
   if (command === "/night") {
-    spawn.bossesForWave = 0;
-    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
+    if (party) {
+      spawn.bossesForWaveByParty.set(party.id, 0);
+      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_NIGHT);
+    }
     return undefined;
   }
   if (command === "/spawnzombie") {
@@ -63,6 +68,7 @@ export function applyCheat(
       GAME_CONFIG.WORLD.MAP.height / 2,
       parseZombieTypeToken(parseCheatArg(payload)) ?? defaultZombieType(),
       hash,
+      player.partyId || sessionId,
     );
     return undefined;
   }
@@ -77,6 +83,7 @@ export function applyCheat(
         GAME_CONFIG.WORLD.MAP.height / 2,
         type,
         hash,
+        player.partyId || sessionId,
       );
       return undefined;
     }
@@ -104,14 +111,22 @@ export function applyCheat(
     if (wave === undefined) {
       return undefined;
     }
-    state.waveIndex = wave;
-    spawn.bossesForWave = 0;
-    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
-    syncMaxWaveReached(state);
+    if (party) {
+      party.waveIndex = wave;
+      spawn.bossesForWaveByParty.set(party.id, 0);
+      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_NIGHT);
+      syncMaxWaveReached(state, party);
+    }
     return undefined;
   }
   if (command === "/clearzombies") {
-    const ids = [...state.zombies.keys()];
+    const partyId = player.partyId || sessionId;
+    const ids: string[] = [];
+    state.zombies.forEach((zombie, id) => {
+      if (zombie.partyId === partyId) {
+        ids.push(id);
+      }
+    });
     for (const id of ids) {
       state.zombies.delete(id);
       hash.remove(id);
