@@ -31,7 +31,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         maxHp: 120 + 60 * level,
         damage: 4 + 4 * level,
         cooldown: Math.max(200, 650 - 100 * level),
-        range: 160 + (level > 2 ? 6 * (level - 2) : 0),
+        range: 180 + (level > 2 ? 6 * (level - 2) : 0),
         visualId,
       };
     }
@@ -43,7 +43,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         maxHp: 100 + 50 * level,
         damage: 14 + 8 * level,
         cooldown: Math.max(400, 1000 - 100 * level),
-        range: 130 + (level > 2 ? 3 * (level - 2) : 0),
+        range: 150 + (level > 2 ? 3 * (level - 2) : 0),
         visualId,
       };
     }
@@ -54,7 +54,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       maxHp: 140 + 70 * level,
       damage: 10 + 6 * level,
       cooldown: Math.max(500, 1500 - 150 * level),
-      range: 140 + Math.max(0, level - 2) * 4,
+      range: 160 + Math.max(0, level - 2) * 4,
       visualId,
       aoeRadius: 65 + 1 * level,
     };
@@ -68,7 +68,7 @@ export const BUILDINGS = {
   stash: {
     displayName: "Castle",
     limit: 1,
-    goldPerSecond: 2,
+    goldPerSecond: 1,
     /** World-pixel radius other buildings must sit in. Does not grow with Castle level. */
     buildRadius: 360,
     levels: buildingLevels((level) => ({

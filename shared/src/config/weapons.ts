@@ -23,7 +23,7 @@ export const WEAPONS = {
   bow: {
     damage: 10,
     range: 500,
-    cooldown: 900,
+    cooldown: 800,
     cone: 1,
     visualId: "bow00",
     heldScale: 0.8,
@@ -33,7 +33,7 @@ export const WEAPONS = {
   sword: {
     damage: 12,
     range: 65,
-    cooldown: 480,
+    cooldown: 650,
     cone: 60,
     visualId: "sword00",
     heldScale: 1,
@@ -87,5 +87,5 @@ export const WEAPONS = {
 } as const;
 
 export const ITEMS = {
-  potion: { heal: 40, maxStack: 10, cooldown: 5000, visualId: "potion00", heldScale: 1, idleAngleOffsetDeg: 0 },
+  potion: { heal: 40, maxStack: 10, cooldown: 1000, visualId: "potion00", heldScale: 1, idleAngleOffsetDeg: 0 },
 } as const;
