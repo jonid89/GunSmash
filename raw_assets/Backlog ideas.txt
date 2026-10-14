@@ -1,18 +1,69 @@
 
 
-Waves per party. Night/day cicles can stay general. 
-Waves Foes targets the specific party, not others. How to handle zombies location?
 
+
+Players start in different parts of the map.
+Zombies cap per night. (Important)
 
 
 
 
 Sounds: 
-- Zombie "euhhh" when they are close to player.
-- Zombie dies. (small "pluck" sound)
-- Cannot place building.
-- UI: Clicked on button.
-- UI: Clicked close button.
+
+The sounds should only apply to the current player (other players engagement doesn't need to sound on the current player).
+
+UI:
+UI_click.ogg (only on UI buttons, except close and weapon/building select )
+UI_close.ogg
+gems_claimed.ogg
+buy.ogg
+
+Towers firing:
+arrow_shot.ogg (arrowTower shot)
+cannonTower_shot.ogg
+mageTower_shot.ogg
+
+Buildings:
+building_cannotplace.ogg
+building_destroyed_sold.ogg
+building_place.ogg
+building_upgrade.ogg
+
+damage_received.ogg (player only)
+heal.ogg
+drink.ogg (potion)
+player_death.ogg
+
+Resources (when harvested)
+stone.ogg
+wood.ogg
+
+Weapons:
+arrow_shot.ogg (bow)
+hammer_swing.ogg
+staff_shot.ogg
+swing.ogg
+fireball_shot.ogg 
+
+Foes attacks:
+dog_attack.ogg
+zombiePuker_puke.ogg
+zombieTank_attack.ogg (tank and bigTank)
+fireball_shot.ogg (warlock attack)
+zombie_attack.ogg (most zombies, unless there is another sound)
+zombie_died.ogg (when zombies are killed)
+zombie_died2.ogg (skeleton, dog, bigDog)
+
+
+
+
+
+
+Player death
+
+Optional later (not v1): night sting, Castle destroyed
+
+
 
 
 
@@ -69,8 +120,7 @@ Monetization: Can remove Ads.
 
 
 
-Avoid cheating. 
-Security concerns.
+Idea: Zombies spawn only from the middle and players cannot build in the middle. 
 
 
 

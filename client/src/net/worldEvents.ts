@@ -1,6 +1,6 @@
 import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { playBuild, playDamage, playUpgrade } from "../audio";
+import { playLocal, playOwned, SFX } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
@@ -66,7 +66,10 @@ export function createWorldEvents(room: Room) {
       );
     },
     onLocalPlayerDamaged(): void {
-      playDamage();
+      playLocal(SFX.damageReceived);
+    },
+    onLocalPlayerHealed(): void {
+      playLocal(SFX.heal);
     },
     onLocalPlayerHud(player: PlayerLike, hp: number): void {
       setInventory(player.wood ?? 0, player.stone ?? 0, player.gold ?? 0, player.gems ?? 0);
@@ -93,11 +96,11 @@ export function createWorldEvents(room: Room) {
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);
     },
-    onBuildingPlaced(building: { type?: string; ownerId?: string; partyId?: string }): void {
+    onBuildingPlaced(building: { type?: string; ownerId?: string; partyId?: string; x?: number; y?: number }): void {
       if (isLocalPartyBuilding(room, building)) {
         noteTutorialAction("build");
       }
-      playBuild();
+      playOwned(SFX.buildingPlace, building.ownerId, room.sessionId, building.x ?? 0, building.y ?? 0);
       if (building.type === BuildingType.STASH) {
         if (isLocalPartyBuilding(room, building)) {
           setStashOwned(true);
@@ -107,8 +110,8 @@ export function createWorldEvents(room: Room) {
         );
       }
     },
-    onBuildingUpgraded(): void {
-      playUpgrade();
+    onBuildingUpgraded(building: { ownerId?: string; x?: number; y?: number }): void {
+      playOwned(SFX.buildingUpgrade, building.ownerId, room.sessionId, building.x ?? 0, building.y ?? 0);
     },
     onStashRemoved(building: { ownerId?: string; partyId?: string }): void {
       if (isLocalPartyBuilding(room, building)) {

@@ -1,7 +1,7 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
-import { playBuildingDestroyed, playPlayerDead, playSell } from "../audio";
+import { playLocal, playOwned, playWorld, SFX } from "../audio";
 import { listenForBaseDestroyed } from "../render/baseDestroyed";
 import { listenForShots } from "../render/shotVfx";
 import { findPlayerView, playPlayerDeath, showPlayerEmoji } from "../render/views/PlayerView";
@@ -20,22 +20,28 @@ export function bindRoomMessages(
       showPlayerEmoji(payload.sessionId, payload.emoji);
     }
   });
-  room.onMessage(MESSAGE.BUILDING_REMOVED, (payload: { reason?: string }) => {
-    if (payload?.reason === "sold") {
-      playSell();
-      return;
-    }
-    if (payload?.reason === "destroyed") {
-      playBuildingDestroyed();
-    }
-  });
+  room.onMessage(
+    MESSAGE.BUILDING_REMOVED,
+    (payload: { reason?: string; x?: number; y?: number; sessionId?: string }) => {
+      if (payload?.reason !== "sold" && payload?.reason !== "destroyed") {
+        return;
+      }
+      const x = payload.x ?? 0;
+      const y = payload.y ?? 0;
+      if (payload.reason === "sold") {
+        playOwned(SFX.buildingDestroyedSold, payload.sessionId, room.sessionId, x, y);
+        return;
+      }
+      playWorld(SFX.buildingDestroyedSold, x, y);
+    },
+  );
   room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string; x?: number; y?: number }) => {
     const sessionId = payload?.sessionId;
     if (!sessionId) {
       return;
     }
     if (sessionId === room.sessionId) {
-      playPlayerDead();
+      playLocal(SFX.playerDeath);
     }
     const view = findPlayerView(sessionId);
     if (view) {

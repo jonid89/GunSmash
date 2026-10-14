@@ -27,6 +27,8 @@ import {
   queueUpgradeAt,
 } from "../ui/buildingContext";
 import { noteTutorialAction } from "../ui/tutorial";
+import { playLocal, SFX } from "../audio";
+import { canPlaceBuildingAt } from "../render/buildRules";
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
@@ -71,6 +73,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const pushPaint = (type: BuildIntent["type"], cell: { x: number; y: number }) => {
     const last = paintQueue[paintQueue.length - 1];
     if (last && last.x === cell.x && last.y === cell.y && last.type === type) {
+      return;
+    }
+    if (!canPlaceBuildingAt(room, type, cell.x, cell.y)) {
       return;
     }
     paintQueue.push({ type, x: cell.x, y: cell.y });
@@ -198,6 +203,10 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       }
       closeBuildingContext();
       noteTutorialAction("build");
+      if (!canPlaceBuildingAt(room, getSelectedBuilding(), cell.x, cell.y)) {
+        playLocal(SFX.buildingCannotPlace);
+        return;
+      }
       if (getSelectedBuilding() === BuildingType.STASH) {
         isPainting = false;
         paintFromPointer(false);

@@ -11,6 +11,7 @@ export const MESSAGE = {
   SWORD_SWING: "sword_swing",
   COLLECT_VFX: "collect_vfx",
   PUKE_SHOT: "puke_shot",
+  ZOMBIE_ATTACK: "zombie_attack",
   BOOMER_FUSE: "boomer_fuse",
   BOOMER_EXPLODE: "boomer_explode",
   BASE_DESTROYED: "base_destroyed",
@@ -83,6 +84,7 @@ export const ResourceType = {
 export type ResourceType = (typeof ResourceType)[keyof typeof ResourceType];
 
 export type ShotEvent = {
+  sessionId: string;
   x: number;
   y: number;
   aim: number;
@@ -102,6 +104,7 @@ export type TowerShotEvent = {
 };
 
 export type SwordSwingEvent = {
+  sessionId: string;
   x: number;
   y: number;
   aim: number;
@@ -109,8 +112,10 @@ export type SwordSwingEvent = {
 };
 
 export type CollectVfxEvent = {
+  sessionId: string;
   x: number;
   y: number;
+  resource: "wood" | "stone";
 };
 
 export type PukeShotEvent = {
@@ -121,6 +126,13 @@ export type PukeShotEvent = {
   aim: number;
   zombieId: string;
   fx?: "puke" | "fireball";
+};
+
+export type ZombieAttackEvent = {
+  id: string;
+  x: number;
+  y: number;
+  type: number;
 };
 
 export type BoomerFuseEvent = {
@@ -143,6 +155,9 @@ export type PlayerDeadEvent = {
 
 export type BuildingRemovedEvent = {
   reason: "sold" | "destroyed";
+  x: number;
+  y: number;
+  sessionId?: string;
 };
 
 export type CheatPayload = {

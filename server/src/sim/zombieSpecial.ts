@@ -10,6 +10,7 @@ import {
   type BoomerExplodeEvent,
   type BoomerFuseEvent,
   type PukeShotEvent,
+  type ZombieAttackEvent,
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
@@ -21,6 +22,7 @@ import type { SpatialHash } from "./spatialHash.js";
 
 export type SpecialZombieEvents = {
   pukeShots: PukeShotEvent[];
+  meleeAttacks: ZombieAttackEvent[];
   boomerFuses: BoomerFuseEvent[];
   boomerExplosions: BoomerExplodeEvent[];
 };
@@ -33,7 +35,7 @@ export type ZombieKillCtx = {
 };
 
 export function emptySpecialZombieEvents(): SpecialZombieEvents {
-  return { pukeShots: [], boomerFuses: [], boomerExplosions: [] };
+  return { pukeShots: [], meleeAttacks: [], boomerFuses: [], boomerExplosions: [] };
 }
 
 export function destroyZombie(

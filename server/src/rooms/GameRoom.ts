@@ -65,6 +65,9 @@ export class GameRoom extends Room<{ state: GameState }> {
       for (const puke of events.pukeShots) {
         this.broadcast(MESSAGE.PUKE_SHOT, puke);
       }
+      for (const attack of events.zombieAttacks) {
+        this.broadcast(MESSAGE.ZOMBIE_ATTACK, attack);
+      }
       for (const fuse of events.boomerFuses) {
         this.broadcast(MESSAGE.BOOMER_FUSE, fuse);
       }

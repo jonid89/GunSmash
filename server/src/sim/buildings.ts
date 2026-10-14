@@ -147,7 +147,12 @@ export function applyBuildingSell(
     player.gold += Math.floor(stats.gold * refund);
     state.buildings.delete(match.id);
     ctx.hash.remove(match.id);
-    ctx.removals.push({ reason: "sold" });
+    ctx.removals.push({
+      reason: "sold",
+      x: match.building.x,
+      y: match.building.y,
+      sessionId,
+    });
   }
 }
 
@@ -218,21 +223,21 @@ export function destroyDeadBuilding(
   if (building.type !== BuildingType.STASH) {
     state.buildings.delete(buildingId);
     ctx?.hash.remove(buildingId);
-    ctx?.removals.push({ reason: "destroyed" });
+    ctx?.removals.push({ reason: "destroyed", x: building.x, y: building.y });
     return undefined;
   }
 
   const partyId = building.partyId || building.ownerId;
-  const toRemove: string[] = [];
+  const toRemove: { id: string; x: number; y: number }[] = [];
   for (const [id, owned] of state.buildings) {
     if (buildingOwnedByParty(owned, partyId)) {
-      toRemove.push(id);
+      toRemove.push({ id, x: owned.x, y: owned.y });
     }
   }
-  for (const id of toRemove) {
-    state.buildings.delete(id);
-    ctx?.hash.remove(id);
-    ctx?.removals.push({ reason: "destroyed" });
+  for (const item of toRemove) {
+    state.buildings.delete(item.id);
+    ctx?.hash.remove(item.id);
+    ctx?.removals.push({ reason: "destroyed", x: item.x, y: item.y });
   }
   wipePartyDefense(state, partyId, ctx);
   return partyId;
@@ -291,16 +296,16 @@ export function removePartyBuildings(state: GameState, partyId: string, ctx?: Bu
   if (!partyId) {
     return;
   }
-  const toRemove: string[] = [];
+  const toRemove: { id: string; x: number; y: number }[] = [];
   for (const [id, owned] of state.buildings) {
     if (buildingOwnedByParty(owned, partyId)) {
-      toRemove.push(id);
+      toRemove.push({ id, x: owned.x, y: owned.y });
     }
   }
-  for (const id of toRemove) {
-    state.buildings.delete(id);
-    ctx?.hash.remove(id);
-    ctx?.removals.push({ reason: "destroyed" });
+  for (const item of toRemove) {
+    state.buildings.delete(item.id);
+    ctx?.hash.remove(item.id);
+    ctx?.removals.push({ reason: "destroyed", x: item.x, y: item.y });
   }
   wipePartyDefense(state, partyId, ctx);
 }

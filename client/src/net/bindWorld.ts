@@ -17,6 +17,7 @@ import {
   type PlayerLike,
   type PosLike,
 } from "./schemaMaps";
+import { playWorld, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
 import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
@@ -154,6 +155,9 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
       events.onLocalPlayerDamaged();
       beginNearbyZombieAttacks(view.x, view.y);
     }
+    if (sessionId === room.sessionId && hp - lastHp >= 10) {
+      events.onLocalPlayerHealed();
+    }
     lastHp = hp;
     setPlayerDead(view, Boolean(player.isDead));
     if (sessionId === room.sessionId) {
@@ -237,13 +241,15 @@ function bindZombies(
   zombies.onAdd((zombie, id) => {
     addZombie(world, zombie, id);
   });
-  zombies.onRemove((_zombie, id) => {
+  zombies.onRemove((zombie, id) => {
     const view = world.zombieViews.get(id);
     if (!view) {
       return;
     }
     world.zombieViews.delete(id);
     world.events.refreshZombieCounts();
+    const type = typeof zombie.type === "number" ? zombie.type : view.type;
+    playWorld(sfxForZombieDeath(type), view.x, view.y);
     if (view.explodes) {
       if (view.fuseUntil === 0) {
         playBoomerDeath(view);
@@ -395,7 +401,7 @@ function addBuilding(
       nextLevel,
     );
     if (world.buildingsReady.value && nextLevel > view.lastLevel) {
-      world.events.onBuildingUpgraded();
+      world.events.onBuildingUpgraded(building);
     }
     view.lastHp = building.hp ?? 0;
     view.lastLevel = nextLevel;

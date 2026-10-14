@@ -1,13 +1,64 @@
+import { BuildingType, GAME_CONFIG, zombieDef } from "@zombs/shared";
+
+const SFX_PREFIX = "/sfx/";
+const HEAR_RADIUS_SQ = GAME_CONFIG.SFX.HEAR_RADIUS * GAME_CONFIG.SFX.HEAR_RADIUS;
+
+export const SFX = {
+  uiClick: "UI_click",
+  uiClose: "UI_close",
+  gemsClaimed: "gems_claimed",
+  buy: "buy",
+  arrowShot: "arrow_shot",
+  cannonTowerShot: "cannonTower_shot",
+  mageTowerShot: "mageTower_shot",
+  buildingCannotPlace: "building_cannotplace",
+  buildingDestroyedSold: "building_destroyed_sold",
+  buildingPlace: "building_place",
+  buildingUpgrade: "building_upgrade",
+  damageReceived: "damage_received",
+  heal: "heal",
+  drink: "drink",
+  playerDeath: "player_death",
+  stone: "stone",
+  wood: "wood",
+  hammerSwing: "hammer_swing",
+  staffShot: "staff_shot",
+  swing: "swing",
+  fireballShot: "fireball_shot",
+  dogAttack: "dog_attack",
+  zombiePukerPuke: "zombiePuker_puke",
+  zombieTankAttack: "zombieTank_attack",
+  zombieAttack: "zombie_attack",
+  zombieDied: "zombie_died",
+  zombieDied2: "zombie_died2",
+} as const;
+
+export type SfxId = keyof typeof GAME_CONFIG.SFX.volume;
+
+const ALL_SFX: SfxId[] = Object.keys(GAME_CONFIG.SFX.volume) as SfxId[];
+
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
+let localBus: GainNode | undefined;
+let worldBus: GainNode | undefined;
 let unlocked = false;
 let volume = 0.7;
 let muted = false;
+let listenerX = 0;
+let listenerY = 0;
+let worldVoices = 0;
+let loadStarted = false;
+
+const buffers = new Map<SfxId, AudioBuffer>();
+const clipLocal = new Map<SfxId, GainNode>();
+const clipWorld = new Map<SfxId, GainNode>();
+const lastWorldAt = new Map<SfxId, number>();
 
 export function startAudio(): () => void {
   const unlock = (): void => {
     unlocked = true;
     void resumeContext();
+    void loadBuffers();
   };
   window.addEventListener("pointerdown", unlock);
   window.addEventListener("keydown", unlock);
@@ -35,207 +86,124 @@ export function setMuted(next: boolean): void {
   applyMasterGain();
 }
 
-export function playShoot(): void {
-  blip({
-    type: "square",
-    startFreq: 980,
-    endFreq: 240,
-    duration: 0.09,
-    peak: 0.08,
-  });
+export function setListenerPosition(x: number, y: number): void {
+  listenerX = x;
+  listenerY = y;
 }
 
-export function playTowerShoot(): void {
-  blip({
-    type: "square",
-    startFreq: 720,
-    endFreq: 260,
-    duration: 0.06,
-    peak: 0.018,
-  });
+export function playLocal(id: SfxId): void {
+  playBuffer(id, "local");
 }
 
-export function playSwing(): void {
-  blip({
-    type: "sawtooth",
-    startFreq: 220,
-    endFreq: 70,
-    duration: 0.14,
-    peak: 0.07,
-  });
-}
-
-export function playHarvest(): void {
-  blip({
-    type: "triangle",
-    startFreq: 1400,
-    endFreq: 900,
-    duration: 0.05,
-    peak: 0.09,
-  });
-}
-
-export function playDamage(): void {
-  blip({
-    type: "square",
-    startFreq: 180,
-    endFreq: 90,
-    duration: 0.12,
-    peak: 0.1,
-  });
-  noiseBurst(0.08, 0.06);
-}
-
-export function playPlayerDead(): void {
-  blip({
-    type: "square",
-    startFreq: 880,
-    endFreq: 330,
-    duration: 0.18,
-    peak: 0.18,
-  });
-  blip({
-    type: "sawtooth",
-    startFreq: 440,
-    endFreq: 110,
-    duration: 0.32,
-    peak: 0.12,
-    delay: 0.12,
-  });
-  noiseBurst(0.18, 0.08);
-}
-
-export function playBuild(): void {
-  blip({
-    type: "square",
-    startFreq: 280,
-    endFreq: 140,
-    duration: 0.12,
-    peak: 0.07,
-  });
-}
-
-export function playSell(): void {
-  blip({
-    type: "square",
-    startFreq: 620,
-    endFreq: 380,
-    duration: 0.2,
-    peak: 0.025,
-  });
-  blip({
-    type: "square",
-    startFreq: 1920,
-    endFreq: 1890,
-    duration: 0.4,
-    peak: 0.025,
-    delay: 0.055,
-  });
-}
-
-export function playUpgrade(): void {
-  blip({
-    type: "square",
-    startFreq: 440,
-    endFreq: 880,
-    duration: 0.16,
-    peak: 0.1,
-  });
-}
-
-export function playBuildingDestroyed(): void {
-  crumble(0.42, 0.14);
-}
-
-function blip(options: {
-  type: OscillatorType;
-  startFreq: number;
-  endFreq: number;
-  duration: number;
-  peak: number;
-  delay?: number;
-}): void {
-  const audio = getContext();
-  if (!audio || !master) {
+export function playWorld(id: SfxId, x: number, y: number): void {
+  const dx = x - listenerX;
+  const dy = y - listenerY;
+  if (dx * dx + dy * dy > HEAR_RADIUS_SQ) {
     return;
   }
-  const now = audio.currentTime + (options.delay ?? 0);
-  const osc = audio.createOscillator();
-  const gain = audio.createGain();
-  osc.type = options.type;
-  osc.frequency.setValueAtTime(options.startFreq, now);
-  osc.frequency.exponentialRampToValueAtTime(Math.max(1, options.endFreq), now + options.duration);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(options.peak, now + 0.012);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + options.duration);
-  osc.connect(gain);
-  gain.connect(master);
-  osc.start(now);
-  osc.stop(now + options.duration + 0.02);
-}
-
-function crumble(duration: number, peak: number): void {
-  const audio = getContext();
-  if (!audio || !master) {
+  const now = performance.now();
+  if (now - (lastWorldAt.get(id) ?? 0) < GAME_CONFIG.SFX.WORLD_DEBOUNCE_MS) {
     return;
   }
-  const now = audio.currentTime;
-  const length = Math.max(1, Math.floor(audio.sampleRate * duration));
-  const buffer = audio.createBuffer(1, length, audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i += 1) {
-    const t = i / length;
-    const envelope = (1 - t) * (0.35 + 0.65 * (1 - Math.cos(t * 18) ** 2));
-    const gravel = Math.random() * 2 - 1;
-    const crack = Math.random() > 0.97 ? (Math.random() * 2 - 1) * 1.8 : 0;
-    data[i] = (gravel * 0.7 + crack) * envelope;
+  if (worldVoices >= GAME_CONFIG.SFX.WORLD_VOICE_CAP) {
+    return;
+  }
+  lastWorldAt.set(id, now);
+  playBuffer(id, "world");
+}
+
+export function playOwned(id: SfxId, sessionId: string | undefined, localId: string, x: number, y: number): void {
+  if (sessionId && sessionId === localId) {
+    playLocal(id);
+    return;
+  }
+  playWorld(id, x, y);
+}
+
+export function sfxForShot(weapon: string): SfxId {
+  if (weapon === "fireball") {
+    return SFX.fireballShot;
+  }
+  if (weapon === "staff") {
+    return SFX.staffShot;
+  }
+  return SFX.arrowShot;
+}
+
+export function sfxForSwing(weapon: string): SfxId {
+  if (weapon === "hammer") {
+    return SFX.hammerSwing;
+  }
+  if (weapon === "potion") {
+    return SFX.drink;
+  }
+  return SFX.swing;
+}
+
+export function sfxForTower(type: string): SfxId {
+  if (type === BuildingType.CANNON_TOWER) {
+    return SFX.cannonTowerShot;
+  }
+  if (type === BuildingType.MAGE_TOWER) {
+    return SFX.mageTowerShot;
+  }
+  return SFX.arrowShot;
+}
+
+export function sfxForZombieAttack(type: number): SfxId {
+  const id = zombieDef(type).id;
+  if (id === "dog" || id === "bigDog") {
+    return SFX.dogAttack;
+  }
+  if (id === "tank" || id === "bigTank") {
+    return SFX.zombieTankAttack;
+  }
+  return SFX.zombieAttack;
+}
+
+export function sfxForZombieDeath(type: number): SfxId {
+  const id = zombieDef(type).id;
+  if (id === "skeleton" || id === "dog" || id === "bigDog") {
+    return SFX.zombieDied2;
+  }
+  return SFX.zombieDied;
+}
+
+export function sfxForHarvest(resource: string): SfxId {
+  return resource === "stone" ? SFX.stone : SFX.wood;
+}
+
+function playBuffer(id: SfxId, bus: "local" | "world"): void {
+  if (clipVolume(id) <= 0) {
+    return;
+  }
+  const audio = getContext();
+  const buffer = buffers.get(id);
+  const dest = bus === "local" ? clipLocal.get(id) : clipWorld.get(id);
+  if (!audio || !dest || !buffer) {
+    return;
   }
   const source = audio.createBufferSource();
-  const highpass = audio.createBiquadFilter();
-  const lowpass = audio.createBiquadFilter();
-  const gain = audio.createGain();
   source.buffer = buffer;
-  highpass.type = "highpass";
-  highpass.frequency.value = 180;
-  lowpass.type = "lowpass";
-  lowpass.frequency.setValueAtTime(2400, now);
-  lowpass.frequency.exponentialRampToValueAtTime(420, now + duration);
-  gain.gain.setValueAtTime(peak, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  source.connect(highpass);
-  highpass.connect(lowpass);
-  lowpass.connect(gain);
-  gain.connect(master);
-  source.start(now);
+  source.connect(dest);
+  if (bus === "world") {
+    worldVoices += 1;
+    source.onended = () => {
+      worldVoices = Math.max(0, worldVoices - 1);
+    };
+  }
+  source.start();
 }
 
-function noiseBurst(duration: number, peak: number): void {
-  const audio = getContext();
-  if (!audio || !master) {
-    return;
-  }
-  const length = Math.max(1, Math.floor(audio.sampleRate * duration));
-  const buffer = audio.createBuffer(1, length, audio.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < length; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
-  }
-  const now = audio.currentTime;
-  const source = audio.createBufferSource();
-  const gain = audio.createGain();
-  source.buffer = buffer;
-  gain.gain.setValueAtTime(peak, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  source.connect(gain);
-  gain.connect(master);
-  source.start(now);
+function clipVolume(id: SfxId): number {
+  return GAME_CONFIG.SFX.volume[id] ?? 1;
 }
 
 function applyMasterGain(): void {
   if (!master || !context) {
     return;
   }
-  const target = muted ? 0 : volume;
+  const target = muted ? 0 : volume * GAME_CONFIG.SFX.MASTER_GAIN;
   master.gain.setTargetAtTime(target, context.currentTime, 0.02);
 }
 
@@ -252,11 +220,55 @@ function getContext(): AudioContext | undefined {
     }
     context = new Ctor();
     master = context.createGain();
+    localBus = context.createGain();
+    worldBus = context.createGain();
+    localBus.gain.value = 1;
+    worldBus.gain.value = GAME_CONFIG.SFX.WORLD_GAIN;
+    localBus.connect(master);
+    worldBus.connect(master);
     master.connect(context.destination);
+    for (const id of ALL_SFX) {
+      const vol = clipVolume(id);
+      const localClip = context.createGain();
+      const worldClip = context.createGain();
+      localClip.gain.value = vol;
+      worldClip.gain.value = vol;
+      localClip.connect(localBus);
+      worldClip.connect(worldBus);
+      clipLocal.set(id, localClip);
+      clipWorld.set(id, worldClip);
+    }
     applyMasterGain();
+    void loadBuffers();
   }
   void resumeContext();
   return context;
+}
+
+async function loadBuffers(): Promise<void> {
+  if (loadStarted) {
+    return;
+  }
+  const audio = getContext();
+  if (!audio) {
+    return;
+  }
+  loadStarted = true;
+  await Promise.all(
+    ALL_SFX.map(async (id) => {
+      try {
+        const response = await fetch(`${SFX_PREFIX}${id}.ogg`);
+        if (!response.ok) {
+          return;
+        }
+        const raw = await response.arrayBuffer();
+        const buffer = await audio.decodeAudioData(raw.slice(0));
+        buffers.set(id, buffer);
+      } catch {
+        // Missing or unsupported clip: skip.
+      }
+    }),
+  );
 }
 
 async function resumeContext(): Promise<void> {

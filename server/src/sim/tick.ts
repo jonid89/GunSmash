@@ -1,4 +1,4 @@
-import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent } from "@zombs/shared";
+import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent, ZombieAttackEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer } from "./ai.js";
@@ -39,6 +39,7 @@ export type SimEvents = {
   swordSwings: SwordSwingEvent[];
   collectVfx: CollectVfxEvent[];
   pukeShots: PukeShotEvent[];
+  zombieAttacks: ZombieAttackEvent[];
   boomerFuses: BoomerFuseEvent[];
   boomerExplosions: BoomerExplodeEvent[];
   baseDestroyed: string[];
@@ -145,6 +146,7 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     swordSwings,
     collectVfx: harvest.collectVfx,
     pukeShots: special.pukeShots,
+    zombieAttacks: special.meleeAttacks,
     boomerFuses: special.boomerFuses,
     boomerExplosions: special.boomerExplosions,
     baseDestroyed: [...baseDestroyed, ...deathWipes],

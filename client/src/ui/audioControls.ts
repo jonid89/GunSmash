@@ -1,10 +1,40 @@
-import { getVolume, isMuted, setMuted, setVolume } from "../audio";
+import { getVolume, isMuted, playLocal, setMuted, setVolume, SFX } from "../audio";
 
 export function startAudioControls(): () => void {
   const slider = document.getElementById("volume");
   const mute = document.getElementById("mute");
+  const onUiClick = (event: Event): void => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+    const button = target.closest("button");
+    if (!(button instanceof HTMLButtonElement) || button.disabled) {
+      return;
+    }
+    if (button.closest("#hotbar")) {
+      return;
+    }
+    if (isCloseButton(button)) {
+      playLocal(SFX.uiClose);
+      return;
+    }
+    if (button.classList.contains("shop-buy") || button.classList.contains("shop-upgrade")) {
+      playLocal(SFX.buy);
+      return;
+    }
+    if (button.classList.contains("quest-claim")) {
+      playLocal(SFX.gemsClaimed);
+      return;
+    }
+    playLocal(SFX.uiClick);
+  };
+  document.addEventListener("click", onUiClick, true);
+
   if (!(slider instanceof HTMLInputElement) || !(mute instanceof HTMLButtonElement)) {
-    return () => {};
+    return () => {
+      document.removeEventListener("click", onUiClick, true);
+    };
   }
 
   slider.value = String(Math.round(getVolume() * 100));
@@ -25,9 +55,15 @@ export function startAudioControls(): () => void {
   slider.addEventListener("input", onSlider);
   mute.addEventListener("click", onMute);
   return () => {
+    document.removeEventListener("click", onUiClick, true);
     slider.removeEventListener("input", onSlider);
     mute.removeEventListener("click", onMute);
   };
+}
+
+function isCloseButton(button: HTMLButtonElement): boolean {
+  const id = button.id;
+  return id.endsWith("-close") || id === "impressum-close";
 }
 
 function syncMuteLabel(button: HTMLButtonElement): void {

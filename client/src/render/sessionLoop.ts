@@ -8,6 +8,7 @@ import { setLocalHeldVisual, tickPlayerRigs } from "./views/PlayerView";
 import { tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
+import { setListenerPosition } from "../audio";
 import { localPartyWave, paintCycleBar, startWaveHud } from "../ui/hud";
 import { localPartyId } from "../net/party";
 import { iterateMap } from "../net/schemaMaps";
@@ -40,6 +41,7 @@ export function startSessionLoop(
       | undefined;
     if (local) {
       followLocalPlayer(app, world, local.x, local.y);
+      setListenerPosition(local.x, local.y);
     }
     const wave = localPartyWave(room);
     paintCycleBar(wave.wavePhase, wave.phaseEndTime);

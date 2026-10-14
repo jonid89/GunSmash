@@ -35,6 +35,8 @@ import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
 startEventLog();
+startAudio();
+startAudioControls();
 void loadClerk();
 startMenu(bootSession, resumeSession);
 
@@ -100,8 +102,6 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   });
 
   setStatus(`Connected · ${colyseusHost()} · session ${room.sessionId}`);
-  startAudio();
-  startAudioControls();
   if (!resumed) {
     startSpawnBanner();
   }

@@ -89,9 +89,10 @@ zombs-clone/
 
 **Dependency rule:** `client` and `server` depend on `@zombs/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
 
-Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
+Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat, sfx). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
 
-Art: `client/public/atlas.png` + `atlas.json`, mapped by `visualId` in config.
+Art: `client/public/atlas.png` + `atlas.json`, mapped by `visualId` in config.  
+SFX: `client/public/sfx/*.ogg`, loudness in `GAME_CONFIG.SFX`.
 
 ---
 
@@ -135,9 +136,9 @@ Defined in `shared/src/protocol.ts` `MESSAGE`:
 | Direction | Types |
 |---|---|
 | C→S | `input`, `buy_item`, `upgrade_weapon`, `set_looks`, `claim_quest`, `claim_party_quest`, `authenticate`, `auth_admin`, `cheat`, `cheat_heal`, `kick`, `emoji` |
-| S→C | `shot`, `tower_shot`, `sword_swing`, `collect_vfx`, `puke_shot`, `boomer_fuse`, `boomer_explode`, `base_destroyed`, `player_dead`, `building_removed`, `needs_login`, `auth_admin_ok`, `kicked`, `emoji` |
+| S→C | `shot`, `tower_shot`, `sword_swing`, `collect_vfx`, `puke_shot`, `zombie_attack`, `boomer_fuse`, `boomer_explode`, `base_destroyed`, `player_dead`, `building_removed`, `needs_login`, `auth_admin_ok`, `kicked`, `emoji` |
 
-Hitscan, tower shots, melee, puke, and boomer FX are **events**. There is no `Projectile` Schema map. HP and existence always come from Schema; a lost VFX message only skips juice.
+Hitscan, tower shots, melee, harvest, puke, zombie melee, and boomer FX are **events**. There is no `Projectile` Schema map. HP and existence always come from Schema; a lost VFX message only skips juice. Combat events carry `sessionId` and/or world `x/y` so the client can mix local vs nearby SFX.
 
 ---
 
@@ -147,17 +148,14 @@ Root `GameState` (`server/src/state/GameState.ts`):
 
 | Field | Role |
 |---|---|
-| `waveIndex` | Current wave number |
-| `wavePhase` | `0` day, `1` night |
-| `phaseEndTime` | Wall-clock end of the current phase (HUD bar) |
+| `mapSeed` | Room RNG seed; clients place cosmetic grass locally |
 | `players` | `Map<sessionId, Player>` |
-| `parties` | `Map<partyId, Party>` shared quest counters |
-| `zombies` | Live enemies |
+| `parties` | `Map<partyId, Party>` quest counters **and** that party’s wave clock |
+| `zombies` | Live enemies (`partyId` = which party they spawned for) |
 | `resources` | Trees / rocks (type + position; depleted nodes are removed) |
 | `buildings` | Castle, walls, doors, towers |
-| `mapSeed` | Room RNG seed; clients place cosmetic grass locally |
 
-There is **no** `tick`, `daytime`, projectile map, or decoration Schema map. Wave phase **is** the day/night cycle. Grass is `listGrassPatches(mapSeed)` on the client.
+There is **no** room-wide `waveIndex` / `wavePhase` / `phaseEndTime`, no `tick`, `daytime`, projectile map, or decoration Schema map. Each **party** owns its day/night clock. Grass is `listGrassPatches(mapSeed)` on the client.
 
 ### `StateView` (how privacy works)
 
@@ -196,17 +194,17 @@ Lifetime counters used as quest *progress* are still public (they are also kill/
 
 ### Other schemas
 
-**Party:** `id`, `zombiesKilled`, `bossesKilled`, `towersUpgraded`, `maxWaveReached` — public party quest progress.
+**Party:** `id`, `zombiesKilled`, `bossesKilled`, `towersUpgraded`, `maxWaveReached`, `waveIndex`, `wavePhase`, `phaseEndTime` — quest progress plus that party’s wave HUD.
 
-**Building:** `id`, `type`, `x`, `y`, `hp`, `level`, `ownerId`, `partyId`. Placement is world pixels snapped to the 48 px grid (not separate `cellX/cellY`).
+**Building:** `id`, `type`, `x`, `y`, `hp`, `level`, `ownerId`, `partyId`. Placement is world pixels snapped to the 48 px grid (not separate `cellX/cellY`). The outer **one grid cell** on every map edge is not buildable (`isInsideBuildableMap`).
 
-**Zombie:** `id`, `x`, `y`, `hp`, `type` (numeric catalog key). AI target, cooldowns, and fuses are **room memory**, not Schema.
+**Zombie:** `id`, `x`, `y`, `hp`, `type` (numeric catalog key), `partyId`. AI target, cooldowns, and fuses are **room memory**, not Schema.
 
 **ResourceNode:** id, type, x, y. Grass is not Schema.
 
 ### Server-only (never Schema)
 
-Spatial hash, last inputs, weapon/melee/harvest/potion/tower/zombie attack cooldowns, shop timestamps, packet timestamps, IP map, god/fast-move sets, gold accumulator, regen timers, death revive deadlines, Clerk userId map, reconnection set, boomer fuses.
+Spatial hash (one room hash; records stamped with `partyId`; aggro/tower queries filter, collision does not), last inputs, weapon/melee/harvest/potion/tower/zombie attack cooldowns, shop timestamps, packet timestamps, IP map, god/fast-move sets, gold accumulator, regen timers, death revive deadlines, Clerk userId map, reconnection set, boomer fuses, per-party spawn cooldown maps.
 
 ---
 
@@ -237,7 +235,9 @@ Spatial hash, last inputs, weapon/melee/harvest/potion/tower/zombie attack coold
 
 ### Combat
 
-Hitscan (bow, fireball, staff chain) and melee cones use shared weapon stats + **server cooldowns**. Fireball has AoE; staff chains. Hammer knockback. Zombie types include normal, skeleton, tank, dog, puker (ranged), boomer (fuse + explode), and bosses (big tank, warlock, big dog) via wave `bossBudget`.
+Hitscan (bow, fireball, staff chain) and melee cones use shared weapon stats + **server cooldowns**. Fireball has AoE; staff chains. Hammer knockback. Player hitscan can damage any zombie. Zombie types include normal, skeleton, tank, dog, puker (ranged), boomer (fuse + explode), and bosses (big tank, warlock, big dog) via wave `bossBudget`.
+
+Zombies **only** aggro players and buildings with the same `partyId` (spatial-hash filter + per-tick party buckets). Towers only shoot same-party zombies. There is no cross-party aggro and no spatial audio.
 
 Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitscan/AoE, not Schema bullets.
 
@@ -247,6 +247,7 @@ Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitsc
 - Limits: walls/doors 50, each tower type 8. Max building level **10**. Sell refund **50%**.
 - Place / sell / upgrade require Euclidean distance **≤ 300** from the player’s **server** position. Placement has **no** shop-style cooldown (drag-build must stay responsive).
 - Cannot sell the Castle. Cannot place in another party’s stash area.
+- Cannot place on the outermost map grid cell (all four edges).
 
 ### Economy
 
@@ -258,9 +259,10 @@ Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitsc
 
 ### Day / night / waves
 
-- Phase 0 **day** 60 s, phase 1 **night** 60 s (`WAVES`). HUD uses `phaseEndTime`.
-- Night overlay alpha 0.4. Zombies spawn at night with a cap that grows with wave index. Boss budget at waves 5, 10, 15, …
-- If the Castle dies, the party’s buildings are removed (`base_destroyed`).
+- **Per party**, not room-wide. HUD / night overlay / `/day` `/night` `/setwave` use that party’s `waveIndex` / `wavePhase` / `phaseEndTime`.
+- Phase 0 **day** 60 s, phase 1 **night** 60 s (`WAVES`).
+- Night overlay alpha 0.4. Night spawns only if the party has a Castle, in an annulus **850–1050 px** around it (reroll if off-map). Cap grows with that party’s wave index. Boss budget at waves 5, 10, 15, …
+- If the Castle dies or the party is wiped, that party’s buildings **and** assigned zombies are removed, spawn maps cleared, wave reset to day / wave 1 (`base_destroyed`). Other parties keep their clocks.
 
 ### Death
 
@@ -315,7 +317,7 @@ There is **no** corner hit-target and **no** password field in the DOM.
 3. On success the server sets `player.isAdmin = true` (private field) and sends `AUTH_ADMIN_OK`. The client adds `body.admin-tools-open`, which reveals cheats + Debug.
 4. Later presses of the same key **toggle** visibility if already admin. Reconnect with `isAdmin` still true re-reveals the UI.
 
-Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. Collision overlay is client-only. Kick uses `MESSAGE.KICK` / `KICKED` and close code `4001`; short session tags show above names while the admin panel is open.
+Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. `/day` `/night` `/setwave` `/spawn*` `/clearzombies` `/wipebase` apply to the **admin’s party**, not the whole room. Collision overlay is client-only. Kick uses `MESSAGE.KICK` / `KICKED` and close code `4001`; short session tags show above names while the admin panel is open.
 
 `ADMIN_SECRET` is local `server/.env` and/or Render env — they are not shared automatically.
 
@@ -332,9 +334,22 @@ Pixi is a **view**. HUD/shop/quests/settings are DOM (`index.html` + CSS modules
 | `input/sample.ts` | WASD, pointer, 20 Hz input, right-click place, T sell, U upgrade |
 | `render/` | Pixi app, layers, camera zoom **2.3**, night overlay, atlas, VFX, minimap |
 | `ui/` | Start menu, dock (Looks, Quests, Shop, Library, Settings), hotbar, team HUD, tutorial |
+| `audio.ts` | Web Audio: decode `/sfx/*.ogg`, local vs world buses, range cull |
 | `auth/clerk.ts` | CDN load + localization |
 
 Dock panels are mutually exclusive. Settings holds volume. Tutorial cues (WASD arrows, gather/build right-click icons) clear with their text prompts.
+
+### Audio
+
+No oscillator fallback in the mix; missing clips are skipped. Files live in `client/public/sfx/`.
+
+Play level = **slider × `MASTER_GAIN` × bus × clip** (`shared/src/config/sfx.ts`). Local bus is 1; world bus is `WORLD_GAIN` (0.4). World SFX only play if the event is within `HEAR_RADIUS` (**900** px) of the local player (hard cutoff, no pan / rolloff). World voices are capped and debounced.
+
+**Local (full bus):** your shots/swings/harvest/drink/heal/damage/death, your place/upgrade/sell, cannot-place, UI click/close, shop buy, quest claim.
+
+**World (quiet, ranged):** other players’ combat, towers, zombie melee/puke/warlock fireball, zombie deaths, nearby building destroy.
+
+Hotbar weapon/building select is silent. Close buttons use `UI_close`. There is **no** 3D / HRTF / PannerNode.
 
 Staff slot is disabled in hotbar and shop (“Coming soon…”).
 

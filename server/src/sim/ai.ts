@@ -109,7 +109,7 @@ export function chaseNearestPlayer(
     }
 
     if (target.kind === "player" && inRange) {
-      tryAttackPlayer(state, hash, zombie.x, zombie.y, target.player, attackCooldowns, id, godMode, zombie.type, regen);
+      tryAttackPlayer(state, hash, zombie.x, zombie.y, target.player, attackCooldowns, id, godMode, zombie.type, regen, special);
       continue;
     }
 
@@ -122,6 +122,9 @@ export function chaseNearestPlayer(
         id,
         zombie.type,
         buildings,
+        special,
+        zombie.x,
+        zombie.y,
       );
       if (ownerId) {
         stashOwners.push(ownerId);
@@ -217,10 +220,12 @@ function tryAttackPlayer(
   godMode: Set<string>,
   zombieType: number,
   regen: RegenContext,
+  special: SpecialZombieEvents,
 ): void {
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return;
   }
+  noteMeleeAttack(special, zombieId, zx, zy, zombieType);
   if (!godMode.has(player.id)) {
     player.hp = Math.max(0, player.hp - zombieStats(zombieType).damage);
     markPlayerDamaged(regen, player.id);
@@ -260,6 +265,9 @@ function tryAttackBuilding(
   zombieId: string,
   zombieType: number,
   buildings: BuildingContext,
+  special: SpecialZombieEvents,
+  zx: number,
+  zy: number,
 ): string | undefined {
   if (!state.buildings.has(buildingId)) {
     return undefined;
@@ -267,12 +275,23 @@ function tryAttackBuilding(
   if ((attackCooldowns.get(zombieId) ?? 0) > 0) {
     return undefined;
   }
+  noteMeleeAttack(special, zombieId, zx, zy, zombieType);
   building.hp = Math.max(0, building.hp - zombieStats(zombieType).damage);
   attackCooldowns.set(zombieId, zombieAttackCooldownSec(zombieType));
   if (building.hp > 0) {
     return undefined;
   }
   return destroyDeadBuilding(state, buildingId, buildings);
+}
+
+function noteMeleeAttack(
+  special: SpecialZombieEvents,
+  id: string,
+  x: number,
+  y: number,
+  type: number,
+): void {
+  special.meleeAttacks.push({ id, x, y, type });
 }
 
 function startBoomerFuse(
@@ -322,6 +341,9 @@ function tryAttackContact(
     zombieId,
     zombieType,
     buildings,
+    special,
+    x,
+    y,
   );
   if (ownerId) {
     stashOwners.push(ownerId);

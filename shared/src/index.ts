@@ -181,6 +181,7 @@ export {
   type ClaimPartyQuestPayload,
   type CollectVfxEvent,
   type PukeShotEvent,
+  type ZombieAttackEvent,
   type BoomerFuseEvent,
   type BoomerExplodeEvent,
   type MessageType,

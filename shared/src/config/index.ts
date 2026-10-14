@@ -7,6 +7,7 @@
  * Bosses: `bossCost` on the type, `bossBudget` on the wave. Exact cost match spawns that boss; else a mix that sums exactly.
  * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
  * Chat picker emojis: `chat.ts` (`GAME_CONFIG.CHAT.EMOJIS`).
+ * SFX clip loudness: `sfx.ts` (`GAME_CONFIG.SFX.volume`).
  */
 import { APPEARANCE } from "./appearance.js";
 import { BUILDINGS } from "./buildings.js";
@@ -16,6 +17,7 @@ import { PARTY_QUESTS } from "./partyQuests.js";
 import { PLAYER } from "./player.js";
 import { QUESTS } from "./quests.js";
 import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
+import { SFX } from "./sfx.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
 import { WAVES, ZOMBIES } from "./zombies.js";
 
@@ -33,6 +35,7 @@ export const GAME_CONFIG = {
   WAVES,
   RESOURCES,
   DECORATIONS,
+  SFX,
   ITEMS,
   SHOP,
   QUESTS,

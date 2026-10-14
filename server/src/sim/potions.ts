@@ -36,6 +36,7 @@ export function applyPotions(
     player.hp = Math.min(maxHp, player.hp + potion.heal);
     cooldowns.set(sessionId, COOLDOWN_SEC);
     swings.push({
+      sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,

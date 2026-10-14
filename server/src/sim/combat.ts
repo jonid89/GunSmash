@@ -77,6 +77,7 @@ export function resolveHitscan(
       applyAoe(state, player, hash, hit?.id, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx);
       cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
+        sessionId,
         x: player.x,
         y: player.y,
         aim: player.aim,
@@ -109,6 +110,7 @@ export function resolveHitscan(
       }
       cooldowns.set(sessionId, staff.cooldown / 1000);
       const shot: ShotEvent = {
+        sessionId,
         x: player.x,
         y: player.y,
         aim: player.aim,
@@ -142,6 +144,7 @@ export function resolveHitscan(
     const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
     cooldowns.set(sessionId, bow.cooldown / 1000);
     shots.push({
+      sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,
@@ -192,6 +195,7 @@ export function resolveMelee(
       }
       cooldowns.set(sessionId, hammer.cooldown / 1000);
       swings.push({
+        sessionId,
         x: player.x,
         y: player.y,
         aim: player.aim,
@@ -208,6 +212,7 @@ export function resolveMelee(
       hitZombiesAlongThrust(state, player, spear.range, spear.damage, hash, killCtx);
       cooldowns.set(sessionId, spear.cooldown / 1000);
       swings.push({
+        sessionId,
         x: player.x,
         y: player.y,
         aim: player.aim,
@@ -223,6 +228,7 @@ export function resolveMelee(
     hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
     cooldowns.set(sessionId, sword.cooldown / 1000);
     swings.push({
+      sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,

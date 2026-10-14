@@ -55,13 +55,19 @@ export function applyHarvest(
         player.stone += pickaxe.amount ?? 0;
         player.lifetimeStoneGathered = Math.min(0xffffffff, (player.lifetimeStoneGathered ?? 0) + (pickaxe.amount ?? 0));
       }
-      collectVfx.push({ x: node.x, y: node.y });
+      collectVfx.push({
+        sessionId,
+        x: node.x,
+        y: node.y,
+        resource: node.type === ResourceType.STONE ? ResourceType.STONE : ResourceType.WOOD,
+      });
     }
 
     repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair ?? 0);
     hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash, killCtx);
     cooldowns.set(sessionId, pickaxe.cooldown / 1000);
     swings.push({
+      sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,

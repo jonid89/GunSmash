@@ -14,10 +14,20 @@ import {
   type ShotEvent,
   type SwordSwingEvent,
   type TowerShotEvent,
+  type ZombieAttackEvent,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { ColorMatrixFilter, Container, Graphics, Sprite } from "pixi.js";
-import { playHarvest, playShoot, playSwing, playTowerShoot } from "../audio";
+import {
+  playOwned,
+  playWorld,
+  SFX,
+  sfxForHarvest,
+  sfxForShot,
+  sfxForSwing,
+  sfxForTower,
+  sfxForZombieAttack,
+} from "../audio";
 import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
@@ -48,7 +58,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
     }
     spawnPlayerShot(fx, payload);
     playPlayerSwingAt(payload.x, payload.y, payload.aim, coneFromWeapon(payload.weapon));
-    playShoot();
+    playOwned(sfxForShot(payload.weapon), payload.sessionId, room.sessionId, payload.x, payload.y);
   });
 
   const unbindTower = room.onMessage(
@@ -66,7 +76,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         aimTowerShooter(payload.buildingId, payload.startX, payload.startY, payload.endX, payload.endY);
       }
       spawnTowerShot(fx, payload);
-      playTowerShoot();
+      playWorld(sfxForTower(payload.type), payload.startX, payload.startY);
     },
   );
 
@@ -96,7 +106,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
           slashRadiusFor(payload.weapon),
         );
       }
-      playSwing();
+      playOwned(sfxForSwing(payload.weapon), payload.sessionId, room.sessionId, payload.x, payload.y);
     },
   );
 
@@ -107,7 +117,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
         return;
       }
       spawnCollectBurst(fx, payload);
-      playHarvest();
+      playOwned(sfxForHarvest(payload.resource), payload.sessionId, room.sessionId, payload.x, payload.y);
     },
   );
 
@@ -126,6 +136,17 @@ export function listenForShots(room: Room, fx: Container): () => void {
       beginZombieAttack(payload.zombieId);
     }
     spawnRangedZombieShot(fx, payload);
+    playWorld(payload.fx === "fireball" ? SFX.fireballShot : SFX.zombiePukerPuke, payload.x, payload.y);
+  });
+
+  const unbindZombieAttack = room.onMessage(MESSAGE.ZOMBIE_ATTACK, (payload: ZombieAttackEvent) => {
+    if (typeof payload?.x !== "number" || typeof payload?.y !== "number") {
+      return;
+    }
+    if (payload.id) {
+      beginZombieAttack(payload.id);
+    }
+    playWorld(sfxForZombieAttack(payload.type ?? 0), payload.x, payload.y);
   });
 
   const unbindFuse = room.onMessage(MESSAGE.BOOMER_FUSE, (payload: BoomerFuseEvent) => {
@@ -152,6 +173,7 @@ export function listenForShots(room: Room, fx: Container): () => void {
     unbindSwing();
     unbindCollect();
     unbindPuke();
+    unbindZombieAttack();
     unbindFuse();
     unbindBoom();
   };

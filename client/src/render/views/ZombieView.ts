@@ -55,6 +55,7 @@ export type ZombieView = {
   skinTint: number;
   explodes: boolean;
   plantExtent: number;
+  type: number;
   id: string;
   x: number;
   y: number;
@@ -225,6 +226,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     skinTint: look.skinTint ?? (look.tintParts ? PALETTE.zombie.skin : 0xffffff),
     explodes: Boolean(look.explodes),
     plantExtent: zombieExtent(type),
+    type,
     id: "",
     x: 0,
     y: 0,

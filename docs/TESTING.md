@@ -538,3 +538,13 @@
 
 - [ ] Base Wipe Cleanup: Destroy Party A's Castle (or use the admin wipe command) and verify that all active Party A zombies instantly vanish and their HUD resets to Day / Wave 1.
 
+## 82. Sampled SFX mixer
+
+- [ ] **Decode:** After the first click, shooting/harvesting/placing plays the matching `.ogg` from `/sfx/` (not the old oscillator blips). Mute still silences everything.
+- [ ] **Local vs world:** A second player fighting far across the map is silent. Standing next to them, you hear their swing/shot quieter than your own.
+- [ ] **Towers:** Your Castle’s arrow/cannon/mage shots are audible when you are near the base; walking ~900+ px away they stop. They use the tower-specific clips.
+- [ ] **UI:** Dock/settings/Play clicks use `UI_click`. Panel ✖️ uses `UI_close`. Hotbar weapon/building slots make no click. Shop buy uses `buy`; claiming a quest uses `gems_claimed`.
+- [ ] **Cannot place:** Right-click an invalid edge/occupied/out-of-stash cell plays `building_cannotplace` and does not enqueue a placement.
+- [ ] **Zombie cues:** Melee uses `zombie_attack` (tank/dog variants where listed). Puker/warlock use puke/fireball clips. Skeleton/dog deaths use `zombie_died2`; others `zombie_died`.
+- [ ] **Master:** Changing `GAME_CONFIG.SFX.MASTER_GAIN` (rebuild shared) scales the whole mix; the in-game volume bar still works as 0–100% of that ceiling.
+
