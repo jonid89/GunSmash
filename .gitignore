@@ -8,3 +8,4 @@ dist/
 *.log
 raw_assets/atlas.ftpp
 raw_assets/raw_sprites/References
+raw_assets/sfx/source

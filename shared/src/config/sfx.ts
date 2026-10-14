@@ -7,27 +7,34 @@ export const SFX = {
   WORLD_VOICE_CAP: 12,
   WORLD_DEBOUNCE_MS: 70,
   volume: {
+    //UI
     UI_click: 0.7,
     UI_close: 0.9,
     gems_claimed: 1,
     buy: 1,
-    arrow_shot: 1,
+    //Towers
+    arrow_shot: 1, //bow shot
     cannonTower_shot: 1,
     mageTower_shot: 1,
+    //Buildings
     building_cannotplace: 0.6,
     building_destroyed_sold: 1,
     building_place: 1,
     building_upgrade: 1,
-    damage_received: 0.6,
+    //Player
+    damage_received: 0.4,
     heal: 1,
     drink: 1,
     player_death: 1,
+    //Resources
     stone: 1,
     wood: 1.1,
+    //Weapons
     hammer_swing: 0.7,
     staff_shot: 1,
-    swing: 0.5,
-    fireball_shot: 1,
+    swing: 0.3,
+    fireball_shot: 1, //warlock shot
+    //Zombies
     dog_attack: 1,
     zombiePuker_puke: 1,
     zombieTank_attack: 1,
