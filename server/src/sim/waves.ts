@@ -2,6 +2,8 @@ import {
   GAME_CONFIG,
   defaultZombieType,
   isBossWave,
+  nightLivingCap,
+  nightSpawnTotal,
   pickZombieType,
   planBossSpawns,
   zombieQueryExtent,
@@ -10,7 +12,8 @@ import {
 import type { GameState } from "../state/GameState.js";
 import type { Party } from "../state/Party.js";
 import { Zombie } from "../state/Zombie.js";
-import { findPartyStash } from "./buildings.js";
+import { findPartyCastle } from "./buildings.js";
+import { connectedPartySize } from "./partyQuests.js";
 import { syncMaxWaveReached } from "./quests.js";
 import type { SpatialHash } from "./spatialHash.js";
 
@@ -22,36 +25,41 @@ export type SpawnContext = {
   nextZombieId: number;
   cooldownByParty: Map<string, number>;
   bossesForWaveByParty: Map<string, number>;
+  spawnedThisNightByParty: Map<string, number>;
 };
 
-export function advanceWavePhase(state: GameState): void {
-  const now = Date.now();
+export function advanceWavePhase(state: GameState, spawn: SpawnContext): void {
+  if (Date.now() < state.phaseEndTime) {
+    return;
+  }
+  if (state.wavePhase === WAVES.PHASE_DAY) {
+    beginWavePhase(state, WAVES.PHASE_NIGHT);
+    spawn.spawnedThisNightByParty.clear();
+    return;
+  }
   for (const party of state.parties.values()) {
-    if (now < party.phaseEndTime) {
-      continue;
-    }
-    if (party.wavePhase === WAVES.PHASE_DAY) {
-      beginWavePhase(party, WAVES.PHASE_NIGHT);
+    if (!findPartyCastle(state, party.id)) {
       continue;
     }
     party.waveIndex = Math.min(65535, (party.waveIndex || 1) + 1);
-    beginWavePhase(party, WAVES.PHASE_DAY);
+    spawn.bossesForWaveByParty.delete(party.id);
     syncMaxWaveReached(state, party);
   }
+  beginWavePhase(state, WAVES.PHASE_DAY);
 }
 
-export function beginWavePhase(party: Party, phase: number): void {
-  party.wavePhase = phase;
+export function beginWavePhase(state: GameState, phase: number): void {
+  state.wavePhase = phase;
   const duration =
     phase === WAVES.PHASE_NIGHT ? WAVES.NIGHT_DURATION_MS : WAVES.DAY_DURATION_MS;
-  party.phaseEndTime = Date.now() + duration;
+  state.phaseEndTime = Date.now() + duration;
 }
 
 export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialHash): void {
   for (const [partyId, remaining] of ctx.cooldownByParty) {
     ctx.cooldownByParty.set(partyId, Math.max(0, remaining - DT));
   }
-  if (state.parties.size === 0) {
+  if (state.wavePhase !== WAVES.PHASE_NIGHT || state.parties.size === 0) {
     return;
   }
 
@@ -68,27 +76,27 @@ function spawnPartyZombies(
   hash: SpatialHash,
   living: number,
 ): void {
-  if (party.wavePhase !== WAVES.PHASE_NIGHT) {
-    return;
-  }
-  const stash = findPartyStash(state, party.id);
-  if (!stash) {
+  const castle = findPartyCastle(state, party.id);
+  if (!castle) {
     return;
   }
   const waveIndex = party.waveIndex || 1;
   if (isBossWave(waveIndex) && (ctx.bossesForWaveByParty.get(party.id) ?? 0) !== waveIndex) {
-    spawnBosses(state, ctx, hash, party.id, stash.x, stash.y, waveIndex);
+    spawnBosses(state, ctx, hash, party.id, castle.x, castle.y, waveIndex);
     ctx.bossesForWaveByParty.set(party.id, waveIndex);
   }
 
-  const cap = WAVES.SPAWN_CAP_BASE + waveIndex * WAVES.SPAWN_CAP_PER_WAVE;
-  if (living >= cap) {
+  const nightTotal = nightSpawnTotal(waveIndex, connectedPartySize(state, party.id));
+  if ((ctx.spawnedThisNightByParty.get(party.id) ?? 0) >= nightTotal) {
+    return;
+  }
+  if (living >= nightLivingCap(waveIndex)) {
     return;
   }
   if ((ctx.cooldownByParty.get(party.id) ?? 0) > 0) {
     return;
   }
-  const point = spawnPointAroundCastle(stash.x, stash.y);
+  const point = spawnPointAroundCastle(castle.x, castle.y);
   if (!point) {
     return;
   }
@@ -135,6 +143,9 @@ export function spawnZombieAt(
   zombie.partyId = partyId;
   state.zombies.set(id, zombie);
   hash?.upsertZombie(id, x, y, zombieQueryExtent(type), partyId);
+  if (partyId) {
+    ctx.spawnedThisNightByParty.set(partyId, (ctx.spawnedThisNightByParty.get(partyId) ?? 0) + 1);
+  }
 }
 
 function spawnPointAroundCastle(cx: number, cy: number): { x: number; y: number } | undefined {

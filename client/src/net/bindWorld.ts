@@ -350,8 +350,8 @@ function bindBuildings(
     addBuilding(world, building, id);
   });
   buildings.onRemove((building, id) => {
-    if (world.buildingsReady.value && building.type === BuildingType.STASH) {
-      world.events.onStashRemoved(building);
+    if (world.buildingsReady.value && building.type === BuildingType.CASTLE) {
+      world.events.onCastleRemoved(building);
     }
     unregisterTowerShooter(id);
     const view = world.buildingViews.get(id);
@@ -379,7 +379,7 @@ function addBuilding(
   world.buildingViews.set(id, view);
   view.lastHp = building.hp ?? 0;
   view.lastLevel = level;
-  if (building.type === BuildingType.STASH) {
+  if (building.type === BuildingType.CASTLE) {
     syncCastleUpgradeDots(world);
   }
   if (world.buildingsReady.value) {
@@ -405,7 +405,7 @@ function addBuilding(
     }
     view.lastHp = building.hp ?? 0;
     view.lastLevel = nextLevel;
-    if (building.type === BuildingType.STASH) {
+    if (building.type === BuildingType.CASTLE) {
       syncCastleUpgradeDots(world);
     }
   });
@@ -420,10 +420,10 @@ function syncCastleUpgradeDots(world: WorldBind): void {
       id: string,
     ) => {
       const view = world.buildingViews.get(id);
-      if (!view || building.type !== BuildingType.STASH || !isLocalPartyBuilding(world.room, building)) {
+      if (!view || building.type !== BuildingType.CASTLE || !isLocalPartyBuilding(world.room, building)) {
         return;
       }
-      const next = nextBuildingLevel(BuildingType.STASH, building.level ?? 1);
+      const next = nextBuildingLevel(BuildingType.CASTLE, building.level ?? 1);
       const affordable = Boolean(
         next &&
           player &&

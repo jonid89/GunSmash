@@ -30,7 +30,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         gold: (level > 1 ? 15 * (level - 2) : 0),
         maxHp: 120 + 60 * level,
         damage: 4 + 4 * level,
-        cooldown: Math.max(200, 650 - 100 * level),
+        cooldown: Math.max(200, 750 - 50 * level),
         range: 180 + (level > 2 ? 6 * (level - 2) : 0),
         visualId,
       };
@@ -42,7 +42,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         gold: 30 + 22 * level,
         maxHp: 100 + 50 * level,
         damage: 14 + 8 * level,
-        cooldown: Math.max(400, 1000 - 100 * level),
+        cooldown: Math.max(400, 1000 - 50 * level),
         range: 150 + (level > 2 ? 3 * (level - 2) : 0),
         visualId,
       };
@@ -52,8 +52,8 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       stone: 25 * level,
       gold: 15 * level,
       maxHp: 140 + 70 * level,
-      damage: 10 + 6 * level,
-      cooldown: Math.max(500, 1500 - 150 * level),
+      damage: 12 + 6 * level,
+      cooldown: Math.max(500, 1500 - 50 * level),
       range: 160 + Math.max(0, level - 2) * 4,
       visualId,
       aoeRadius: 65 + 1 * level,
@@ -65,7 +65,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
 export const BUILDINGS = {
   SELL_REFUND: 0.5,
   MAX_LEVEL: 10,
-  stash: {
+  castle: {
     displayName: "Castle",
     limit: 1,
     goldPerSecond: 1,
@@ -87,7 +87,7 @@ export const BUILDINGS = {
     limit: 50,
     levels: buildingLevels((level) => ({
       wood: level % 2 === 1 ? 10 * level : 0,
-      stone: 10 * level,
+      stone: 5 * level,
       gold: 10 * level,
       maxHp: 150 + 120 * level,
       damage: 0,

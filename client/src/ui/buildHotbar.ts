@@ -14,7 +14,7 @@ export type ActiveTool = "PICKAXE" | "BOW" | "SWORD" | "HAMMER" | "FIREBALL" | "
 type SelectionListener = (type: SelectedBuilding) => void;
 
 const listeners = new Set<SelectionListener>();
-let selectedType: SelectedBuilding = BuildingType.STASH;
+let selectedType: SelectedBuilding = BuildingType.CASTLE;
 let hotbarMode: HotbarMode = "WEAPONS";
 let activeTool: ActiveTool = "PICKAXE";
 let swordOwned = false;
@@ -24,7 +24,7 @@ let fireballOwned = false;
 let spearOwned = false;
 let staffOwned = false;
 let potionCount = 0;
-let stashOwned = false;
+let castleOwned = false;
 let hotbarRoom: Room | undefined;
 let costTip: HTMLElement | undefined;
 const queuedWeaponFlash = new Set<string>();
@@ -44,7 +44,7 @@ export function getSelectedBuilding(): SelectedBuilding {
 }
 
 export function setSelectedBuilding(type: SelectedBuilding): void {
-  if (type !== BuildingType.STASH && !stashOwned) {
+  if (type !== BuildingType.CASTLE && !castleOwned) {
     return;
   }
   selectedType = type;
@@ -135,13 +135,13 @@ export function setSwordUnlocked(unlocked: boolean): void {
   }
 }
 
-export function setStashOwned(owned: boolean): void {
-  stashOwned = owned;
-  if (!owned && selectedType !== BuildingType.STASH) {
-    selectedType = BuildingType.STASH;
+export function setCastleOwned(owned: boolean): void {
+  castleOwned = owned;
+  if (!owned && selectedType !== BuildingType.CASTLE) {
+    selectedType = BuildingType.CASTLE;
     selectBuildingType(selectedType);
   }
-  if (owned && selectedType === BuildingType.STASH) {
+  if (owned && selectedType === BuildingType.CASTLE) {
     selectedType = BuildingType.WALL;
     selectBuildingType(selectedType);
   }
@@ -468,7 +468,7 @@ function syncHotbarChrome(): void {
   for (const button of buildButtons) {
     const type = button.dataset.build;
     const atMax = Boolean(type && isBuildingType(type) && ownedBuildingCount(type) >= buildingLimit(type));
-    const locked = (type !== BuildingType.STASH && !stashOwned) || atMax;
+    const locked = (type !== BuildingType.CASTLE && !castleOwned) || atMax;
     button.classList.toggle("locked", locked);
     button.disabled = locked;
     if (type && isBuildingType(type)) {

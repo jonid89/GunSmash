@@ -56,7 +56,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
 
   const enqueuePaint = (cell: { x: number; y: number }, paintStroke: boolean) => {
     const type = getSelectedBuilding();
-    if (paintStroke && type === BuildingType.STASH) {
+    if (paintStroke && type === BuildingType.CASTLE) {
       return;
     }
     const from = lastPaintCell;
@@ -207,7 +207,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
         playLocal(SFX.buildingCannotPlace);
         return;
       }
-      if (getSelectedBuilding() === BuildingType.STASH) {
+      if (getSelectedBuilding() === BuildingType.CASTLE) {
         isPainting = false;
         paintFromPointer(false);
       } else {

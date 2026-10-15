@@ -130,7 +130,10 @@ export function sfxForShot(weapon: string): SfxId {
   return SFX.arrowShot;
 }
 
-export function sfxForSwing(weapon: string): SfxId {
+export function sfxForSwing(weapon: string): SfxId | undefined {
+  if (weapon === "pickaxe") {
+    return undefined;
+  }
   if (weapon === "hammer") {
     return SFX.hammerSwing;
   }

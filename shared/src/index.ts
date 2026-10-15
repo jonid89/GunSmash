@@ -13,9 +13,9 @@ export {
   isBuildingType,
   isCombatTower,
   nextBuildingLevel,
-  isInsideStashBuildArea,
-  stashBuildRadius,
-  stashGoldPerSecond,
+  isInsideCastleBuildArea,
+  castleBuildRadius,
+  castleGoldPerSecond,
   towerCombatStats,
 } from "./catalogs/buildings.js";
 export {
@@ -94,6 +94,8 @@ export {
   planBossSpawns,
   waveBossBudget,
   isBossWave,
+  nightLivingCap,
+  nightSpawnTotal,
   isBossZombie,
   zombieAoeRadius,
   zombieAttackCooldownSec,

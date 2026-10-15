@@ -371,7 +371,7 @@ function nearestSiegeTarget(
     def,
     livingPlayerTargetsFromIds(state, hash.nearbyPlayerIds(x, y, radius, partyId), x, y, zombieType),
     buildingTargetsFromRefs(
-      buildingRefsFromIds(state, nearbyBuildingIds, (building) => building.type === BuildingType.STASH),
+      buildingRefsFromIds(state, nearbyBuildingIds, (building) => building.type === BuildingType.CASTLE),
       x,
       y,
       zombieType,
@@ -403,7 +403,7 @@ function pickSiegeTarget(
   stashes: SiegeTarget[],
   towers: SiegeTarget[],
 ): SiegeTarget | undefined {
-  if (def.focus === "stash") {
+  if (def.focus === "castle") {
     return nearestOf(stashes) ?? nearestOf(players);
   }
   if (def.focus === "player") {
@@ -431,7 +431,7 @@ function indexSiegeBuildings(state: GameState): Map<string, { stashes: BuildingR
       bucket = { stashes: [], towers: [] };
       byParty.set(partyId, bucket);
     }
-    if (building.type === BuildingType.STASH) {
+    if (building.type === BuildingType.CASTLE) {
       bucket.stashes.push({ id, building });
     } else if (isCombatTower(building.type)) {
       bucket.towers.push({ id, building });

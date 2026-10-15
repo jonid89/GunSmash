@@ -63,16 +63,26 @@ export function applyHarvest(
       });
     }
 
-    repairOwnedBuildingsInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.repair ?? 0);
+    const repaired = repairOwnedBuildingsInCone(
+      state,
+      player,
+      pickaxe.range,
+      weaponConeRad(pickaxe.cone),
+      pickaxe.repair ?? 0,
+    );
     hitZombiesInCone(state, player, pickaxe.range, weaponConeRad(pickaxe.cone), pickaxe.damage, hash, killCtx);
     cooldowns.set(sessionId, pickaxe.cooldown / 1000);
-    swings.push({
+    const swing: SwordSwingEvent = {
       sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,
       weapon: WeaponType.PICKAXE,
-    });
+    };
+    if (repaired) {
+      swing.repaired = true;
+    }
+    swings.push(swing);
   }
   return { collectVfx, swings };
 }
@@ -83,7 +93,8 @@ function repairOwnedBuildingsInCone(
   range: number,
   coneHalf: number,
   amount: number,
-): void {
+): boolean {
+  let repaired = false;
   for (const building of state.buildings.values()) {
     if ((building.partyId || building.ownerId) !== (player.partyId || player.id)) {
       continue;
@@ -107,7 +118,9 @@ function repairOwnedBuildingsInCone(
       continue;
     }
     building.hp = Math.min(maxHp, building.hp + amount);
+    repaired = true;
   }
+  return repaired;
 }
 
 function closestNodeInHarvestCone(

@@ -80,7 +80,7 @@ export function startCheatPanel(room: Room): () => void {
   }
 
   if (localIsAdmin(room)) {
-    revealAdminUi();
+    setAdminToolsOpen(false);
   }
 
   const kickSelect = document.getElementById("kick-target");

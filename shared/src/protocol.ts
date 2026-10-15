@@ -109,6 +109,7 @@ export type SwordSwingEvent = {
   y: number;
   aim: number;
   weapon: "pickaxe" | "sword" | "hammer" | "spear" | "potion";
+  repaired?: boolean;
 };
 
 export type CollectVfxEvent = {

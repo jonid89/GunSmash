@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, stashGoldPerSecond } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, castleGoldPerSecond } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
@@ -16,11 +16,11 @@ export function applyGoldIncome(state: GameState, gold: GoldContext): void {
   gold.accumulator -= 1;
 
   for (const building of state.buildings.values()) {
-    if (building.type !== BuildingType.STASH) {
+    if (building.type !== BuildingType.CASTLE) {
       continue;
     }
     const partyId = building.partyId || building.ownerId;
-    const amount = stashGoldPerSecond(building.level ?? 1);
+    const amount = castleGoldPerSecond(building.level ?? 1);
     for (const [sessionId, player] of state.players) {
       if ((player.partyId || sessionId) !== partyId) {
         continue;

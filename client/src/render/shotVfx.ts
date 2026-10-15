@@ -106,7 +106,14 @@ export function listenForShots(room: Room, fx: Container): () => void {
           slashRadiusFor(payload.weapon),
         );
       }
-      playOwned(sfxForSwing(payload.weapon), payload.sessionId, room.sessionId, payload.x, payload.y);
+      if (payload.repaired) {
+        playOwned(SFX.stone, payload.sessionId, room.sessionId, payload.x, payload.y);
+      } else {
+        const swingSfx = sfxForSwing(payload.weapon);
+        if (swingSfx) {
+          playOwned(swingSfx, payload.sessionId, room.sessionId, payload.x, payload.y);
+        }
+      }
     },
   );
 

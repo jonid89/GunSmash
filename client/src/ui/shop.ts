@@ -80,7 +80,7 @@ export function startShop(room: Room): () => void {
 
   const render = (): void => {
     const player = room.state.players?.get(room.sessionId) as ShopPlayer | undefined;
-    syncShopBadge(toggle, player, localStashLevel(room));
+    syncShopBadge(toggle, player, localCastleLevel(room));
     if (!panel.classList.contains("open")) {
       return;
     }
@@ -96,7 +96,7 @@ export function startShop(room: Room): () => void {
     const staffUnlocked = Boolean(player?.staffUnlocked);
     const armorUnlocked = Boolean(player?.armorUnlocked);
     const potions = player?.potions ?? 0;
-    const stashLevel = localStashLevel(room);
+    const stashLevel = localCastleLevel(room);
     const levels = [
       playerWeaponLevel(player ?? {}, "pickaxe"),
       playerWeaponLevel(player ?? {}, "bow"),
@@ -326,10 +326,10 @@ export function startShop(room: Room): () => void {
   };
 }
 
-function localStashLevel(room: Room): number {
+function localCastleLevel(room: Room): number {
   let level = 0;
   room.state.buildings?.forEach((building: { type?: string; partyId?: string; ownerId?: string; level?: number }) => {
-    if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
+    if (building.type === BuildingType.CASTLE && isLocalPartyBuilding(room, building)) {
       level = Math.max(level, building.level ?? 1);
     }
   });

@@ -7,7 +7,7 @@ const MARGIN = 12;
 const DOT = 3;
 const MINIMAP_MS = 125;
 
-type Pos = { x: number; y: number };
+type Pos = { x: number; y: number; partyId?: string };
 type BuildingLike = { type: string; x: number; y: number; ownerId?: string; partyId?: string };
 
 export function startMinimapLoop(
@@ -58,14 +58,17 @@ export function redrawMinimap(
 
   for (const [, building] of buildings) {
     const partyMatch = partyId ? building.partyId === partyId : building.ownerId === localId;
-    if (building.type !== BuildingType.STASH || !partyMatch) {
+    if (building.type !== BuildingType.CASTLE || !partyMatch) {
       continue;
     }
-    drawDot(map, building.x, building.y, PALETTE.minimap.stash, 4);
+    drawDot(map, building.x, building.y, PALETTE.minimap.castle, 4);
   }
 
   for (const [id, player] of players) {
     if (id === localId) {
+      continue;
+    }
+    if (!partyId || player.partyId !== partyId) {
       continue;
     }
     drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);

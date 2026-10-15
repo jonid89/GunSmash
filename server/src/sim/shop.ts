@@ -11,7 +11,7 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
-import { ownerStashLevel } from "./buildings.js";
+import { ownerCastleLevel } from "./buildings.js";
 
 const UINT32_MAX = 0xffffffff;
 const SHOP_COOLDOWN_MS = 700;
@@ -39,7 +39,7 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
   if (!item || !canAfford(player, item) || !canReceive(player, item)) {
     return;
   }
-  if (isWeaponType(item) && ownerStashLevel(state, sessionId) < shopUnlockMinStash(item)) {
+  if (isWeaponType(item) && ownerCastleLevel(state, sessionId) < shopUnlockMinStash(item)) {
     return;
   }
   charge(player, item);

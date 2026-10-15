@@ -7,7 +7,7 @@ import {
   buildingLevelStats,
   isBuildingType,
   nextBuildingLevel,
-  stashGoldPerSecond,
+  castleGoldPerSecond,
   type SellIntent,
   type UpgradeIntent,
 } from "@zombs/shared";
@@ -216,8 +216,8 @@ function renderContext(): void {
     const player = room.state.players?.get(room.sessionId) as
       | { wood?: number; stone?: number; gold?: number }
       | undefined;
-    const stashLevel = localStashLevel(room);
-    const gated = type !== BuildingType.STASH && next.level > stashLevel;
+    const castleLevel = localCastleLevel(room);
+    const gated = type !== BuildingType.CASTLE && next.level > castleLevel;
     const unaffordable =
       (player?.wood ?? 0) < next.stats.wood ||
       (player?.stone ?? 0) < next.stats.stone ||
@@ -245,7 +245,7 @@ function renderContext(): void {
   if (!(sell instanceof HTMLButtonElement)) {
     return;
   }
-  if (type === BuildingType.STASH) {
+  if (type === BuildingType.CASTLE) {
     paintCostButton(sell, "(T) Sell", {});
     sell.disabled = true;
     return;
@@ -279,8 +279,8 @@ function infoLines(
   level = 1,
 ): HTMLElement[] {
   const rows = [line(hp !== undefined ? `HP ${Math.round(hp)}/${stats.maxHp}` : `HP ${stats.maxHp}`)];
-  if (type === BuildingType.STASH) {
-    rows.push(line(`Gold/s ${stashGoldPerSecond(level)}`));
+  if (type === BuildingType.CASTLE) {
+    rows.push(line(`Gold/s ${castleGoldPerSecond(level)}`));
   }
   if (stats.damage > 0) {
     rows.push(line(`Damage ${stats.damage}`));
@@ -304,10 +304,10 @@ function placePanel(panel: HTMLElement, clientX: number, clientY: number): void 
   panel.style.top = `${Math.max(pad, top)}px`;
 }
 
-function localStashLevel(room: Room): number {
+function localCastleLevel(room: Room): number {
   let level = 0;
   room.state.buildings?.forEach((building: BuildingRecord) => {
-    if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
+    if (building.type === BuildingType.CASTLE && isLocalPartyBuilding(room, building)) {
       level = Math.max(level, building.level ?? 1);
     }
   });

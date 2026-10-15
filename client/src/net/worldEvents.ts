@@ -2,7 +2,7 @@ import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playLocal, playOwned, SFX } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
-import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setStashOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
+import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setCastleOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { noteTutorialAction } from "../ui/tutorial";
 import { isLocalPartyBuilding, localPartyId } from "./party";
@@ -24,10 +24,10 @@ export function createWorldEvents(room: Room) {
     setBossHud(bosses);
   };
 
-  const localHasStash = (): boolean => {
+  const localHasCastle = (): boolean => {
     let found = false;
     forEachMap(room.state.buildings, (building: { type?: string; partyId?: string; ownerId?: string }) => {
-      if (building.type === BuildingType.STASH && isLocalPartyBuilding(room, building)) {
+      if (building.type === BuildingType.CASTLE && isLocalPartyBuilding(room, building)) {
         found = true;
       }
     });
@@ -56,7 +56,7 @@ export function createWorldEvents(room: Room) {
           staff: player.staffLevel ?? 1,
         });
         setPotionCount(player.potions ?? 0);
-        setStashOwned(localHasStash());
+        setCastleOwned(localHasCastle());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
         setHpPortrait(player.skinColor);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
@@ -101,24 +101,24 @@ export function createWorldEvents(room: Room) {
         noteTutorialAction("build");
       }
       playOwned(SFX.buildingPlace, building.ownerId, room.sessionId, building.x ?? 0, building.y ?? 0);
-      if (building.type === BuildingType.STASH) {
+      if (building.type === BuildingType.CASTLE) {
         if (isLocalPartyBuilding(room, building)) {
-          setStashOwned(true);
+          setCastleOwned(true);
         }
         addLog(
-          `stash_place, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
+          `castle_place, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
         );
       }
     },
     onBuildingUpgraded(building: { ownerId?: string; x?: number; y?: number }): void {
       playOwned(SFX.buildingUpgrade, building.ownerId, room.sessionId, building.x ?? 0, building.y ?? 0);
     },
-    onStashRemoved(building: { ownerId?: string; partyId?: string }): void {
+    onCastleRemoved(building: { ownerId?: string; partyId?: string }): void {
       if (isLocalPartyBuilding(room, building)) {
-        setStashOwned(false);
+        setCastleOwned(false);
       }
       addLog(
-        `stash_destroy, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
+        `castle_destroy, PlayerId: ${building.ownerId ?? ""}, Party: ${building.partyId ?? "none"}, Local: ${isLocalPartyBuilding(room, building)}`,
       );
     },
   };

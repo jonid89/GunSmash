@@ -150,12 +150,13 @@ Root `GameState` (`server/src/state/GameState.ts`):
 |---|---|
 | `mapSeed` | Room RNG seed; clients place cosmetic grass locally |
 | `players` | `Map<sessionId, Player>` |
-| `parties` | `Map<partyId, Party>` quest counters **and** that party’s wave clock |
+| `wavePhase` / `phaseEndTime` | Room-wide day/night clock |
+| `parties` | `Map<partyId, Party>` quest counters plus that party’s `waveIndex` |
 | `zombies` | Live enemies (`partyId` = which party they spawned for) |
 | `resources` | Trees / rocks (type + position; depleted nodes are removed) |
 | `buildings` | Castle, walls, doors, towers |
 
-There is **no** room-wide `waveIndex` / `wavePhase` / `phaseEndTime`, no `tick`, `daytime`, projectile map, or decoration Schema map. Each **party** owns its day/night clock. Grass is `listGrassPatches(mapSeed)` on the client.
+There is **no** room-wide `waveIndex`, no `tick`, `daytime`, projectile map, or decoration Schema map. Day/night is **room-wide** (`GameState.wavePhase` / `phaseEndTime`). Each party keeps its own `waveIndex`. Grass is `listGrassPatches(mapSeed)` on the client.
 
 ### `StateView` (how privacy works)
 
@@ -194,7 +195,7 @@ Lifetime counters used as quest *progress* are still public (they are also kill/
 
 ### Other schemas
 
-**Party:** `id`, `zombiesKilled`, `bossesKilled`, `towersUpgraded`, `maxWaveReached`, `waveIndex`, `wavePhase`, `phaseEndTime` — quest progress plus that party’s wave HUD.
+**Party:** `id`, `zombiesKilled`, `bossesKilled`, `towersUpgraded`, `maxWaveReached`, `waveIndex` — quest progress plus that party’s wave number. HUD day/night comes from `GameState`.
 
 **Building:** `id`, `type`, `x`, `y`, `hp`, `level`, `ownerId`, `partyId`. Placement is world pixels snapped to the 48 px grid (not separate `cellX/cellY`). The outer **one grid cell** on every map edge is not buildable (`isInsideBuildableMap`).
 
@@ -204,7 +205,7 @@ Lifetime counters used as quest *progress* are still public (they are also kill/
 
 ### Server-only (never Schema)
 
-Spatial hash (one room hash; records stamped with `partyId`; aggro/tower queries filter, collision does not), last inputs, weapon/melee/harvest/potion/tower/zombie attack cooldowns, shop timestamps, packet timestamps, IP map, god/fast-move sets, gold accumulator, regen timers, death revive deadlines, Clerk userId map, reconnection set, boomer fuses, per-party spawn cooldown maps.
+Spatial hash (one room hash; records stamped with `partyId`; **AI** queries filter by party, **towers and collision do not**), last inputs, weapon/melee/harvest/potion/tower/zombie attack cooldowns, shop timestamps, packet timestamps, IP map, god/fast-move sets, gold accumulator, regen timers, death revive deadlines, Clerk userId map, reconnection set, boomer fuses, per-party spawn cooldown / night-total / boss-wave maps.
 
 ---
 
@@ -235,19 +236,20 @@ Spatial hash (one room hash; records stamped with `partyId`; aggro/tower queries
 
 ### Combat
 
-Hitscan (bow, fireball, staff chain) and melee cones use shared weapon stats + **server cooldowns**. Fireball has AoE; staff chains. Hammer knockback. Player hitscan can damage any zombie. Zombie types include normal, skeleton, tank, dog, puker (ranged), boomer (fuse + explode), and bosses (big tank, warlock, big dog) via wave `bossBudget`.
+Hitscan (bow, fireball, staff chain) and melee cones use shared weapon stats + **server cooldowns**. Fireball has AoE; staff chains. Hammer knockback. Players and towers can damage **any** zombie. Kill counters and party quests (gem claims) only increment if the zombie’s `partyId` matches the killer’s party. Zombie types include normal, skeleton, tank, dog, puker (ranged), boomer (fuse + explode), and bosses (big tank, warlock, big dog) via wave `bossBudget`.
 
-Zombies **only** aggro players and buildings with the same `partyId` (spatial-hash filter + per-tick party buckets). Towers only shoot same-party zombies. There is no cross-party aggro and no spatial audio.
+Zombies **only** aggro players and buildings with the same `partyId` (spatial-hash filter + per-tick party buckets). Towers shoot the closest zombie in range regardless of party.
 
 Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitscan/AoE, not Schema bullets.
 
 ### Buildings
 
-- One **Castle** (`stash`) per party, limit 1. Other buildings must sit in a **360** px stash radius (does not grow with level).
+- One **Castle** (`BuildingType.CASTLE = "castle"`) per party, limit 1. Art id is still `stash00`. Other buildings must sit in a **360** px castle radius (does not grow with level).
 - Limits: walls/doors 50, each tower type 8. Max building level **10**. Sell refund **50%**.
 - Place / sell / upgrade require Euclidean distance **≤ 300** from the player’s **server** position. Placement has **no** shop-style cooldown (drag-build must stay responsive).
-- Cannot sell the Castle. Cannot place in another party’s stash area.
+- Cannot sell the Castle. Cannot place in another party’s castle area.
 - Cannot place on the outermost map grid cell (all four edges).
+- Join and respawn pick a random open grid cell **outside any castle radius** (`pickOpenPlayerSpawn`, 32 tries, then map center).
 
 ### Economy
 
@@ -255,19 +257,22 @@ Towers: arrow, mage, cannon — range/damage/cooldown from building level. Hitsc
 - **Gold:** Castle `goldPerSecond` (**2** at the catalog base, scaled by stash level helper) paid once per second to **connected** party members. Also shop bundles, sell refunds, some quests.
 - **Gems:** quests (personal + party), shop sinks (weapons, upgrades, bundles, armor). **Not** generated passively. Death does **not** wipe gems.
 - Shop buy + weapon upgrade share a **700 ms** server cooldown (and the same lock on shop buttons client-side). Building placement is excluded.
-- Weapon shop order: pickaxe, sword, bow, hammer, spear, fireball, staff. Staff is **coming soon** (UI locked). Sword/bow unlocks require Castle **level ≥ 2**; other weapon buys and all weapon upgrades require Castle **level ≥ 5**. Max weapon level **5**. Bow unlock is **300 gold**.
+- Weapon shop order: pickaxe, sword, bow, hammer, spear, fireball, staff. Staff is **coming soon** (UI locked). Most shop weapons/armor need Castle **level ≥ 2**; weapon **upgrades** need Castle **level ≥ 3** (`WEAPON_UPGRADES.minStashLevel`). Max weapon level **5**. Bow unlock is **300 gold**.
 
 ### Day / night / waves
 
-- **Per party**, not room-wide. HUD / night overlay / `/day` `/night` `/setwave` use that party’s `waveIndex` / `wavePhase` / `phaseEndTime`.
-- Phase 0 **day** 60 s, phase 1 **night** 60 s (`WAVES`).
-- Night overlay alpha 0.4. Night spawns only if the party has a Castle, in an annulus **850–1050 px** around it (reroll if off-map). Cap grows with that party’s wave index. Boss budget at waves 5, 10, 15, …
-- If the Castle dies or the party is wiped, that party’s buildings **and** assigned zombies are removed, spawn maps cleared, wave reset to day / wave 1 (`base_destroyed`). Other parties keep their clocks.
+- **Clock is room-wide.** HUD night overlay, cycle bar, `/day`, and `/night` use `GameState.wavePhase` / `phaseEndTime`. Placing a Castle joins the current remaining day or night; that party’s `waveIndex` starts at 1.
+- Phase 0 **day** 60 s, phase 1 **night** 60 s (`WAVES`). At dawn, parties that still have a Castle increment `waveIndex`.
+- Night overlay alpha 0.4. Night spawns only if the party has a Castle, in an annulus **850–1050 px** around it (reroll if off-map).
+- **Living cap** (on-screen at once): `SPAWN_CAP_BASE + waveIndex × SPAWN_CAP_PER_WAVE`, clamped by `SPAWN_CAP_MAX`.
+- **Night total** (spawned this night, including bosses): `(NIGHT_SPAWN_TOTAL_BASE + waveIndex × NIGHT_SPAWN_TOTAL_PER_WAVE) × connected members × NIGHT_SPAWN_TOTAL_PER_MEMBER`, clamped by `NIGHT_SPAWN_TOTAL_MAX`. Counter resets each night. Kills free living slots until the night total is spent.
+- Boss budget at waves 5, 10, 15, …
+- If the Castle dies or the party is wiped, that party’s buildings **and** assigned zombies are removed, spawn maps cleared, `waveIndex` reset to 1. The **room** day/night clock does not reset.
 
 ### Death
 
 1. HP hits 0 → `isDead`, wood/stone/gold **zeroed**, gems kept, `PLAYER_DEAD` for ghost VFX (**3 s**).
-2. After 3 s, respawn at map center, full HP.
+2. After 3 s, respawn at a random open cell outside castle areas, full HP.
 3. If the party has **exactly one connected player**, the Castle is destroyed (solo wipe) as part of that respawn.
 
 God-mode skips death.
@@ -315,9 +320,9 @@ There is **no** corner hit-target and **no** password field in the DOM.
 1. Cheat/debug UI (`#cheats`, `#debug`, `#logs-toggle`) start `display: none`.
 2. In a live session, **F8** or **Backquote (`~`)** (ignored while typing in inputs) opens `window.prompt("Password")` and sends `AUTH_ADMIN { secret }`.
 3. On success the server sets `player.isAdmin = true` (private field) and sends `AUTH_ADMIN_OK`. The client adds `body.admin-tools-open`, which reveals cheats + Debug.
-4. Later presses of the same key **toggle** visibility if already admin. Reconnect with `isAdmin` still true re-reveals the UI.
+4. Later presses of the same key **toggle** visibility if already admin. Rejoin as admin **does not** auto-open the UI.
 
-Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. `/day` `/night` `/setwave` `/spawn*` `/clearzombies` `/wipebase` apply to the **admin’s party**, not the whole room. Collision overlay is client-only. Kick uses `MESSAGE.KICK` / `KICKED` and close code `4001`; short session tags show above names while the admin panel is open.
+Commands (`/resources`, `/gold`, `/gems`, `/god`, `/day`, `/night`, `/setwave`, `/addkills`, `/spawn*`, `/clearzombies`, `/speed`, `/wipebase`) and Heal require `isAdmin` on the server. `/day` and `/night` move the **room** clock. `/setwave` sets that party’s `waveIndex` and starts a global night. `/spawn*` `/clearzombies` `/wipebase` stay party-scoped. Collision overlay is client-only. Kick uses `MESSAGE.KICK` / `KICKED` and close code `4001`; short session tags show above names while the admin panel is open.
 
 `ADMIN_SECRET` is local `server/.env` and/or Render env — they are not shared automatically.
 
@@ -332,7 +337,7 @@ Pixi is a **view**. HUD/shop/quests/settings are DOM (`index.html` + CSS modules
 | `net/colyseus.ts` | URL, join, invite query, reconnect token |
 | `net/bindWorld.ts` | Schema `onAdd`/`onChange` → sprites + local HUD |
 | `input/sample.ts` | WASD, pointer, 20 Hz input, right-click place, T sell, U upgrade |
-| `render/` | Pixi app, layers, camera zoom **2.3**, night overlay, atlas, VFX, minimap |
+| `render/` | Pixi app, layers, camera zoom **2.3**, night overlay, atlas, VFX, minimap (other players only if same party) |
 | `ui/` | Start menu, dock (Looks, Quests, Shop, Library, Settings), hotbar, team HUD, tutorial |
 | `audio.ts` | Web Audio: decode `/sfx/*.ogg`, local vs world buses, range cull |
 | `auth/clerk.ts` | CDN load + localization |
@@ -345,7 +350,7 @@ No oscillator fallback in the mix; missing clips are skipped. Files live in `cli
 
 Play level = **slider × `MASTER_GAIN` × bus × clip** (`shared/src/config/sfx.ts`). Local bus is 1; world bus is `WORLD_GAIN` (0.4). World SFX only play if the event is within `HEAR_RADIUS` (**900** px) of the local player (hard cutoff, no pan / rolloff). World voices are capped and debounced.
 
-**Local (full bus):** your shots/swings/harvest/drink/heal/damage/death, your place/upgrade/sell, cannot-place, UI click/close, shop buy, quest claim.
+**Local (full bus):** your shots/swings/harvest/drink/heal/damage/death, your place/upgrade/sell, cannot-place, UI click/close, shop buy, quest claim. Pickaxe does **not** play `swing`; harvest uses wood/stone clips, and a successful **repair** plays `stone`.
 
 **World (quiet, ranged):** other players’ combat, towers, zombie melee/puke/warlock fireball, zombie deaths, nearby building destroy.
 

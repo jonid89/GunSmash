@@ -10,7 +10,7 @@ import {
   isBuildingType,
   isCombatTower,
   isInsideBuildableMap,
-  isInsideStashBuildArea,
+  isInsideCastleBuildArea,
   nextBuildingLevel,
   playerExtent,
   playerOccupiesCell,
@@ -70,12 +70,12 @@ export function applyBuildingPlacement(
     if (countPartyBuildings(state, partyId, intent.type) >= def.limit) {
       continue;
     }
-    if (insideOtherPartyStash(state, snapped.x, snapped.y, partyId)) {
+    if (insideOtherPartyCastle(state, snapped.x, snapped.y, partyId)) {
       continue;
     }
-    if (intent.type !== BuildingType.STASH) {
-      const stash = findPartyStash(state, partyId);
-      if (!stash || !isInsideStashBuildArea(snapped.x, snapped.y, stash.x, stash.y)) {
+    if (intent.type !== BuildingType.CASTLE) {
+      const castle = findPartyCastle(state, partyId);
+      if (!castle || !isInsideCastleBuildArea(snapped.x, snapped.y, castle.x, castle.y)) {
         continue;
       }
     }
@@ -136,7 +136,7 @@ export function applyBuildingSell(
     if (!buildingOwnedByParty(match.building, player.partyId || sessionId)) {
       continue;
     }
-    if (match.building.type === BuildingType.STASH) {
+    if (match.building.type === BuildingType.CASTLE) {
       continue;
     }
 
@@ -186,8 +186,8 @@ export function applyBuildingUpgrade(
       continue;
     }
     if (
-      match.building.type !== BuildingType.STASH &&
-      next.level > partyStashLevel(state, player.partyId || sessionId)
+      match.building.type !== BuildingType.CASTLE &&
+      next.level > partyCastleLevel(state, player.partyId || sessionId)
     ) {
       continue;
     }
@@ -220,7 +220,7 @@ export function destroyDeadBuilding(
     return undefined;
   }
 
-  if (building.type !== BuildingType.STASH) {
+  if (building.type !== BuildingType.CASTLE) {
     state.buildings.delete(buildingId);
     ctx?.hash.remove(buildingId);
     ctx?.removals.push({ reason: "destroyed", x: building.x, y: building.y });
@@ -339,33 +339,32 @@ function wipePartyDefense(state: GameState, partyId: string, ctx?: BuildingConte
   }
   ctx.spawn.cooldownByParty.delete(partyId);
   ctx.spawn.bossesForWaveByParty.delete(partyId);
+  ctx.spawn.spawnedThisNightByParty.delete(partyId);
   const party = state.parties.get(partyId);
   if (!party) {
     return;
   }
   party.waveIndex = 1;
-  party.wavePhase = GAME_CONFIG.WAVES.PHASE_DAY;
-  party.phaseEndTime = Date.now() + GAME_CONFIG.WAVES.DAY_DURATION_MS;
 }
 
-export function findPartyStash(state: GameState, partyId: string): Building | undefined {
+export function findPartyCastle(state: GameState, partyId: string): Building | undefined {
   for (const building of state.buildings.values()) {
-    if (building.type === BuildingType.STASH && buildingOwnedByParty(building, partyId)) {
+    if (building.type === BuildingType.CASTLE && buildingOwnedByParty(building, partyId)) {
       return building;
     }
   }
   return undefined;
 }
 
-export function ownerStashLevel(state: GameState, sessionId: string): number {
+export function ownerCastleLevel(state: GameState, sessionId: string): number {
   const player = state.players.get(sessionId);
-  return partyStashLevel(state, player?.partyId || sessionId);
+  return partyCastleLevel(state, player?.partyId || sessionId);
 }
 
-function partyStashLevel(state: GameState, partyId: string): number {
+function partyCastleLevel(state: GameState, partyId: string): number {
   let level = 0;
   for (const building of state.buildings.values()) {
-    if (building.type === BuildingType.STASH && buildingOwnedByParty(building, partyId)) {
+    if (building.type === BuildingType.CASTLE && buildingOwnedByParty(building, partyId)) {
       level = Math.max(level, building.level ?? 1);
     }
   }
@@ -382,12 +381,12 @@ function countPartyBuildings(state: GameState, partyId: string, type: BuildingTy
   return count;
 }
 
-function insideOtherPartyStash(state: GameState, x: number, y: number, partyId: string): boolean {
+function insideOtherPartyCastle(state: GameState, x: number, y: number, partyId: string): boolean {
   for (const building of state.buildings.values()) {
-    if (building.type !== BuildingType.STASH || buildingOwnedByParty(building, partyId)) {
+    if (building.type !== BuildingType.CASTLE || buildingOwnedByParty(building, partyId)) {
       continue;
     }
-    if (isInsideStashBuildArea(x, y, building.x, building.y)) {
+    if (isInsideCastleBuildArea(x, y, building.x, building.y)) {
       return true;
     }
   }
@@ -406,4 +405,41 @@ function buildingOwnedByParty(
     return building.partyId === partyId;
   }
   return building.ownerId === partyId;
+}
+
+const PLAYER_SPAWN_TRIES = 32;
+
+export function pickOpenPlayerSpawn(state: GameState, hash: SpatialHash): { x: number; y: number } {
+  const map = GAME_CONFIG.WORLD.MAP;
+  const grid = GAME_CONFIG.WORLD.GRID_SIZE;
+  const minX = map.minX + grid;
+  const maxX = map.maxX - grid;
+  const minY = map.minY + grid;
+  const maxY = map.maxY - grid;
+  for (let i = 0; i < PLAYER_SPAWN_TRIES; i += 1) {
+    const rawX = minX + Math.random() * (maxX - minX);
+    const rawY = minY + Math.random() * (maxY - minY);
+    const snapped = snapToGrid(rawX, rawY);
+    const point = clampToMap(snapped.x, snapped.y);
+    if (insideAnyCastleArea(state, point.x, point.y)) {
+      continue;
+    }
+    if (cellOccupied(state, hash, point.x, point.y)) {
+      continue;
+    }
+    return point;
+  }
+  return { x: map.width / 2, y: map.height / 2 };
+}
+
+function insideAnyCastleArea(state: GameState, x: number, y: number): boolean {
+  for (const building of state.buildings.values()) {
+    if (building.type !== BuildingType.CASTLE) {
+      continue;
+    }
+    if (isInsideCastleBuildArea(x, y, building.x, building.y)) {
+      return true;
+    }
+  }
+  return false;
 }

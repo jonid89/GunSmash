@@ -53,6 +53,7 @@ export function createSimContext(): SimContext {
     nextZombieId: 0,
     cooldownByParty: new Map(),
     bossesForWaveByParty: new Map(),
+    spawnedThisNightByParty: new Map(),
   };
   const boomerFuses = new Map<string, number>();
   return {
@@ -108,7 +109,7 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
   applyBuildingSell(state, inputs, buildings);
   applyBuildingUpgrade(state, inputs, buildings);
   applyGoldIncome(state, gold);
-  advanceWavePhase(state);
+  advanceWavePhase(state, spawn);
   spawnZombies(state, spawn, hash);
   const baseDestroyed = chaseNearestPlayer(
     state,

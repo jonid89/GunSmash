@@ -18,7 +18,7 @@ export const WEAPONS = {
     visualId: "pickaxe00",
     heldScale: 2,
     idleAngleOffsetDeg: 0,
-    perLevel: { damage: 2, range: 2, cooldown: -20, amount: 1, repair: 1 },
+    perLevel: { damage: 2, range: 2, cooldown: -15, amount: 1, repair: 1 },
   },
   bow: {
     damage: 10,
@@ -28,7 +28,7 @@ export const WEAPONS = {
     visualId: "bow00",
     heldScale: 0.8,
     idleAngleOffsetDeg: 0,
-    perLevel: { damage: 4, range: 22, cooldown: -40 },
+    perLevel: { damage: 4, range: 22, cooldown: -30 },
   },
   sword: {
     damage: 12,
@@ -49,7 +49,7 @@ export const WEAPONS = {
     visualId: "hammer00",
     heldScale: 1.45,
     idleAngleOffsetDeg: 20,
-    perLevel: { damage: 6, range: 2, cooldown: -25, knockback: 10 },
+    perLevel: { damage: 6, range: 2, cooldown: -15, knockback: 10 },
   },
   fireball: {
     damage: 14,
@@ -60,7 +60,7 @@ export const WEAPONS = {
     visualId: "fireball00",
     heldScale: 0.7,
     idleAngleOffsetDeg: 0,
-    perLevel: { damage: 5, range: 16, cooldown: -50, aoeRadius: 5 },
+    perLevel: { damage: 5, range: 16, cooldown: -30, aoeRadius: 5 },
   },
   spear: {
     damage: 11,
@@ -70,7 +70,7 @@ export const WEAPONS = {
     visualId: "spear00",
     heldScale: 0.6,
     idleAngleOffsetDeg: -30,
-    perLevel: { damage: 4, range: 8, cooldown: -20 },
+    perLevel: { damage: 4, range: 8, cooldown: -15 },
   },
   staff: {
     damage: 8,
@@ -82,7 +82,7 @@ export const WEAPONS = {
     visualId: "staff00",
     heldScale: 0.65,
     idleAngleOffsetDeg: 30,
-    perLevel: { damage: 3, range: 16, cooldown: -30, chainCount: 0.25, chainRange: 8 },
+    perLevel: { damage: 3, range: 16, cooldown: -15, chainCount: 0.25, chainRange: 8 },
   },
 } as const;
 

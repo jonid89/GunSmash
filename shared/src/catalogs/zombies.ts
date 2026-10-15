@@ -27,7 +27,7 @@ export type ZombieTypeDef = {
   bossCost?: number;
   projectile?: "puke" | "fireball";
   knockback?: number;
-  focus?: "stash" | "player";
+  focus?: "castle" | "player";
   capsuleAxis?: "x" | "y";
 };
 
@@ -228,6 +228,26 @@ export function waveBossBudget(waveIndex: number): number {
 
 export function isBossWave(waveIndex: number): boolean {
   return waveBossBudget(waveIndex) > 0;
+}
+
+/** Living zombies allowed for one party at once. */
+export function nightLivingCap(waveIndex: number): number {
+  const waves = GAME_CONFIG.WAVES;
+  return Math.max(
+    0,
+    Math.min(waves.SPAWN_CAP_MAX, Math.floor(waves.SPAWN_CAP_BASE + waveIndex * waves.SPAWN_CAP_PER_WAVE)),
+  );
+}
+
+/** Max zombies spawned for one party during a single night. */
+export function nightSpawnTotal(waveIndex: number, partySize: number): number {
+  const waves = GAME_CONFIG.WAVES;
+  const members = Math.max(1, partySize);
+  const raw =
+    (waves.NIGHT_SPAWN_TOTAL_BASE + waveIndex * waves.NIGHT_SPAWN_TOTAL_PER_WAVE) *
+    members *
+    waves.NIGHT_SPAWN_TOTAL_PER_MEMBER;
+  return Math.max(0, Math.min(waves.NIGHT_SPAWN_TOTAL_MAX, Math.floor(raw)));
 }
 
 export function pickZombieType(waveIndex: number): number {

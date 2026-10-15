@@ -12,7 +12,7 @@ export const SHOP = {
   goldbundle: { gems: 50, grants: { gold: 400 } },
 } as const;
 
-/** Gem cost to go from level L → L+1 is `gems[weapon] * L`. Requires stash ≥ `minStashLevel`. */
+/** Gem cost to go from level L → L+1 is `gems[weapon] * L`. Requires Castle ≥ `minStashLevel`. */
 export const WEAPON_UPGRADES = {
   minStashLevel: 3,
   gems: {

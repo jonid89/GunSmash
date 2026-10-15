@@ -23,8 +23,9 @@ import { applyLooks } from "../sim/looks.js";
 import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterResourceNodes } from "../sim/resources.js";
-import { partyHasMembers, removePartyBuildings } from "../sim/buildings.js";
+import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
+import { beginWavePhase } from "../sim/waves.js";
 import { GameState } from "../state/GameState.js";
 import { Player } from "../state/Player.js";
 
@@ -42,6 +43,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
     this.setState(new GameState());
     this.state.mapSeed = (Math.random() * 0xffffffff) >>> 0;
+    beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     scatterResourceNodes(this.state, this.sim.hash);
     this.setSimulationInterval(() => {
       this.sim.gold.connectedIds.clear();
@@ -229,14 +231,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       this.attachPrivateView(client);
       return;
     }
-    const index = this.state.players.size;
     const player = new Player();
     player.id = client.sessionId;
     player.name = sanitizePlayerName(joinOption(options, "name"));
     player.partyId = resolvePartyId(this.state.players, client.sessionId, joinOption(options, "partyId"));
     player.weapon = "pickaxe";
-    player.x = GAME_CONFIG.WORLD.MAP.width / 2 + (index % 8) * 48;
-    player.y = GAME_CONFIG.WORLD.MAP.height / 2;
+    const spawn = pickOpenPlayerSpawn(this.state, this.sim.hash);
+    player.x = spawn.x;
+    player.y = spawn.y;
     player.aim = 0;
     player.hp = GAME_CONFIG.PLAYER.MAX_HP;
     player.maxHp = GAME_CONFIG.PLAYER.MAX_HP;

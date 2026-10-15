@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, stashGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
@@ -292,8 +292,8 @@ function addBuildingGroup(
       `Cost ${stats.wood} wood / ${stats.stone} stone / ${stats.gold ?? 0} gold`,
       `HP ${stats.maxHp}`,
     ];
-    if (type === BuildingType.STASH) {
-      lines.push(`Gold/s ${stashGoldPerSecond(Number(level))}`);
+    if (type === BuildingType.CASTLE) {
+      lines.push(`Gold/s ${castleGoldPerSecond(Number(level))}`);
     }
     if (stats.damage > 0) {
       lines.push(`Damage ${stats.damage}`);

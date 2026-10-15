@@ -48,16 +48,13 @@ export function applyCheat(
   }
   const party = ensureParty(state, player.partyId || sessionId);
   if (command === "/day") {
-    if (party) {
-      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_DAY);
-    }
+    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
     return undefined;
   }
   if (command === "/night") {
-    if (party) {
-      spawn.bossesForWaveByParty.set(party.id, 0);
-      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_NIGHT);
-    }
+    spawn.spawnedThisNightByParty.clear();
+    spawn.bossesForWaveByParty.clear();
+    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
   }
   if (command === "/spawnzombie") {
@@ -113,8 +110,9 @@ export function applyCheat(
     }
     if (party) {
       party.waveIndex = wave;
-      spawn.bossesForWaveByParty.set(party.id, 0);
-      beginWavePhase(party, GAME_CONFIG.WAVES.PHASE_NIGHT);
+      spawn.bossesForWaveByParty.delete(party.id);
+      spawn.spawnedThisNightByParty.delete(party.id);
+      beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
       syncMaxWaveReached(state, party);
     }
     return undefined;
@@ -155,7 +153,7 @@ function wipePlayerStash(
   const player = state.players.get(sessionId);
   const partyId = player?.partyId || sessionId;
   for (const [id, building] of state.buildings) {
-    if (building.type !== BuildingType.STASH) {
+    if (building.type !== BuildingType.CASTLE) {
       continue;
     }
     if ((building.partyId || building.ownerId) !== partyId) {

@@ -2,7 +2,7 @@
 export const SFX = {
   /** Ceiling for the in-game volume bar. 1 = bar at 100% is full output. */
   MASTER_GAIN: 0.45,
-  HEAR_RADIUS: 900,
+  HEAR_RADIUS: 650,
   WORLD_GAIN: 0.4,
   WORLD_VOICE_CAP: 12,
   WORLD_DEBOUNCE_MS: 70,
@@ -22,7 +22,7 @@ export const SFX = {
     building_place: 1,
     building_upgrade: 1,
     //Player
-    damage_received: 0.4,
+    damage_received: 0.2,
     heal: 1,
     drink: 1,
     player_death: 1,

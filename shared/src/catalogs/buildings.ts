@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 
 export const BuildingType = {
-  STASH: "stash",
+  CASTLE: "castle",
   WALL: "wall",
   ARROW_TOWER: "arrowTower",
   MAGE_TOWER: "mageTower",
@@ -90,23 +90,23 @@ export function buildingMaxLevel(type?: string): number {
   return GAME_CONFIG.BUILDINGS.MAX_LEVEL;
 }
 
-export function stashGoldPerSecond(level = 1): number {
-  return GAME_CONFIG.BUILDINGS.stash.goldPerSecond * Math.max(1, level);
+export function castleGoldPerSecond(level = 1): number {
+  return GAME_CONFIG.BUILDINGS.castle.goldPerSecond * Math.max(1, level);
 }
 
-export function stashBuildRadius(): number {
-  return GAME_CONFIG.BUILDINGS.stash.buildRadius;
+export function castleBuildRadius(): number {
+  return GAME_CONFIG.BUILDINGS.castle.buildRadius;
 }
 
-export function isInsideStashBuildArea(
+export function isInsideCastleBuildArea(
   x: number,
   y: number,
-  stashX: number,
-  stashY: number,
+  castleX: number,
+  castleY: number,
 ): boolean {
-  const radius = stashBuildRadius();
-  const dx = x - stashX;
-  const dy = y - stashY;
+  const radius = castleBuildRadius();
+  const dx = x - castleX;
+  const dy = y - castleY;
   return dx * dx + dy * dy <= radius * radius;
 }
 

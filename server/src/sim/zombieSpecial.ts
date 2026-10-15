@@ -56,7 +56,7 @@ export function destroyZombie(
   const y = zombie.y;
   const type = zombie.type;
   const partyId = zombie.partyId;
-  if (killer) {
+  if (killer && creditsPartyKill(killer, partyId)) {
     killer.zombiesKilled = (killer.zombiesKilled ?? 0) + 1;
     killer.lifetimeZombiesKilled = Math.min(0xffffffff, (killer.lifetimeZombiesKilled ?? 0) + 1);
     addPartyQuestProgress(state, killer, "kill_zombies", 1);
@@ -139,4 +139,11 @@ export function tryPukeAt(
     shot.fx = fx;
   }
   events.pukeShots.push(shot);
+}
+
+function creditsPartyKill(killer: Player, zombiePartyId: string): boolean {
+  if (!zombiePartyId) {
+    return true;
+  }
+  return (killer.partyId || killer.id) === zombiePartyId;
 }

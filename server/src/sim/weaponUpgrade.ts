@@ -9,7 +9,7 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
-import { ownerStashLevel } from "./buildings.js";
+import { ownerCastleLevel } from "./buildings.js";
 import { consumeShopCooldown } from "./shop.js";
 
 export function applyWeaponUpgrade(state: GameState, sessionId: string, payload: unknown): void {
@@ -22,7 +22,7 @@ export function applyWeaponUpgrade(state: GameState, sessionId: string, payload:
   if (level >= weaponMaxLevel()) {
     return;
   }
-  if (ownerStashLevel(state, sessionId) < weaponUpgradeMinStash()) {
+  if (ownerCastleLevel(state, sessionId) < weaponUpgradeMinStash()) {
     return;
   }
   const cost = weaponUpgradeGemCost(weapon, level);

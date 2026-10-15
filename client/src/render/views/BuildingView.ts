@@ -46,7 +46,7 @@ export function createBuildingView(
   setBuildingHealthBar(hpFill, type, hp, barY, level);
 
   let upgradeDot: Graphics | undefined;
-  if (type === BuildingType.STASH) {
+  if (type === BuildingType.CASTLE) {
     upgradeDot = new Graphics();
     upgradeDot.visible = false;
     root.addChild(upgradeDot);

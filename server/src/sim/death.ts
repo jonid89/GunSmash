@@ -1,7 +1,7 @@
 import { BuildingType, GAME_CONFIG, playerExtent, type PlayerDeadEvent } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
-import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
+import { destroyDeadBuilding, pickOpenPlayerSpawn, type BuildingContext } from "./buildings.js";
 import { connectedPartySize } from "./partyQuests.js";
 import type { SpatialHash } from "./spatialHash.js";
 
@@ -54,8 +54,9 @@ export function respawnDeadPlayers(
       }
     }
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
-    player.x = GAME_CONFIG.WORLD.MAP.width / 2;
-    player.y = GAME_CONFIG.WORLD.MAP.height / 2;
+    const spawn = pickOpenPlayerSpawn(state, hash);
+    player.x = spawn.x;
+    player.y = spawn.y;
     player.isDead = false;
     timers.delete(sessionId);
     hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
@@ -69,7 +70,7 @@ function destroyPartyCastle(
   buildings: BuildingContext,
 ): string | undefined {
   for (const [id, building] of state.buildings) {
-    if (building.type !== BuildingType.STASH) {
+    if (building.type !== BuildingType.CASTLE) {
       continue;
     }
     if ((building.partyId || building.ownerId) !== partyId) {

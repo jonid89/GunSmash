@@ -38,12 +38,12 @@
 ## 5. Automated Towers
 - [ ] Tower visually renders as a grey square with a blue center.
 - [ ] Costs 20 Wood and 10 Stone to build.
-- [ ] Tower automatically targets and shoots at zombies in range, dealing damage.
+- [ ] Tower automatically targets and shoots at zombies in range, dealing damage (including other parties’ zombies).
 - [ ] Tower is a solid obstacle, takes damage from zombies, and can be destroyed.
 
 ## 6. Day/Night Cycle & Waves
-- [ ] UI shows current Wave, Day/Night phase, and a 15-second counter.
-- [ ] Wave counter increases after every Night phase.
+- [ ] UI shows current Wave, Day/Night phase, and a countdown on the shared room clock.
+- [ ] A party’s wave number increases at dawn only if that party still has a Castle.
 - [ ] Night phase applies a dark visual overlay to the screen.
 - [ ] Zombies only spawn/respawn during the Night. Leftover zombies persist into the Day until killed.
 - [ ] Players and Towers can shoot zombies through buildings (line of sight is intentionally ignored for hitscan).
@@ -56,18 +56,18 @@
 - [ ] The game world persists for everyone else (Wave and Day/Night cycle continue uninterrupted).
 
 ## 8. Developer Tools & Cheats
-- [ ] UI cheat panel is visible on the left side of the screen.
+- [ ] UI cheat/debug panel is hidden until F8 / `~` (closed by default, even for an already-admin session).
 - [ ] `/resources` grants 10,000 Wood and Stone to the current player.
 - [ ] `/god` sets HP to 9999 and prevents damage.
-- [ ] `/day` and `/night` instantly change the wave phase and sync to all players.
+- [ ] `/day` and `/night` instantly change the **room** day/night clock and sync to all players.
 - [ ] `/spawnzombie` spawns a zombie exactly at the center of the map.
 - [ ] `/clearzombies` instantly removes all zombies from the map.
 - [ ] `/speed` toggles movement speed to 800 and back for the current player only.
-- [ ] `/wipebase` instantly destroys the player's own Stash and triggers the base wipe sequence.
+- [ ] `/wipebase` instantly destroys the player's own Castle and triggers the base wipe sequence.
 
 ## 9. Minimap & Selling Buildings
 - [ ] Minimap (200x200) renders in the bottom-right corner.
-- [ ] Minimap accurately displays the local player (white dot), other players (grey dots), and the player's Stash (yellow dot).
+- [ ] Minimap shows the local player (white), same-party players (grey), and that party’s Castle. Other parties’ players are hidden.
 - [ ] Pressing 'E' while aiming at an owned Wall or Tower sells it and makes it disappear for all players.
 - [ ] Selling refunds exactly 50% of the building's resource cost.
 - [ ] Pressing 'E' on empty coordinates, other players' buildings, or the Stash does nothing.
@@ -274,7 +274,7 @@
 
 ## 41. Resource Collisions, Repair, and Potions
 - [ ] Zombies collide with trees and rocks.
-- [ ] Pickaxe properly repairs owned buildings on hit.
+- [ ] Pickaxe properly repairs owned buildings on hit (stone clip; no swing SFX).
 - [ ] Healing potion can be purchased, stacks to 10, and restores 100 HP.
 
 ## 42. Decorations and Door Mechanics
@@ -522,7 +522,7 @@
 
 ## 80. Admin Handshake & Final Privacy
 - [ ] **Admin Hotkey:** In a live session, pressing `F8` or `~` opens a password prompt. Entering the correct `ADMIN_SECRET` reveals the Cheats/Debug UI. Incorrect passwords do nothing.
-- [ ] **UI Toggle:** Once authenticated, pressing the hotkey toggles the UI visibility on and off.
+- [ ] **UI Toggle:** Once authenticated, pressing the hotkey toggles the UI visibility on and off. Rejoining as admin leaves Debug/cheats **closed** until the hotkey is pressed again.
 - [ ] **StateView Expansion:** Quest flags and unlocks are successfully hidden from other clients' network payloads.
 
 81. Per-Party Waves & Map Boundaries
@@ -534,9 +534,9 @@
 
 - [ ] AI Party Targeting: With two separate parties in the same room, trigger a wave for Party A and confirm those zombies completely ignore Party B's players and walls.
 
-- [ ] Global Hitscan: Walk Player B to Party A's base and confirm Player B can successfully shoot and damage Party A's zombies.
+- [ ] Global Hitscan: Walk Player B to Party A's base and confirm Player B can successfully shoot and damage Party A's zombies. Those kills must **not** raise Player B’s kill counter or gem quests.
 
-- [ ] Base Wipe Cleanup: Destroy Party A's Castle (or use the admin wipe command) and verify that all active Party A zombies instantly vanish and their HUD resets to Day / Wave 1.
+- [ ] Base Wipe Cleanup: Destroy Party A's Castle (or use the admin wipe command) and verify that all active Party A zombies instantly vanish and Party A’s wave number resets to 1. The room day/night clock keeps running.
 
 ## 82. Sampled SFX mixer
 
@@ -547,4 +547,15 @@
 - [ ] **Cannot place:** Right-click an invalid edge/occupied/out-of-stash cell plays `building_cannotplace` and does not enqueue a placement.
 - [ ] **Zombie cues:** Melee uses `zombie_attack` (tank/dog variants where listed). Puker/warlock use puke/fireball clips. Skeleton/dog deaths use `zombie_died2`; others `zombie_died`.
 - [ ] **Master:** Changing `GAME_CONFIG.SFX.MASTER_GAIN` (rebuild shared) scales the whole mix; the in-game volume bar still works as 0–100% of that ceiling.
+
+## 83. Castle, global cycle, night budget
+
+- [ ] **Castle wire type:** Place a Castle from the hotbar (`castle`). Art is still the stash sprite. Gold income, build radius, and wipe still key off that building.
+- [ ] **Random spawn:** Join and die/respawn land on a free cell outside any Castle radius, not always map center. Occupied / castle-area rolls are skipped.
+- [ ] **Shared day/night:** Two parties in one room see the same Day/Night overlay and timer. Building a Castle mid-cycle starts spawning from whatever time is left (no private clock).
+- [ ] **Wave index:** A new Castle starts at Wave 1. After surviving a night, dawn increments only parties that still have a Castle.
+- [ ] **Living vs night total:** With living cap 5, at most 5 zombies are alive, but more keep spawning as they die until that party’s night total is reached. A 2-player party’s night total is twice a solo party’s (then clamped by `NIGHT_SPAWN_TOTAL_MAX`).
+- [ ] **Towers vs AI:** Your towers shoot another party’s zombies. Those zombies still ignore you and your walls.
+- [ ] **Minimap:** A second party’s players do not appear. Teammates and your Castle do.
+- [ ] **Pickaxe audio:** Swinging at air or zombies is silent. Trees/rocks still play wood/stone. Repairing a damaged wall plays stone.
 

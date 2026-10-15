@@ -2,20 +2,20 @@ import {
   buildingLevelStats,
   buildingVisualId,
   isCombatTower,
-  stashBuildRadius,
+  castleBuildRadius,
 } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
-import { canPreviewPlace, localStash } from "./buildRules";
+import { canPreviewPlace, localCastle } from "./buildRules";
 import { PALETTE } from "./palette";
 import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "./visualRegistry";
 
 export function startBuildPreview(world: Container, grid: Graphics, room: Room): () => void {
-  const stashRange = new Graphics();
-  stashRange.eventMode = "none";
-  world.addChild(stashRange);
+  const castleRange = new Graphics();
+  castleRange.eventMode = "none";
+  world.addChild(castleRange);
 
   const root = new Container();
   root.eventMode = "none";
@@ -36,15 +36,15 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     grid.visible = building;
     if (!building) {
       root.visible = false;
-      stashRange.visible = false;
+      castleRange.visible = false;
       return;
     }
     const type = getSelectedBuilding();
     const cell = getBuildPreviewCell();
     const stats = buildingLevelStats(type, 1);
     const visual = lookupBuildingVisual(buildingVisualId(type, 1));
-    const stash = localStash(room);
-    const allowed = canPreviewPlace(room, type, cell.x, cell.y, stash);
+    const castle = localCastle(room);
+    const allowed = canPreviewPlace(room, type, cell.x, cell.y, castle);
     layoutBuildingSprite(ghost, visual);
     ghost.alpha = (allowed ? 0.5 : 0.28) * (visual.alpha ?? 1);
     ghost.tint = allowed ? 0xffffff : PALETTE.status.hpBad;
@@ -64,15 +64,15 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     if (stats.range > 0) {
       range.circle(0, 0, stats.range).stroke({ width: 2, color: PALETTE.accent.gold, alpha: 0.55 });
     }
-    stashRange.clear();
-    if (stash) {
-      stashRange.position.set(stash.x, stash.y);
-      stashRange
-        .circle(0, 0, stashBuildRadius())
+    castleRange.clear();
+    if (castle) {
+      castleRange.position.set(castle.x, castle.y);
+      castleRange
+        .circle(0, 0, castleBuildRadius())
         .stroke({ width: 2, color: PALETTE.accent.gold, alpha: 0.4 });
-      stashRange.visible = true;
+      castleRange.visible = true;
     } else {
-      stashRange.visible = false;
+      castleRange.visible = false;
     }
     root.visible = true;
   };

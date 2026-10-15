@@ -310,16 +310,20 @@ export function setWaveHud(
   el.textContent = `Wave ${waveIndex} - ${phaseName} - ${seconds}`;
 }
 
-type WaveParty = { waveIndex?: number; wavePhase?: number; phaseEndTime?: number };
+type WaveParty = { waveIndex?: number };
+
+type WaveRoom = {
+  sessionId: string;
+  state: {
+    wavePhase?: number;
+    phaseEndTime?: number;
+    players?: { get: (id: string) => { partyId?: string } | undefined };
+    parties?: { get: (id: string) => WaveParty | undefined };
+  };
+};
 
 export function startWaveHud(
-  room: {
-    sessionId: string;
-    state: {
-      players?: { get: (id: string) => { partyId?: string } | undefined };
-      parties?: { get: (id: string) => WaveParty | undefined };
-    };
-  },
+  room: WaveRoom,
   onPhase?: (wavePhase: number) => void,
 ): () => void {
   const paint = (): void => {
@@ -335,19 +339,17 @@ export function startWaveHud(
   };
 }
 
-export function localPartyWave(room: {
-  sessionId: string;
-  state: {
-    players?: { get: (id: string) => { partyId?: string } | undefined };
-    parties?: { get: (id: string) => WaveParty | undefined };
-  };
-}): { waveIndex: number; wavePhase: number; phaseEndTime: number } {
+export function localPartyWave(room: WaveRoom): {
+  waveIndex: number;
+  wavePhase: number;
+  phaseEndTime: number;
+} {
   const local = room.state.players?.get(room.sessionId);
   const partyId = local?.partyId || room.sessionId;
   const party = room.state.parties?.get(partyId);
   return {
     waveIndex: party?.waveIndex ?? 1,
-    wavePhase: party?.wavePhase ?? 0,
-    phaseEndTime: party?.phaseEndTime ?? Date.now(),
+    wavePhase: room.state.wavePhase ?? 0,
+    phaseEndTime: room.state.phaseEndTime ?? Date.now(),
   };
 }

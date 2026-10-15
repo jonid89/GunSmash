@@ -64,7 +64,7 @@ export const PALETTE = {
       border: 0x4b8b3b,
       you: 0xffffff,
       other: 0xf87171,
-      stash: 0xfbbf24,
+      castle: 0xfbbf24,
     },
     buildings: {
       ribbon: {
