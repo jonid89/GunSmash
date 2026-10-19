@@ -16,11 +16,11 @@
 #logs {
   position: absolute;
   left: 0;
-  top: 44px;
+  top: 1.833rem;
   z-index: 5;
   display: none;
   flex-direction: column;
-  width: 380px;
+  width: 15.833rem;
   max-height: 42vh;
   box-sizing: border-box;
   border: 1px solid var(--ui-border, #3f3f46);
@@ -54,7 +54,7 @@
 #logs-panel {
   overflow-y: auto;
   padding: 0 12px 12px;
-  min-height: 120px;
+  min-height: 5rem;
 }
 #logs-list {
   margin: 0;
@@ -78,7 +78,7 @@
 #dock-stack {
   position: fixed;
   top: 50%;
-  right: 12px;
+  right: 0.5rem;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -86,7 +86,7 @@
   transform: translateY(-50%);
 }
 #dock-stack.shifted {
-  right: 372px;
+  right: 15.5rem;
 }
 #library-toggle,
 #shop-toggle,
@@ -95,15 +95,15 @@
 #settings-toggle {
   position: relative;
   margin: 0;
-  width: 44px;
-  height: 44px;
+  width: 1.833rem;
+  height: 1.833rem;
   padding: 0;
   border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(15, 15, 18, 0.88);
   color: var(--ui-text, #e8e8ed);
-  font-size: 20px;
-  line-height: 42px;
+  font-size: 0.833rem;
+  line-height: 1.75rem;
   text-align: center;
   cursor: pointer;
 }
@@ -136,7 +136,7 @@
   z-index: 4;
   display: none;
   flex-direction: column;
-  width: 372px;
+  width: 15.5rem;
   height: 100%;
   box-sizing: border-box;
   background: rgba(15, 15, 18, 0.94);
@@ -255,21 +255,21 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  width: 124px;
+  width: 5.167rem;
   flex-shrink: 0;
 }
 .shop-look-wrap {
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 3rem;
+  height: 3rem;
   overflow: visible;
 }
 .shop-look-wrap.slot-flash {
   animation: slot-flash 1.15s ease;
 }
 .shop-look {
-  width: 72px;
-  height: 72px;
+  width: 3rem;
+  height: 3rem;
   border-radius: 6px;
   background: var(--ui-bg, #18181b);
 }
@@ -298,7 +298,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  font-size: 11px;
+  font-size: 0.458rem;
   font-weight: 400;
   line-height: 1.2;
   padding: 5px 4px;
@@ -381,8 +381,8 @@
   background: rgba(39, 39, 42, 0.7);
 }
 .library-look {
-  width: 56px;
-  height: 56px;
+  width: 2.333rem;
+  height: 2.333rem;
   flex-shrink: 0;
   border-radius: 6px;
   background: var(--ui-bg, #18181b);
@@ -421,8 +421,8 @@
 }
 .library-group-header .library-look,
 .library-group-levels .library-look {
-  width: 72px;
-  height: 72px;
+  width: 3rem;
+  height: 3rem;
 }
 .library-group-header:hover {
   background: rgba(63, 63, 70, 0.45);
@@ -463,8 +463,8 @@
 }
 .looks-swatch {
   margin: 0;
-  width: 36px;
-  height: 36px;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   border: 2px solid transparent;
   border-radius: 8px;
@@ -491,6 +491,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 14px;
+  font-size: 0.583rem;
   text-shadow: 0 1px 2px #000;
 }

@@ -8,7 +8,7 @@
  * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
  * Chat picker emojis: `chat.ts` (`GAME_CONFIG.CHAT.EMOJIS`).
  * SFX clip loudness: `sfx.ts` (`GAME_CONFIG.SFX.volume`).
- * HUD glow / action-button fill and edges: `ui.ts` (`GAME_CONFIG.UI`).
+ * HUD glow, edges, and size grades: `ui.ts` (`GAME_CONFIG.UI`).
  */
 import { APPEARANCE } from "./appearance.js";
 import { BUILDINGS } from "./buildings.js";

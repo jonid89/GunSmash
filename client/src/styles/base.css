@@ -1,5 +1,6 @@
 html {
-  font-size: 150%;
+  /* Fallback until GAME_CONFIG.UI.scale runs (large = 24px). */
+  font-size: 24px;
 }
 html,
 body {

@@ -1,9 +1,11 @@
 import { BuildingType, GAME_CONFIG } from "@zombs/shared";
 import { Graphics, type Container } from "pixi.js";
 import { PALETTE } from "./palette";
+import { hudRootPx, syncUiScale } from "../ui/scale";
 
-const SIZE = 200;
-const MARGIN = 12;
+const DRAW_SIZE = 200;
+const SIZE_REM = 8.333;
+const MARGIN_REM = 0.5;
 const DOT = 3;
 const MINIMAP_MS = 125;
 
@@ -42,7 +44,12 @@ export function layoutMinimap(
   viewWidth: number,
   viewHeight: number,
 ): void {
-  map.position.set(viewWidth - SIZE - MARGIN, viewHeight - SIZE - MARGIN);
+  syncUiScale();
+  const root = hudRootPx();
+  const size = SIZE_REM * root;
+  const margin = MARGIN_REM * root;
+  map.scale.set(size / DRAW_SIZE);
+  map.position.set(viewWidth - size - margin, viewHeight - size - margin);
 }
 
 export function redrawMinimap(
@@ -53,8 +60,8 @@ export function redrawMinimap(
   buildings: Iterable<[string, BuildingLike]>,
 ): void {
   map.clear();
-  map.rect(0, 0, SIZE, SIZE).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
-  map.rect(0, 0, SIZE, SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
+  map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
+  map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
 
   for (const [, building] of buildings) {
     const partyMatch = partyId ? building.partyId === partyId : building.ownerId === localId;
@@ -89,7 +96,7 @@ function drawDot(
   color: number,
   radius: number,
 ): void {
-  const x = ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * SIZE;
-  const y = ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * SIZE;
+  const x = ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * DRAW_SIZE;
+  const y = ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * DRAW_SIZE;
   map.circle(x, y, radius).fill({ color });
 }

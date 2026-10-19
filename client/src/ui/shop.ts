@@ -345,11 +345,10 @@ function localCastleLevel(room: Room): number {
 }
 
 function fitShopActionButtons(root: HTMLElement): void {
-  const maxPx = 11;
-  const minPx = 7.5;
   root.querySelectorAll<HTMLElement>(".shop-buy, .shop-upgrade").forEach((button) => {
-    let size = maxPx;
-    button.style.fontSize = `${size}px`;
+    button.style.fontSize = "";
+    let size = parseFloat(getComputedStyle(button).fontSize);
+    const minPx = size * 0.7;
     while (size > minPx && button.scrollWidth > button.clientWidth + 0.5) {
       size -= 0.25;
       button.style.fontSize = `${size}px`;

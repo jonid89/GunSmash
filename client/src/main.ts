@@ -1,5 +1,6 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
+import { startUiScale } from "./ui/scale";
 import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
 import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
 import {
@@ -34,6 +35,7 @@ import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
+startUiScale();
 startEventLog();
 startAudio();
 startAudioControls();

@@ -29,12 +29,12 @@
 }
 #hud-bottom-left button {
   pointer-events: auto;
-  width: 36px;
+  width: 1.5rem;
   align-self: flex-start;
 }
 #hud-bottom-left .emoji-pick {
-  width: 32px;
-  height: 32px;
+  width: 1.333rem;
+  height: 1.333rem;
 }
 .hud-panel {
   box-sizing: border-box;
@@ -56,7 +56,7 @@
   display: flex;
   flex-direction: column;
   gap: 3px;
-  width: 220px;
+  width: 9.167rem;
 }
 #team-hud[hidden] {
   display: none;
@@ -78,8 +78,8 @@
   white-space: nowrap;
 }
 .team-face {
-  width: 20px;
-  height: 20px;
+  width: 0.833rem;
+  height: 0.833rem;
   flex-shrink: 0;
   border-radius: 4px;
   background: rgba(15, 15, 18, 0.72);
@@ -123,14 +123,14 @@
   min-width: 0;
 }
 #hp-portrait {
-  width: 36px;
-  height: 36px;
+  width: 1.5rem;
+  height: 1.5rem;
   flex-shrink: 0;
   border-radius: 6px;
   background: rgba(15, 15, 18, 0.72);
 }
 #hp-meta {
-  width: 168px;
+  width: 7rem;
   flex: none;
   min-width: 0;
 }
@@ -196,13 +196,13 @@
 }
 #cycle-stack {
   position: fixed;
-  right: 12px;
-  bottom: 220px;
+  right: 0.5rem;
+  bottom: calc(8.333rem + 0.5rem + 0.333rem);
   z-index: 2;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 200px;
+  width: 8.333rem;
   pointer-events: none;
 }
 #cycle-stack #wave {
@@ -232,7 +232,7 @@
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  width: min(420px, calc(100vw - 280px));
+  width: min(17.5rem, calc(100vw - 11.667rem));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -258,8 +258,8 @@
 }
 .boss-hud-arrow {
   flex-shrink: 0;
-  width: 22px;
-  height: 22px;
+  width: 0.917rem;
+  height: 0.917rem;
   margin: 0;
   padding: 0;
   border: 1px solid rgba(0, 0, 0, 0.55);
@@ -334,7 +334,7 @@
   flex: 1;
 }
 #volume {
-  width: 140px;
+  width: 5.833rem;
 }
 #mute,
 #invite-copy,
@@ -362,7 +362,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  max-width: min(520px, calc(100vw - 360px));
+  max-width: min(21.667rem, calc(100vw - 15rem));
   padding: 10px 12px;
   transform: translateX(-50%);
   border: 1px solid var(--ui-border, #3f3f46);
@@ -528,8 +528,8 @@
   pointer-events: auto;
 }
 #chat-toggle {
-  width: 36px;
-  height: 36px;
+  width: 1.5rem;
+  height: 1.5rem;
   padding: 0;
   align-self: center;
 }
@@ -539,7 +539,7 @@
   bottom: calc(100% + 6px);
   z-index: 40;
   display: grid;
-  grid-template-columns: repeat(4, 32px);
+  grid-template-columns: repeat(4, 1.333rem);
   gap: 4px;
   padding: 6px;
   transform: translateX(-50%);
@@ -551,13 +551,13 @@
   display: none;
 }
 .emoji-pick {
-  width: 32px;
-  height: 32px;
+  width: 1.333rem;
+  height: 1.333rem;
   padding: 0;
   border: 0;
   background: transparent;
   font-size: 1.125em;
-  line-height: 32px;
+  line-height: 1.333rem;
   cursor: pointer;
 }
 #tutorial-hint {
@@ -565,7 +565,7 @@
   top: 8%;
   left: 50%;
   z-index: 25;
-  max-width: min(640px, calc(100vw - 48px));
+  max-width: min(26.667rem, calc(100vw - 2rem));
   padding: 12px 16px;
   transform: translateX(-50%);
   border: 1px solid var(--ui-border, #3f3f46);
@@ -590,8 +590,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-width: 420px;
-  max-width: min(560px, calc(100vw - 24px));
+  min-width: 17.5rem;
+  max-width: min(23.333rem, calc(100vw - 1rem));
   padding: 12px 14px 12px;
   border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 10px;

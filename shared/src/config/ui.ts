@@ -14,4 +14,15 @@ export const UI = {
   castleGlow: 0xedd8a2,
   castleGlowAlpha: 0.4,
   castleGlowBlur: 10,
+  /**
+   * HUD size grades. Largest grade whose minWidth AND minHeight both fit wins.
+   * `fontSize` is the root px size (1rem). Large 24 matches the old 150% HUD.
+   */
+  scale: {
+    xs: { minWidth: 0, minHeight: 0, fontSize: 14 },
+    small: { minWidth: 800, minHeight: 500, fontSize: 16 },
+    medium: { minWidth: 1100, minHeight: 640, fontSize: 20 },
+    large: { minWidth: 1500, minHeight: 840, fontSize: 24 },
+    xl: { minWidth: 1920, minHeight: 1080, fontSize: 28 },
+  },
 } as const;
