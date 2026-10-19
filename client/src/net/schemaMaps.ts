@@ -138,7 +138,7 @@ export const PLAYER_QUEST_FIELDS = [
   "partyQuestUpgradeTowers",
   "partyQuestReachWave",
 ] as const;
-export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "partyId"] as const;
+export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "partyId", "zombiesKilled"] as const;
 export const PLAYER_BUILD_MENU_FIELDS = ["x", "y", "wood", "stone", "gold"] as const;
 export const BUILDING_POSE_FIELDS = ["x", "y"] as const;
 export const BUILDING_STATS_FIELDS = ["hp", "level"] as const;

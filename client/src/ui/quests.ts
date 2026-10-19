@@ -289,11 +289,7 @@ function syncQuestBadge(
   party: PartyQuestState | undefined,
   partySize: number,
 ): void {
-  const badge = toggle.querySelector<HTMLElement>(".dock-badge");
-  if (!badge) {
-    return;
-  }
-  badge.hidden = !hasClaimableQuest(player, party, partySize);
+  toggle.classList.toggle("dock-notify", hasClaimableQuest(player, party, partySize));
 }
 
 function sortedQuestIds(player: QuestPlayer | undefined): QuestId[] {

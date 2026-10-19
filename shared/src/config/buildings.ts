@@ -30,7 +30,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         gold: (level > 1 ? 15 * (level - 2) : 0),
         maxHp: 120 + 60 * level,
         damage: 4 + 4 * level,
-        cooldown: Math.max(200, 750 - 50 * level),
+        cooldown: Math.max(200, 850 - 50 * level),
         range: 180 + (level > 2 ? 6 * (level - 2) : 0),
         visualId,
       };
@@ -42,7 +42,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         gold: 30 + 22 * level,
         maxHp: 100 + 50 * level,
         damage: 14 + 8 * level,
-        cooldown: Math.max(400, 1000 - 50 * level),
+        cooldown: Math.max(400, 1100 - 50 * level),
         range: 150 + (level > 2 ? 3 * (level - 2) : 0),
         visualId,
       };

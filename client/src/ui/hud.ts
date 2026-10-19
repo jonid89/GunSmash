@@ -69,9 +69,15 @@ export function setZombieCounts(counts: Record<string, number>): void {
   if (!el) {
     return;
   }
-  el.textContent = listZombieTypes()
-    .map((entry) => `${labelZombie(entry.id)}: ${counts[entry.id] ?? 0}`)
-    .join(" | ");
+  const labels = listZombieTypes().map(
+    (entry) => `${labelZombie(entry.id)}: ${counts[entry.id] ?? 0}`,
+  );
+  const mid = Math.ceil(labels.length / 2);
+  const top = document.createElement("div");
+  const bottom = document.createElement("div");
+  top.textContent = labels.slice(0, mid).join(" | ");
+  bottom.textContent = labels.slice(mid).join(" | ");
+  el.replaceChildren(top, bottom);
 }
 
 export function countZombies(

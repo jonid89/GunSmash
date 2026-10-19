@@ -19,6 +19,7 @@ import {
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_SHOP_FIELDS } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
+import { PALETTE } from "../render/palette";
 import { drawAtlasFrame, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { paintCostButton } from "./costIcons";
@@ -191,17 +192,18 @@ export function startShop(room: Room): () => void {
     addItem(content, {
       id: "armor",
       name: "Armor",
-      lines: [`+${GAME_CONFIG.SHOP.armor.maxHp} max HP`, "Heals you by the same amount.", costLine("armor")],
+      lines: [`+${GAME_CONFIG.SHOP.armor.maxHp} max HP`, "Heals you by the same amount."],
       owned: armorUnlocked,
       gold,
       gems,
+      iconFrame: "wall01.png",
       busy: isShopBusy(),
     });
     const potion = GAME_CONFIG.ITEMS.potion;
     addItem(content, {
       id: "potion",
       name: "Healing Potion",
-      lines: [`Restores ${potion.heal} HP`, `Stack ${potions}/${potion.maxStack}`, costLine("potion")],
+      lines: [`Restores ${potion.heal} HP`, `Stack ${potions}/${potion.maxStack}`],
       owned: potions >= potion.maxStack,
       ownedLabel: "Full",
       gold,
@@ -212,30 +214,36 @@ export function startShop(room: Room): () => void {
     addItem(content, {
       id: "woodbundle",
       name: "Wood Bundle",
-      lines: [`+${shopGrants("woodbundle").wood} wood`, costLine("woodbundle")],
+      lines: [`+${shopGrants("woodbundle").wood} wood`],
       owned: false,
       gold,
       gems,
+      iconFrame: "tree.png",
+      iconTint: PALETTE.resource.wood,
       busy: isShopBusy(),
     });
     addItem(content, {
       id: "stonebundle",
       name: "Stone Bundle",
-      lines: [`+${shopGrants("stonebundle").stone} stone`, costLine("stonebundle")],
+      lines: [`+${shopGrants("stonebundle").stone} stone`],
       owned: false,
       gold,
       gems,
+      iconFrame: "rock.png",
+      iconTint: PALETTE.resource.stone,
       busy: isShopBusy(),
     });
     addItem(content, {
       id: "goldbundle",
       name: "Gold Bundle",
-      lines: [`+${shopGrants("goldbundle").gold} gold`, costLine("goldbundle")],
+      lines: [`+${shopGrants("goldbundle").gold} gold`],
       owned: false,
       gold,
       gems,
+      iconFrame: "castle_stash.png",
       busy: isShopBusy(),
     });
+    fitShopActionButtons(content);
   };
 
   const setOpen = (next: boolean): void => {
@@ -336,11 +344,23 @@ function localCastleLevel(room: Room): number {
   return level;
 }
 
+function fitShopActionButtons(root: HTMLElement): void {
+  const maxPx = 11;
+  const minPx = 7.5;
+  root.querySelectorAll<HTMLElement>(".shop-buy, .shop-upgrade").forEach((button) => {
+    let size = maxPx;
+    button.style.fontSize = `${size}px`;
+    while (size > minPx && button.scrollWidth > button.clientWidth + 0.5) {
+      size -= 0.25;
+      button.style.fontSize = `${size}px`;
+    }
+  });
+}
+
 function weaponShopLines(
   type: WeaponType,
   level: number,
   extra: string[],
-  buyItem?: ShopItemId,
 ): string[] {
   const stats = weaponStats(type, level);
   const lines = [
@@ -350,18 +370,7 @@ function weaponShopLines(
     `Cooldown ${stats.cooldown} ms`,
     ...extra,
   ];
-  if (buyItem) {
-    lines.push(costLine(buyItem));
-  }
   return lines;
-}
-
-function costLine(item: ShopItemId): string {
-  const gems = shopGemsCost(item);
-  if (gems > 0) {
-    return `Cost ${gems} gems`;
-  }
-  return `Cost ${shopGoldCost(item)} gold`;
 }
 
 function addWeaponCard(
@@ -381,8 +390,7 @@ function addWeaponCard(
   const level = playerWeaponLevel(item.player ?? {}, item.type);
   const stats = weaponStats(item.type, level);
   const extra = item.extra?.(stats) ?? [];
-  const buyId = item.type === "pickaxe" ? undefined : (item.type as ShopItemId);
-  const lines = weaponShopLines(item.type, item.owned ? level : 1, extra, item.owned ? undefined : buyId);
+  const lines = weaponShopLines(item.type, item.owned ? level : 1, extra);
   const card = document.createElement("div");
   card.className = "shop-card shop-weapon";
   const title = document.createElement("div");
@@ -402,13 +410,13 @@ function addWeaponCard(
   lookWrap.dataset.weapon = item.type;
   const look = document.createElement("canvas");
   look.className = "shop-look";
-  look.width = 56;
-  look.height = 56;
+  look.width = 72;
+  look.height = 72;
   if (item.type === "fireball") {
-    drawFireballIcon(look, 56);
+    drawFireballIcon(look, 72);
   } else {
     const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS[item.type].visualId);
-    drawAtlasFrame(look, visual.frame, 56);
+    drawAtlasFrame(look, visual.frame, 72);
   }
   lookWrap.appendChild(look);
   if (item.owned) {
@@ -486,13 +494,16 @@ function addItem(
     gold: number;
     gems: number;
     visualId?: string;
+    iconFrame?: string;
+    iconTint?: number;
     busy: boolean;
   },
 ): void {
   const goldCost = shopGoldCost(item.id);
   const gemsCost = shopGemsCost(item.id);
   const card = document.createElement("div");
-  card.className = item.visualId || isWeaponType(item.id) ? "shop-card shop-weapon" : "shop-card";
+  const iconFrame = item.iconFrame ?? (item.visualId ? lookupWeaponVisual(item.visualId).frame : undefined);
+  card.className = iconFrame || isWeaponType(item.id) ? "shop-card shop-weapon" : "shop-card";
   const title = document.createElement("div");
   title.className = "shop-name";
   title.textContent = item.name;
@@ -514,16 +525,16 @@ function addItem(
     paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
     buy.disabled = item.busy || item.gold < goldCost || item.gems < gemsCost;
   }
-  if (item.visualId) {
+  if (iconFrame) {
     const left = document.createElement("div");
     left.className = "shop-card-left";
     const lookWrap = document.createElement("div");
     lookWrap.className = "shop-look-wrap";
     const look = document.createElement("canvas");
     look.className = "shop-look";
-    look.width = 56;
-    look.height = 56;
-    drawAtlasFrame(look, lookupWeaponVisual(item.visualId).frame, 56);
+    look.width = 72;
+    look.height = 72;
+    drawAtlasFrame(look, iconFrame, 72, item.iconTint);
     lookWrap.appendChild(look);
     left.append(lookWrap, buy);
     const right = document.createElement("div");
@@ -588,9 +599,5 @@ export function flashShopWeapon(type: string): void {
 }
 
 function syncShopBadge(toggle: HTMLElement, player: ShopPlayer | undefined, stashLevel: number): void {
-  const badge = toggle.querySelector<HTMLElement>(".dock-badge");
-  if (!badge) {
-    return;
-  }
-  badge.hidden = !hasAffordableWeapon(player, stashLevel);
+  toggle.classList.toggle("dock-notify", hasAffordableWeapon(player, stashLevel));
 }

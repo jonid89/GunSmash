@@ -8,6 +8,7 @@
  * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
  * Chat picker emojis: `chat.ts` (`GAME_CONFIG.CHAT.EMOJIS`).
  * SFX clip loudness: `sfx.ts` (`GAME_CONFIG.SFX.volume`).
+ * HUD glow / action-button fill and edges: `ui.ts` (`GAME_CONFIG.UI`).
  */
 import { APPEARANCE } from "./appearance.js";
 import { BUILDINGS } from "./buildings.js";
@@ -19,6 +20,7 @@ import { QUESTS } from "./quests.js";
 import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
 import { SFX } from "./sfx.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
+import { UI } from "./ui.js";
 import { WAVES, ZOMBIES } from "./zombies.js";
 
 export const GAME_CONFIG = {
@@ -36,6 +38,7 @@ export const GAME_CONFIG = {
   RESOURCES,
   DECORATIONS,
   SFX,
+  UI,
   ITEMS,
   SHOP,
   QUESTS,

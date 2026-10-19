@@ -11,6 +11,7 @@ type TeamMember = {
   hp: number;
   maxHp: number;
   skin: string;
+  kills: number;
 };
 
 export function startTeamHud(room: Room): void {
@@ -56,15 +57,21 @@ export function startTeamHud(room: Room): void {
         const fill = document.createElement("div");
         fill.className = "team-hp-fill";
         bar.append(fill);
+        const kills = document.createElement("div");
+        kills.className = "team-kills";
         meta.append(name, bar);
-        row.append(face, meta);
+        row.append(face, meta, kills);
       }
       root.append(row);
       const name = row.querySelector(".team-name");
       const fill = row.querySelector<HTMLElement>(".team-hp-fill");
       const face = row.querySelector("canvas.team-face");
+      const kills = row.querySelector(".team-kills");
       if (name) {
         name.textContent = member.name;
+      }
+      if (kills) {
+        kills.textContent = `🧟‍♂️ ${member.kills}`;
       }
       if (fill) {
         const max = Math.max(1, member.maxHp, member.hp);
@@ -109,6 +116,7 @@ function listParty(room: Room): TeamMember[] {
       hp: player.hp ?? 0,
       maxHp: player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP,
       skin: player.skinColor && player.skinColor.length > 0 ? player.skinColor : DEFAULT_SKIN_COLOR,
+      kills: Math.max(0, Math.round(player.zombiesKilled ?? 0)),
     });
   });
   members.sort((a, b) => a.name.localeCompare(b.name) || a.sessionId.localeCompare(b.sessionId));

@@ -24,7 +24,8 @@ type BuildingLevelRow = {
   aoeRadius?: number;
 };
 
-const PREVIEW = 56;
+const PREVIEW = 64;
+const BUILDING_PREVIEW = 72;
 const WEAPON_ORDER = ["pickaxe", "sword", "bow", "hammer", "spear", "fireball", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const discoveredZombies = new Set<number>();
@@ -259,8 +260,8 @@ function addBuildingGroup(
 
   const canvas = document.createElement("canvas");
   canvas.className = "library-look";
-  canvas.width = PREVIEW;
-  canvas.height = PREVIEW;
+  canvas.width = BUILDING_PREVIEW;
+  canvas.height = BUILDING_PREVIEW;
 
   const meta = document.createElement("div");
   meta.className = "library-meta";
@@ -304,11 +305,17 @@ function addBuildingGroup(
       lines.push(`AoE ${stats.aoeRadius}`);
     }
     lines.push(...extra);
-    addCard(levels, `${buildingDisplayName(type)} Level ${level}`, lines, {
-      kind: "building",
-      visualId: stats.visualId,
-      level: Number(level),
-    });
+    addCard(
+      levels,
+      `${buildingDisplayName(type)} Level ${level}`,
+      lines,
+      {
+        kind: "building",
+        visualId: stats.visualId,
+        level: Number(level),
+      },
+      BUILDING_PREVIEW,
+    );
   }
 
   group.append(header, levels);
@@ -442,14 +449,15 @@ function addCard(
   name: string,
   lines: string[],
   look?: LibraryLook,
+  preview = PREVIEW,
 ): void {
   const card = document.createElement("div");
   card.className = "library-card";
 
   const canvas = document.createElement("canvas");
   canvas.className = "library-look";
-  canvas.width = PREVIEW;
-  canvas.height = PREVIEW;
+  canvas.width = preview;
+  canvas.height = preview;
   card.appendChild(canvas);
 
   const meta = document.createElement("div");
@@ -496,9 +504,10 @@ async function paintLook(
   }
   const sprite = new Sprite();
   sprite.anchor.set(0.5);
+  const dest = canvas.width;
   if (look.kind === "building") {
     const visual = lookupBuildingVisual(look.visualId);
-    const size = 28 * visual.sizeScale;
+    const size = Math.round(dest * 0.82 * visual.sizeScale);
     sprite.texture = atlasTexture(visual.frame);
     sprite.width = size;
     sprite.height = size;
@@ -513,7 +522,7 @@ async function paintLook(
     drawAtlasFrame(canvas, visual.frame, PREVIEW);
     return;
   }
-  sprite.position.set(PREVIEW / 2, PREVIEW / 2);
+  sprite.position.set(dest / 2, dest / 2);
   app.stage.addChild(sprite);
   let ribbon: Sprite | undefined;
   if (look.kind === "building" && isCombatTower(look.visualId)) {
@@ -522,7 +531,7 @@ async function paintLook(
     ribbon.width = sprite.width;
     ribbon.height = sprite.height;
     ribbon.tint = towerRibbonTint(look.level ?? 1);
-    ribbon.position.set(PREVIEW / 2, PREVIEW / 2);
+    ribbon.position.set(dest / 2, dest / 2);
     app.stage.addChild(ribbon);
   }
   app.render();
@@ -532,8 +541,8 @@ async function paintLook(
     ribbon?.destroy();
     return;
   }
-  ctx.clearRect(0, 0, PREVIEW, PREVIEW);
-  ctx.drawImage(app.canvas, 0, 0, PREVIEW, PREVIEW);
+  ctx.clearRect(0, 0, dest, dest);
+  ctx.drawImage(app.canvas, 0, 0, dest, dest);
   sprite.destroy();
   ribbon?.destroy();
   app.stage.removeChildren();
@@ -546,8 +555,8 @@ function getPreviewApp(): Promise<Application> {
   previewInit = (async () => {
     const app = new Application();
     await app.init({
-      width: PREVIEW,
-      height: PREVIEW,
+      width: BUILDING_PREVIEW,
+      height: BUILDING_PREVIEW,
       background: toCss(PALETTE.ui.bg),
       antialias: true,
       autoStart: false,

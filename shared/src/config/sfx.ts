@@ -1,7 +1,7 @@
 /** Client mixer. Final play level is slider × MASTER_GAIN × bus (local 1 / world WORLD_GAIN) × clip. */
 export const SFX = {
   /** Ceiling for the in-game volume bar. 1 = bar at 100% is full output. */
-  MASTER_GAIN: 0.45,
+  MASTER_GAIN: 0.35,
   HEAR_RADIUS: 650,
   WORLD_GAIN: 0.4,
   WORLD_VOICE_CAP: 12,

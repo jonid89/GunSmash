@@ -49,8 +49,8 @@ export function createBuildingView(
   if (type === BuildingType.CASTLE) {
     upgradeDot = new Graphics();
     upgradeDot.visible = false;
-    root.addChild(upgradeDot);
-    layoutUpgradeDot(upgradeDot, body);
+    root.addChildAt(upgradeDot, 0);
+    layoutUpgradeHalo(upgradeDot, body);
   }
 
   return {
@@ -95,7 +95,7 @@ export function setBuildingAppearance(
     applyTowerRibbon(view.ribbon, view.body, level);
   }
   if (view.upgradeDot) {
-    layoutUpgradeDot(view.upgradeDot, view.body);
+    layoutUpgradeHalo(view.upgradeDot, view.body);
   }
 }
 
@@ -105,7 +105,7 @@ export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void 
   }
   view.upgradeDot.visible = visible;
   if (visible) {
-    layoutUpgradeDot(view.upgradeDot, view.body);
+    layoutUpgradeHalo(view.upgradeDot, view.body);
   }
 }
 
@@ -124,11 +124,25 @@ export function setBuildingHealthBar(
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
 }
 
-function layoutUpgradeDot(dot: Graphics, body: Sprite): void {
-  const x = body.x - body.width / 2 + 6;
-  const y = body.y - body.height / 2 + 6;
-  dot.clear();
-  dot.circle(x, y, 5).fill(0xef4444).stroke({ width: 1, color: 0x7f1d1d, alpha: 0.9 });
+function layoutUpgradeHalo(halo: Graphics, body: Sprite): void {
+  const { castleGlow, castleGlowAlpha, castleGlowBlur } = GAME_CONFIG.UI;
+  const w = body.width;
+  const h = body.height;
+  const x = body.x - w / 2;
+  const y = body.y - h / 2;
+  const blur = Math.max(0, castleGlowBlur);
+  const steps = Math.max(4, Math.ceil(blur) + 2);
+  const stroke = Math.max(1.2, (1 + blur) / steps * 2);
+  halo.clear();
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    const pad = 1 + blur * t;
+    halo.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, 8 + pad * 0.2).stroke({
+      width: stroke,
+      color: castleGlow,
+      alpha: castleGlowAlpha * (1 - t) * (1 - t),
+    });
+  }
 }
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {

@@ -6,7 +6,6 @@ export function addLog(message: string): void {
 
 export function addErrorLog(message: string): void {
   appendLog(`error, ${message}`, true);
-  openLogs();
 }
 
 export function startEventLog(): () => void {
@@ -48,6 +47,7 @@ export function startEventLog(): () => void {
     addErrorLog(formatCaught(event.reason));
   };
 
+  setOpen(false);
   toggle.addEventListener("click", onToggle);
   close?.addEventListener("click", onClose);
   window.addEventListener("keydown", onKey);
@@ -81,14 +81,6 @@ function appendLog(message: string, isError: boolean): void {
   if (panel && stickToBottom) {
     panel.scrollTop = panel.scrollHeight;
   }
-}
-
-function openLogs(): void {
-  const panel = document.getElementById("logs");
-  const toggle = document.getElementById("logs-toggle");
-  panel?.classList.add("open");
-  toggle?.classList.add("open");
-  toggle?.setAttribute("aria-expanded", "true");
 }
 
 function formatCaught(reason: unknown): string {

@@ -11,11 +11,6 @@ function localIsAdmin(room: Room): boolean {
   return Boolean(player?.isAdmin);
 }
 
-function revealAdminUi(): void {
-  document.body.classList.add("admin-tools-open");
-  setAdminSessionTagsVisible(true);
-}
-
 function setAdminToolsOpen(open: boolean): void {
   document.body.classList.toggle("admin-tools-open", open);
   setAdminSessionTagsVisible(open);
@@ -79,9 +74,8 @@ export function startCheatPanel(room: Room): () => void {
     return () => {};
   }
 
-  if (localIsAdmin(room)) {
-    setAdminToolsOpen(false);
-  }
+  setAdminToolsOpen(false);
+  let adminGranted = localIsAdmin(room);
 
   const kickSelect = document.getElementById("kick-target");
   if (kickSelect instanceof HTMLSelectElement) {
@@ -89,7 +83,7 @@ export function startCheatPanel(room: Room): () => void {
   }
 
   room.onMessage(MESSAGE.AUTH_ADMIN_OK, () => {
-    revealAdminUi();
+    adminGranted = true;
     addLog("Admin access granted");
   });
 
@@ -98,7 +92,7 @@ export function startCheatPanel(room: Room): () => void {
       return;
     }
     event.preventDefault();
-    if (localIsAdmin(room)) {
+    if (adminGranted || localIsAdmin(room)) {
       setAdminToolsOpen(!document.body.classList.contains("admin-tools-open"));
       return;
     }
@@ -130,6 +124,10 @@ export function startCheatPanel(room: Room): () => void {
       }
       addLog(`kick, ${label}`);
       room.send(MESSAGE.KICK, { sessionId });
+      return;
+    }
+    if (target.id === "cheats-close") {
+      setAdminToolsOpen(false);
       return;
     }
     if (target.id === "cheat-collisions") {

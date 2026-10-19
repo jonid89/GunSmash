@@ -1,73 +1,23 @@
 
 
+Coming Soon...
+New Building: Tar Pit. Makes Zombies slower when walking by it.
 
 
-Players start in different parts of the map.
-Zombies cap per night. (Important)
+UI enhancement
 
 
-
-
-Sounds: 
-
-The sounds should only apply to the current player (other players engagement doesn't need to sound on the current player).
-
-UI:
-UI_click.ogg (only on UI buttons, except close and weapon/building select )
-UI_close.ogg
-gems_claimed.ogg
-buy.ogg
-
-Towers firing:
-arrow_shot.ogg (arrowTower shot)
-cannonTower_shot.ogg
-mageTower_shot.ogg
-
-Buildings:
-building_cannotplace.ogg
-building_destroyed_sold.ogg
-building_place.ogg
-building_upgrade.ogg
-
-damage_received.ogg (player only)
-heal.ogg
-drink.ogg (potion)
-player_death.ogg
-
-Resources (when harvested)
-stone.ogg
-wood.ogg
-
-Weapons:
-arrow_shot.ogg (bow)
-hammer_swing.ogg
-staff_shot.ogg
-swing.ogg
-fireball_shot.ogg 
-
-Foes attacks:
-dog_attack.ogg
-zombiePuker_puke.ogg
-zombieTank_attack.ogg (tank and bigTank)
-fireball_shot.ogg (warlock attack)
-zombie_attack.ogg (most zombies, unless there is another sound)
-zombie_died.ogg (when zombies are killed)
-zombie_died2.ogg (skeleton, dog, bigDog)
+Gems and weapons unlock persist on log in.
 
 
 
-
-
-
+Sounds:
 Player death
-
-Optional later (not v1): night sting, Castle destroyed
-
-
+Optional later (not v1): night start (howl)
+pickaxe swing
 
 
 
-UI
 
 
 Aesthetics: Can purchase with Gems
@@ -127,8 +77,6 @@ Idea: Zombies spawn only from the middle and players cannot build in the middle.
 
 Buildings
 Later:
-I have a list of new Buildings. (use placeholder sprites)
-New Building: Tar Pit. Makes Zombies slower when walking by it.
 New Building: Kinetic tower. It has a pushback effect similar to the mace, but on every direction. 
 New Building: Nomads tower. A tower that doesn't shoot, it's like a barrack from where up to 4 fighters come out to help. They stay outside. They stay within the Tower's range on random positions and attack any zombies that come within that range. They use melee attack. Zombies attack them but they can walk through anything (for simplicity). If they die, the tower regenerates them after a cooldown. 
 New Building: Dragon Tower. Has a dragon on top that shoots fire at zombies. Strongest tower, expensive. 
@@ -138,15 +86,15 @@ Weapons
 Later:
 Idea: Increase damage potion. Add a multiplicator to all damage temporarily, or is it difficult to implement?
 Idea: Sparkles. Throwing small fires that go in random direction. 
-Idea: Windwhilr. Makes wind all around that pushes enemies back. Low damage, big reach, pushes back 3 times, slow cooldown.
+Idea: Whirlwind. Makes wind all around that pushes enemies back. Low damage, big reach, pushes back 3 times, slow cooldown.
 
 
 Zombies
 Later:
 New Zombie: Zombie Bird. It flies. Does a lot of damage. Can only be attacked by range weapons and range towers.
-New Zombie: Necromancer. Stops at a large range and makes Skeletons appear.
-Later-Later:
 New Zombie: Zombie Spider. Similar to dogs but smaller.
+Later-Later:
+New Zombie: Necromancer. Stops at a large range and makes Skeletons appear. (Avoid farming?)
 New Zombie: Spider Mom. On death, small spiders come out of it.
 
 
@@ -170,4 +118,8 @@ Badges
 
 Classes:
 Knight, Wizard, Monk, Ninja.
+
+
+
+(low prio) If a building is placed on a decoration, remove the decoration.
 

@@ -1,3 +1,5 @@
+import { GAME_CONFIG } from "@zombs/shared";
+
 /**
  * Bright Plants vs. Zombies-style palette.
  * Sprites should stay light/grayscale; Pixi multiplies these tints on top.
@@ -92,6 +94,13 @@ export function toCss(color: number): string {
   return `#${color.toString(16).padStart(6, "0")}`;
 }
 
+export function toRgba(color: number, alpha: number): string {
+  const r = (color >> 16) & 0xff;
+  const g = (color >> 8) & 0xff;
+  const b = color & 0xff;
+  return `rgba(${r}, ${g}, ${b}, ${Math.min(1, Math.max(0, alpha))})`;
+}
+
 /** Blend two 0xRRGGBB colors. `t` is the weight of `to`. */
 export function mixRgb(from: number, to: number, t: number): number {
   const u = Math.min(1, Math.max(0, t));
@@ -128,4 +137,9 @@ export function applyPaletteToDocument(): void {
   for (const [name, color] of Object.entries(vars)) {
     root.setProperty(name, toCss(color));
   }
+  const ui = GAME_CONFIG.UI;
+  root.setProperty("--ui-notify", toCss(ui.notifyEdge));
+  root.setProperty("--ui-notify-glow", toRgba(ui.notifyGlow, ui.notifyGlowAlpha));
+  root.setProperty("--ui-action-fill", toRgba(ui.actionFill, ui.actionFillAlpha));
+  root.setProperty("--ui-action-edge", toCss(ui.actionEdge));
 }

@@ -42,20 +42,74 @@
       </div>
     </div>
     <div id="hud-top-left">
-      <div id="status">Starting…</div>
       <div id="zombie-counts">Normal: 0 | Fast: 0 | Tank: 0</div>
       <div id="debug">
         <div>FPS: <span id="debug-fps">—</span></div>
         <div>XY: <span id="debug-xy">—</span></div>
         <div>Ping: <span id="debug-ping">—</span></div>
       </div>
+      <div id="admin-tools">
+        <div id="cheats">
+          <div id="cheats-list">
+          <div id="kick-row">
+            <select id="kick-target" aria-label="Player to kick"></select>
+            <button type="button" id="cheat-kick">Kick</button>
+          </div>
+          <button type="button" data-cheat="/resources">Resources</button>
+          <button type="button" data-cheat="/gold">Gold</button>
+          <button type="button" data-cheat="/gems">Gems</button>
+          <button type="button" data-cheat="/god">God</button>
+          <button type="button" data-cheat="/day">Day</button>
+          <button type="button" data-cheat="/night">Night</button>
+          <div id="wave-row">
+            <input id="wave-input" type="number" min="1" value="1" />
+            <button type="button" id="set-wave">Set Wave</button>
+          </div>
+          <div id="kills-row">
+            <input id="kills-input" type="text" value="10" />
+            <button type="button" id="add-kills">Add kills</button>
+          </div>
+          <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
+          <button type="button" data-cheat="/spawnskeleton">Spawn skeleton</button>
+          <button type="button" data-cheat="/spawndog">Spawn dog</button>
+          <button type="button" data-cheat="/spawnpuker">Spawn puker</button>
+          <button type="button" data-cheat="/spawnboomer">Spawn boomer</button>
+          <button type="button" data-cheat="/spawntank">Spawn tank</button>
+          <button type="button" data-cheat="/spawnbigtank">Spawn big tank</button>
+          <button type="button" data-cheat="/spawnwarlock">Spawn warlock</button>
+          <button type="button" data-cheat="/spawnbigdog">Spawn big dog</button>
+          <button type="button" data-cheat="/clearzombies">Clear zombies</button>
+          <button type="button" data-cheat="/speed">Speed</button>
+          <button type="button" data-cheat="/wipebase">Wipe base</button>
+          <button type="button" id="cheat-collisions">Collisions</button>
+          <button type="button" id="cheat-heal">Heal</button>
+          </div>
+          <button type="button" id="cheats-close">Close cheats</button>
+        </div>
+        <div id="logs-wrap">
+          <button type="button" id="logs-toggle">Debug</button>
+          <aside id="logs" aria-label="Debug log">
+            <div id="logs-header">
+              <span>Debug log</span>
+              <button type="button" id="logs-close" aria-label="Close">✖️</button>
+            </div>
+            <div id="logs-panel">
+              <div id="logs-list"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
     </div>
     <div id="hud-bottom-left">
       <div id="team-hud" hidden></div>
+      <div id="local-hud">
       <div id="hp-row" class="hud-panel">
         <canvas id="hp-portrait" width="36" height="36" aria-hidden="true"></canvas>
         <div id="hp-meta">
-          <div>HP <span id="hp-label">100/100</span></div>
+          <div id="hp-label-row">
+            <div>HP <span id="hp-label">100/100</span></div>
+            <div id="kills-box">🧟‍♂️ <span id="kills">0</span></div>
+          </div>
           <div id="hp-bar"><div id="hp-fill"></div></div>
         </div>
         <div id="chat-wrap">
@@ -70,7 +124,7 @@
           <div>🪙 <span id="gold">0</span></div>
           <div>💎 <span id="gems">0</span></div>
         </div>
-        <div id="kills-box" class="hud-panel">🧟‍♂️ <span id="kills">0</span></div>
+      </div>
       </div>
     </div>
     <div id="boss-hud" hidden></div>
@@ -99,6 +153,9 @@
           <div>U - upgrade</div>
           <div>T - sell</div>
         </div>
+        <div id="session-status" class="settings-section">
+          <div id="status">Starting…</div>
+        </div>
       </div>
     </div>
     <div id="spawn-banner" hidden>Gather resources and build a base before the night...</div>
@@ -106,42 +163,6 @@
     <div id="auth-needed" hidden>Need Log-in</div>
     <div id="top-right">
       <button type="button" id="invite-copy">Copy Invite Link</button>
-    </div>
-    <div id="cheats">
-      <div id="cheats-list">
-      <div id="kick-row">
-        <select id="kick-target" aria-label="Player to kick"></select>
-        <button type="button" id="cheat-kick">Kick</button>
-      </div>
-      <button type="button" data-cheat="/resources">Resources</button>
-      <button type="button" data-cheat="/gold">Gold</button>
-      <button type="button" data-cheat="/gems">Gems</button>
-      <button type="button" data-cheat="/god">God</button>
-      <button type="button" data-cheat="/day">Day</button>
-      <button type="button" data-cheat="/night">Night</button>
-      <div id="wave-row">
-        <input id="wave-input" type="number" min="1" value="1" />
-        <button type="button" id="set-wave">Set Wave</button>
-      </div>
-      <div id="kills-row">
-        <input id="kills-input" type="text" value="10" />
-        <button type="button" id="add-kills">Add kills</button>
-      </div>
-      <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
-      <button type="button" data-cheat="/spawnskeleton">Spawn skeleton</button>
-      <button type="button" data-cheat="/spawndog">Spawn dog</button>
-      <button type="button" data-cheat="/spawnpuker">Spawn puker</button>
-      <button type="button" data-cheat="/spawnboomer">Spawn boomer</button>
-      <button type="button" data-cheat="/spawntank">Spawn tank</button>
-      <button type="button" data-cheat="/spawnbigtank">Spawn big tank</button>
-      <button type="button" data-cheat="/spawnwarlock">Spawn warlock</button>
-      <button type="button" data-cheat="/spawnbigdog">Spawn big dog</button>
-      <button type="button" data-cheat="/clearzombies">Clear zombies</button>
-      <button type="button" data-cheat="/speed">Speed</button>
-      <button type="button" data-cheat="/wipebase">Wipe base</button>
-      <button type="button" id="cheat-collisions">Collisions</button>
-      <button type="button" id="cheat-heal">Heal</button>
-      </div>
     </div>
     <div id="cycle-stack">
       <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
@@ -231,19 +252,19 @@
     </div>
     <div id="dock-stack">
       <button type="button" id="looks-toggle" title="Looks" aria-label="Looks">🎨</button>
-      <button type="button" id="quests-toggle" title="Quests" aria-label="Quests">📜<span class="dock-badge" hidden></span></button>
-      <button type="button" id="shop-toggle" title="Shop" aria-label="Shop">🛒<span class="dock-badge" hidden></span></button>
+      <button type="button" id="quests-toggle" title="Quests" aria-label="Quests">📜</button>
+      <button type="button" id="shop-toggle" title="Shop" aria-label="Shop">🛒</button>
       <button type="button" id="library-toggle" title="Library" aria-label="Library">📖</button>
       <button type="button" id="settings-toggle" title="Settings" aria-label="Settings" aria-expanded="false">⚙️</button>
     </div>
     <aside id="looks" aria-label="Looks">
       <div id="looks-header">
         <span>Looks</span>
-        <div id="looks-header-actions">
-          <button type="button" id="looks-close" aria-label="Close">✖️</button>
-          <button type="button" id="looks-login">Log In</button>
-          <button type="button" id="looks-account" hidden>Manage Account</button>
-        </div>
+        <button type="button" id="looks-close" aria-label="Close">✖️</button>
+      </div>
+      <div id="looks-header-actions">
+        <button type="button" id="looks-login">Log In</button>
+        <button type="button" id="looks-account" hidden>Manage Account</button>
       </div>
       <div id="looks-content"></div>
     </aside>
@@ -287,16 +308,6 @@
       </div>
       <button type="button" id="building-context-sell">Sell</button>
     </div>
-    <button type="button" id="logs-toggle">Debug</button>
-    <aside id="logs" aria-label="Debug log">
-      <div id="logs-header">
-        <span>Debug log</span>
-        <button type="button" id="logs-close" aria-label="Close">✖️</button>
-      </div>
-      <div id="logs-panel">
-        <div id="logs-list"></div>
-      </div>
-    </aside>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
