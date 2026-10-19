@@ -30,7 +30,7 @@ function applyUiScale(): void {
 function pickFontSize(): number {
   const width = window.innerWidth;
   const height = window.innerHeight;
-  let best = GAME_CONFIG.UI.scale.xs.fontSize;
+  let best: number = GAME_CONFIG.UI.scale.xs.fontSize;
   for (const grade of Object.values(GAME_CONFIG.UI.scale)) {
     if (width >= grade.minWidth && height >= grade.minHeight && grade.fontSize > best) {
       best = grade.fontSize;
