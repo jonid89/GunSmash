@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingFootprintCenter } from "@zombs/shared";
 import { Graphics, type Container } from "pixi.js";
 import { PALETTE } from "./palette";
 import { hudRootPx, syncUiScale } from "../ui/scale";
@@ -68,7 +68,8 @@ export function redrawMinimap(
     if (building.type !== BuildingType.CASTLE || !partyMatch) {
       continue;
     }
-    drawDot(map, building.x, building.y, PALETTE.minimap.castle, 4);
+    const origin = buildingFootprintCenter(building.type, building.x, building.y);
+    drawDot(map, origin.x, origin.y, PALETTE.minimap.castle, 4);
   }
 
   for (const [id, player] of players) {

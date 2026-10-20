@@ -5,6 +5,7 @@ import {
   buildingDef,
   buildingLevelAt,
   buildingLevelStats,
+  buildingCells,
   buildingOccupiesCell,
   clampToMap,
   isBuildingType,
@@ -57,13 +58,14 @@ export function applyBuildingPlacement(
     const stats = buildingLevelAt(intent.type, 1);
     const grid = snapToGrid(intent.x, intent.y);
     const snapped = clampToMap(grid.x, grid.y);
-    if (!isInsideBuildableMap(snapped.x, snapped.y)) {
+    const footprint = buildingCells(intent.type, snapped.x, snapped.y);
+    if (footprint.some((cell) => !isInsideBuildableMap(cell.x, cell.y))) {
       continue;
     }
     if (!withinReach(player.x, player.y, snapped.x, snapped.y)) {
       continue;
     }
-    if (cellOccupied(state, ctx.hash, snapped.x, snapped.y)) {
+    if (footprint.some((cell) => cellOccupied(state, ctx.hash, cell.x, cell.y))) {
       continue;
     }
     const partyId = player.partyId || sessionId;
@@ -104,7 +106,7 @@ export function applyBuildingPlacement(
     building.ownerId = sessionId;
     building.partyId = partyId;
     state.buildings.set(id, building);
-    ctx.hash.insertBuilding(id, building.x, building.y, partyId);
+    ctx.hash.insertBuilding(id, building.x, building.y, partyId, building.type);
     if (isCombatTower(intent.type)) {
       player.lifetimeTowersBuilt = Math.min(0xffffffff, (player.lifetimeTowersBuilt ?? 0) + 1);
     }
@@ -249,9 +251,9 @@ function findBuildingAt(
   x: number,
   y: number,
 ): { id: string; building: Building } | undefined {
-  for (const id of hash.nearbyBuildingIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE / 2)) {
+  for (const id of hash.nearbyBuildingIds(x, y, GAME_CONFIG.WORLD.GRID_SIZE)) {
     const building = state.buildings.get(id);
-    if (building && buildingOccupiesCell(x, y, building.x, building.y)) {
+    if (building && buildingOccupiesCell(x, y, building.x, building.y, building.type)) {
       return { id, building };
     }
   }

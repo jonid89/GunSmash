@@ -240,7 +240,7 @@ export function startShop(room: Room): () => void {
       owned: false,
       gold,
       gems,
-      iconFrame: "castle_stash.png",
+      iconFrame: "castle.png",
       busy: isShopBusy(),
     });
     fitShopActionButtons(content);

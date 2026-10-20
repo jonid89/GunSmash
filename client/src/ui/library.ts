@@ -5,7 +5,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual, towerRibbonTexture, towerRibbonTint } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerRibbon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -507,10 +507,18 @@ async function paintLook(
   const dest = canvas.width;
   if (look.kind === "building") {
     const visual = lookupBuildingVisual(look.visualId);
-    const size = Math.round(dest * 0.82 * visual.sizeScale);
-    sprite.texture = atlasTexture(visual.frame);
-    sprite.width = size;
-    sprite.height = size;
+    const texture = atlasTexture(visual.frame);
+    const max = Math.round(dest * 0.82);
+    const frameW = Math.max(1, texture.frame.width);
+    const frameH = Math.max(1, texture.frame.height);
+    sprite.texture = texture;
+    if (frameW >= frameH) {
+      sprite.width = max;
+      sprite.height = max * (frameH / frameW);
+    } else {
+      sprite.height = max;
+      sprite.width = max * (frameW / frameH);
+    }
     sprite.alpha = visual.alpha ?? 1;
   } else {
     sprite.destroy();
@@ -525,13 +533,12 @@ async function paintLook(
   sprite.position.set(dest / 2, dest / 2);
   app.stage.addChild(sprite);
   let ribbon: Sprite | undefined;
-  if (look.kind === "building" && isCombatTower(look.visualId)) {
-    ribbon = new Sprite(towerRibbonTexture());
-    ribbon.anchor.set(0.5);
-    ribbon.width = sprite.width;
-    ribbon.height = sprite.height;
-    ribbon.tint = towerRibbonTint(look.level ?? 1);
-    ribbon.position.set(dest / 2, dest / 2);
+  if (look.kind === "building" && (isCombatTower(look.visualId) || look.visualId === "stash00")) {
+    ribbon = new Sprite();
+    layoutTowerRibbon(ribbon, sprite, look.level ?? 1, look.visualId === "stash00");
+    if (look.visualId !== "stash00") {
+      ribbon.position.set(dest / 2, dest / 2);
+    }
     app.stage.addChild(ribbon);
   }
   app.render();

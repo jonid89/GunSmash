@@ -1,71 +1,71 @@
 {
   "frames": {
-    "wall00.png": {
+    "pickaxe.png": {
       "frame": {
         "x": 8,
         "y": 8,
-        "w": 684,
-        "h": 682
+        "w": 276,
+        "h": 376
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 684,
-        "h": 682
+        "w": 276,
+        "h": 376
       },
       "sourceSize": {
-        "w": 684,
-        "h": 682
+        "w": 276,
+        "h": 376
       },
       "pivot": {
         "x": 0.5,
         "y": 0.5
       }
     },
-    "wall01.png": {
+    "mageTower.png": {
       "frame": {
-        "x": 8,
-        "y": 706,
-        "w": 682,
-        "h": 684
+        "x": 300,
+        "y": 8,
+        "w": 215,
+        "h": 307
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 682,
-        "h": 684
+        "w": 215,
+        "h": 307
       },
       "sourceSize": {
-        "w": 682,
-        "h": 684
+        "w": 215,
+        "h": 307
       },
       "pivot": {
         "x": 0.5,
         "y": 0.5
       }
     },
-    "arrow_tower.png": {
+    "castle.png": {
       "frame": {
-        "x": 708,
-        "y": 8,
-        "w": 256,
-        "h": 256
+        "x": 8,
+        "y": 400,
+        "w": 277,
+        "h": 303
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 256,
-        "h": 256
+        "w": 277,
+        "h": 303
       },
       "sourceSize": {
-        "w": 256,
-        "h": 256
+        "w": 277,
+        "h": 303
       },
       "pivot": {
         "x": 0.5,
@@ -74,33 +74,33 @@
     },
     "cannon_tower.png": {
       "frame": {
-        "x": 708,
-        "y": 280,
-        "w": 256,
-        "h": 256
+        "x": 301,
+        "y": 331,
+        "w": 213,
+        "h": 260
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 256,
-        "h": 256
+        "w": 213,
+        "h": 260
       },
       "sourceSize": {
-        "w": 256,
-        "h": 256
+        "w": 213,
+        "h": 260
       },
       "pivot": {
         "x": 0.5,
         "y": 0.5
       }
     },
-    "castle_stash.png": {
+    "arrow_tower.png": {
       "frame": {
-        "x": 708,
-        "y": 552,
-        "w": 256,
+        "x": 531,
+        "y": 8,
+        "w": 211,
         "h": 256
       },
       "rotated": false,
@@ -108,59 +108,11 @@
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 256,
+        "w": 211,
         "h": 256
       },
       "sourceSize": {
-        "w": 256,
-        "h": 256
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    "mage_tower.png": {
-      "frame": {
-        "x": 706,
-        "y": 824,
-        "w": 256,
-        "h": 256
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 256,
-        "h": 256
-      },
-      "sourceSize": {
-        "w": 256,
-        "h": 256
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    "towers_ribbons.png": {
-      "frame": {
-        "x": 706,
-        "y": 1096,
-        "w": 256,
-        "h": 256
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 256,
-        "h": 256
-      },
-      "sourceSize": {
-        "w": 256,
+        "w": 211,
         "h": 256
       },
       "pivot": {
@@ -170,8 +122,8 @@
     },
     "tree.png": {
       "frame": {
-        "x": 980,
-        "y": 8,
+        "x": 8,
+        "y": 719,
         "w": 251,
         "h": 254
       },
@@ -192,10 +144,82 @@
         "y": 0.5
       }
     },
+    "wall01.png": {
+      "frame": {
+        "x": 531,
+        "y": 280,
+        "w": 206,
+        "h": 247
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 206,
+        "h": 247
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 247
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "right_click.png": {
+      "frame": {
+        "x": 530,
+        "y": 543,
+        "w": 200,
+        "h": 200
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 200,
+        "h": 200
+      },
+      "sourceSize": {
+        "w": 200,
+        "h": 200
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    "wall00.png": {
+      "frame": {
+        "x": 301,
+        "y": 607,
+        "w": 199,
+        "h": 198
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 199,
+        "h": 198
+      },
+      "sourceSize": {
+        "w": 199,
+        "h": 198
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
     "rock.png": {
       "frame": {
-        "x": 980,
-        "y": 278,
+        "x": 516,
+        "y": 759,
         "w": 180,
         "h": 181
       },
@@ -218,8 +242,8 @@
     },
     "zombieBoomer_cap.png": {
       "frame": {
-        "x": 980,
-        "y": 475,
+        "x": 275,
+        "y": 821,
         "w": 180,
         "h": 64
       },
@@ -242,8 +266,8 @@
     },
     "zombieDog_body.png": {
       "frame": {
-        "x": 980,
-        "y": 555,
+        "x": 758,
+        "y": 8,
         "w": 176,
         "h": 112
       },
@@ -266,8 +290,8 @@
     },
     "zombieSkeleton_head.png": {
       "frame": {
-        "x": 980,
-        "y": 683,
+        "x": 758,
+        "y": 136,
         "w": 175,
         "h": 121
       },
@@ -290,8 +314,8 @@
     },
     "zombieWarlock_hand.png": {
       "frame": {
-        "x": 980,
-        "y": 820,
+        "x": 712,
+        "y": 759,
         "w": 73,
         "h": 173
       },
@@ -314,8 +338,8 @@
     },
     "hero_head.png": {
       "frame": {
-        "x": 978,
-        "y": 1009,
+        "x": 758,
+        "y": 273,
         "w": 164,
         "h": 124
       },
@@ -338,8 +362,8 @@
     },
     "zombieBoomer_head.png": {
       "frame": {
-        "x": 978,
-        "y": 1149,
+        "x": 753,
+        "y": 413,
         "w": 164,
         "h": 124
       },
@@ -362,8 +386,8 @@
     },
     "zombieNormal_head.png": {
       "frame": {
-        "x": 1247,
-        "y": 8,
+        "x": 746,
+        "y": 553,
         "w": 164,
         "h": 124
       },
@@ -386,8 +410,8 @@
     },
     "zombiePuker_head.png": {
       "frame": {
-        "x": 1247,
-        "y": 148,
+        "x": 950,
+        "y": 8,
         "w": 164,
         "h": 145
       },
@@ -410,8 +434,8 @@
     },
     "zombieTank_head.png": {
       "frame": {
-        "x": 1069,
-        "y": 820,
+        "x": 949,
+        "y": 169,
         "w": 164,
         "h": 124
       },
@@ -434,7 +458,7 @@
     },
     "zombieWarlock_head.png": {
       "frame": {
-        "x": 1176,
+        "x": 938,
         "y": 309,
         "w": 164,
         "h": 124
@@ -458,7 +482,7 @@
     },
     "zombieWarlock_hood.png": {
       "frame": {
-        "x": 1176,
+        "x": 933,
         "y": 449,
         "w": 164,
         "h": 124
@@ -482,8 +506,8 @@
     },
     "spear.png": {
       "frame": {
-        "x": 1356,
-        "y": 309,
+        "x": 801,
+        "y": 693,
         "w": 26,
         "h": 161
       },
@@ -506,8 +530,8 @@
     },
     "bow.png": {
       "frame": {
-        "x": 1356,
-        "y": 486,
+        "x": 843,
+        "y": 693,
         "w": 40,
         "h": 156
       },
@@ -530,8 +554,8 @@
     },
     "fireball_fire.png": {
       "frame": {
-        "x": 1249,
-        "y": 658,
+        "x": 801,
+        "y": 870,
         "w": 155,
         "h": 93
       },
@@ -554,8 +578,8 @@
     },
     "zombieBoomer_body.png": {
       "frame": {
-        "x": 978,
-        "y": 1289,
+        "x": 972,
+        "y": 589,
         "w": 139,
         "h": 91
       },
@@ -578,8 +602,8 @@
     },
     "zombieBoomer_shirt.png": {
       "frame": {
-        "x": 1133,
-        "y": 1289,
+        "x": 972,
+        "y": 696,
         "w": 136,
         "h": 79
       },
@@ -602,8 +626,8 @@
     },
     "hammer.png": {
       "frame": {
-        "x": 1285,
-        "y": 767,
+        "x": 972,
+        "y": 791,
         "w": 69,
         "h": 134
       },
@@ -626,8 +650,8 @@
     },
     "arrow.png": {
       "frame": {
-        "x": 1370,
-        "y": 767,
+        "x": 899,
+        "y": 693,
         "w": 31,
         "h": 129
       },
@@ -650,8 +674,8 @@
     },
     "zombieWarlock_tunic.png": {
       "frame": {
-        "x": 1285,
-        "y": 917,
+        "x": 8,
+        "y": 989,
         "w": 125,
         "h": 111
       },
@@ -674,8 +698,8 @@
     },
     "staff.png": {
       "frame": {
-        "x": 1172,
-        "y": 589,
+        "x": 471,
+        "y": 821,
         "w": 28,
         "h": 123
       },
@@ -698,8 +722,8 @@
     },
     "hero_body.png": {
       "frame": {
-        "x": 1285,
-        "y": 1044,
+        "x": 972,
+        "y": 941,
         "w": 122,
         "h": 91
       },
@@ -722,8 +746,8 @@
     },
     "zombieNormal_body.png": {
       "frame": {
-        "x": 1285,
-        "y": 1151,
+        "x": 149,
+        "y": 989,
         "w": 122,
         "h": 91
       },
@@ -746,8 +770,8 @@
     },
     "zombieSkeleton_body.png": {
       "frame": {
-        "x": 1285,
-        "y": 1258,
+        "x": 287,
+        "y": 979,
         "w": 122,
         "h": 88
       },
@@ -770,8 +794,8 @@
     },
     "zombieTank_body.png": {
       "frame": {
-        "x": 8,
-        "y": 1406,
+        "x": 425,
+        "y": 979,
         "w": 122,
         "h": 91
       },
@@ -794,8 +818,8 @@
     },
     "zombieTank_shirt.png": {
       "frame": {
-        "x": 1285,
-        "y": 1362,
+        "x": 563,
+        "y": 979,
         "w": 122,
         "h": 79
       },
@@ -818,8 +842,8 @@
     },
     "zombiePuker_shirt.png": {
       "frame": {
-        "x": 146,
-        "y": 1406,
+        "x": 701,
+        "y": 979,
         "w": 119,
         "h": 79
       },
@@ -842,8 +866,8 @@
     },
     "zombieNormal_shirt.png": {
       "frame": {
-        "x": 1133,
-        "y": 1384,
+        "x": 836,
+        "y": 979,
         "w": 114,
         "h": 68
       },
@@ -866,8 +890,8 @@
     },
     "sword00.png": {
       "frame": {
-        "x": 706,
-        "y": 1396,
+        "x": 1057,
+        "y": 791,
         "w": 50,
         "h": 101
       },
@@ -882,30 +906,6 @@
       "sourceSize": {
         "w": 50,
         "h": 101
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    "pickaxe.png": {
-      "frame": {
-        "x": 772,
-        "y": 1396,
-        "w": 78,
-        "h": 94
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 78,
-        "h": 94
-      },
-      "sourceSize": {
-        "w": 78,
-        "h": 94
       },
       "pivot": {
         "x": 0.5,
@@ -914,8 +914,8 @@
     },
     "zombieDog_head.png": {
       "frame": {
-        "x": 866,
-        "y": 1368,
+        "x": 8,
+        "y": 1116,
         "w": 93,
         "h": 77
       },
@@ -938,8 +938,8 @@
     },
     "health_potion.png": {
       "frame": {
-        "x": 281,
-        "y": 1406,
+        "x": 149,
+        "y": 1096,
         "w": 54,
         "h": 85
       },
@@ -962,8 +962,8 @@
     },
     "zombieSkeleton_hand.png": {
       "frame": {
-        "x": 351,
-        "y": 1406,
+        "x": 219,
+        "y": 1096,
         "w": 66,
         "h": 83
       },
@@ -986,8 +986,8 @@
     },
     "fireball_ball.png": {
       "frame": {
-        "x": 1216,
-        "y": 589,
+        "x": 275,
+        "y": 901,
         "w": 80,
         "h": 53
       },
@@ -1010,8 +1010,8 @@
     },
     "zombiePuker_puke.png": {
       "frame": {
-        "x": 433,
-        "y": 1406,
+        "x": 301,
+        "y": 1086,
         "w": 66,
         "h": 78
       },
@@ -1032,10 +1032,34 @@
         "y": 0.5
       }
     },
+    "towers_ribbons.png": {
+      "frame": {
+        "x": 371,
+        "y": 901,
+        "w": 37,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 37,
+        "h": 60
+      },
+      "pivot": {
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
     "grass_deco.png": {
       "frame": {
-        "x": 1171,
-        "y": 728,
+        "x": 383,
+        "y": 1086,
         "w": 58,
         "h": 42
       },
@@ -1058,8 +1082,8 @@
     },
     "fireball_weapon.png": {
       "frame": {
-        "x": 515,
-        "y": 1406,
+        "x": 383,
+        "y": 1144,
         "w": 35,
         "h": 49
       },
@@ -1082,8 +1106,8 @@
     },
     "zombieNormal_hand.png": {
       "frame": {
-        "x": 515,
-        "y": 1471,
+        "x": 746,
+        "y": 693,
         "w": 38,
         "h": 21
       },
@@ -1106,8 +1130,8 @@
     },
     "zombieTank_hand.png": {
       "frame": {
-        "x": 866,
-        "y": 1468,
+        "x": 434,
+        "y": 1144,
         "w": 38,
         "h": 21
       },
@@ -1130,8 +1154,8 @@
     },
     "hero_leg.png": {
       "frame": {
-        "x": 1216,
-        "y": 658,
+        "x": 117,
+        "y": 1116,
         "w": 16,
         "h": 24
       },
@@ -1159,8 +1183,8 @@
     "image": "atlas.png",
     "format": "RGBA8888",
     "size": {
-      "w": 1419,
-      "h": 1505
+      "w": 1122,
+      "h": 1201
     },
     "scale": 1
   }

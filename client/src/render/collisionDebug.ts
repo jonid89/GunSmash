@@ -2,6 +2,7 @@ import {
   GAME_CONFIG,
   ResourceType,
   aabbFromCenter,
+  buildingAabb,
   buildingWalkableForPlayers,
   getHurtbox,
   playerHurtbox,
@@ -46,7 +47,7 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     const walkable = buildingWalkableForPlayers(building.type ?? "");
     drawBox(
       gfx,
-      aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE),
+      buildingAabb(building.type ?? "", building.x, building.y),
       walkable ? 0xa78bfa : 0x38bdf8,
     );
   });

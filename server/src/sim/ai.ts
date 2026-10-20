@@ -13,7 +13,7 @@ import {
   zombieHalfLen,
   zombieRadius,
   zombieStats,
-  aabbFromCenter,
+  buildingAabb,
   capsuleAabbGap,
   capsuleGap,
   playerHurtbox,
@@ -482,7 +482,7 @@ function buildingTargetsFromRefs(
   const out: SiegeTarget[] = [];
   const capsule = zombieCapsule(x, y, zombieType);
   for (const { id, building } of refs) {
-    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const box = buildingAabb(building.type, building.x, building.y);
     const dist = capsuleAabbGap(capsule, box);
     out.push({ kind: "building", id, building, dist, x: building.x, y: building.y });
   }
@@ -546,7 +546,7 @@ function contactingBuilding(
     if (!building) {
       continue;
     }
-    const box = hash.buildingAabbs.get(id) ?? aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const box = hash.buildingAabbs.get(id) ?? buildingAabb(building.type, building.x, building.y);
     const dist = capsuleAabbGap(capsule, box);
     if (dist <= bestDist) {
       bestDist = dist;

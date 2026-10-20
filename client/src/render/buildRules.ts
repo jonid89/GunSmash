@@ -1,5 +1,6 @@
 import {
   BuildingType,
+  buildingCells,
   buildingOccupiesCell,
   isInsideBuildableMap,
   isInsideCastleBuildArea,
@@ -22,7 +23,8 @@ export function canPreviewPlace(
   y: number,
   castle: { x: number; y: number } | undefined,
 ): boolean {
-  if (!isInsideBuildableMap(x, y)) {
+  const footprint = buildingCells(type, x, y);
+  if (footprint.some((cell) => !isInsideBuildableMap(cell.x, cell.y))) {
     return false;
   }
   if (type === BuildingType.CASTLE && castle) {
@@ -31,10 +33,10 @@ export function canPreviewPlace(
   if (type !== BuildingType.CASTLE && (!castle || !isInsideCastleBuildArea(x, y, castle.x, castle.y))) {
     return false;
   }
-  if (insideOtherPartyCastle(room, x, y)) {
+  if (footprint.some((cell) => insideOtherPartyCastle(room, cell.x, cell.y))) {
     return false;
   }
-  return !previewCellOccupied(room, x, y);
+  return footprint.every((cell) => !previewCellOccupied(room, cell.x, cell.y));
 }
 
 export function localCastle(room: Room): { x: number; y: number } | undefined {
@@ -52,8 +54,8 @@ export function localCastle(room: Room): { x: number; y: number } | undefined {
 
 function previewCellOccupied(room: Room, x: number, y: number): boolean {
   let blocked = false;
-  forEachMap(room.state.buildings, (building: { x?: number; y?: number }) => {
-    if (buildingOccupiesCell(x, y, building.x ?? 0, building.y ?? 0)) {
+  forEachMap(room.state.buildings, (building: { type?: string; x?: number; y?: number }) => {
+    if (buildingOccupiesCell(x, y, building.x ?? 0, building.y ?? 0, building.type ?? "")) {
       blocked = true;
     }
   });

@@ -1,4 +1,7 @@
 import {
+  BuildingType,
+  buildingCellsWide,
+  buildingFootprintCenter,
   buildingLevelStats,
   buildingVisualId,
   isCombatTower,
@@ -10,7 +13,7 @@ import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
 import { canPreviewPlace, localCastle } from "./buildRules";
 import { PALETTE } from "./palette";
-import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "./visualRegistry";
+import { layoutBuildingSprite, layoutTowerRibbon, lookupBuildingVisual } from "./visualRegistry";
 
 export function startBuildPreview(world: Container, grid: Graphics, room: Room): () => void {
   const castleRange = new Graphics();
@@ -45,15 +48,11 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     const visual = lookupBuildingVisual(buildingVisualId(type, 1));
     const castle = localCastle(room);
     const allowed = canPreviewPlace(room, type, cell.x, cell.y, castle);
-    layoutBuildingSprite(ghost, visual);
+    layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
     ghost.alpha = (allowed ? 0.5 : 0.28) * (visual.alpha ?? 1);
     ghost.tint = allowed ? 0xffffff : PALETTE.status.hpBad;
-    if (isCombatTower(type)) {
-      ribbon.texture = towerRibbonTexture();
-      ribbon.width = ghost.width;
-      ribbon.height = ghost.height;
-      ribbon.position.copyFrom(ghost.position);
-      ribbon.tint = towerRibbonTint(1);
+    if (isCombatTower(type) || type === BuildingType.CASTLE) {
+      layoutTowerRibbon(ribbon, ghost, 1, type === BuildingType.CASTLE);
       ribbon.alpha = allowed ? 0.5 : 0.28;
       ribbon.visible = true;
     } else {
@@ -66,7 +65,8 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     }
     castleRange.clear();
     if (castle) {
-      castleRange.position.set(castle.x, castle.y);
+      const origin = buildingFootprintCenter(BuildingType.CASTLE, castle.x, castle.y);
+      castleRange.position.set(origin.x, origin.y);
       castleRange
         .circle(0, 0, castleBuildRadius())
         .stroke({ width: 2, color: PALETTE.accent.gold, alpha: 0.4 });

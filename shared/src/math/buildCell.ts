@@ -1,5 +1,6 @@
 import { GAME_CONFIG } from "../GameConfig.js";
 import { ResourceType } from "../protocol.js";
+import { buildingCellsWide } from "../catalogs/buildings.js";
 import { playerHalfLen, playerRadius, zombieCapsule } from "../catalogs/zombies.js";
 import {
   aabbFromCenter,
@@ -13,8 +14,20 @@ export function buildCellAabb(x: number, y: number) {
   return aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
 }
 
-export function buildingOccupiesCell(cellX: number, cellY: number, buildingX: number, buildingY: number): boolean {
-  return buildingX === cellX && buildingY === cellY;
+export function buildingOccupiesCell(
+  cellX: number,
+  cellY: number,
+  buildingX: number,
+  buildingY: number,
+  type = "",
+): boolean {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const wide = buildingCellsWide(type);
+  if (cellY !== buildingY) {
+    return false;
+  }
+  const maxX = buildingX + (wide - 1) * cell;
+  return cellX >= buildingX && cellX <= maxX && (cellX - buildingX) % cell === 0;
 }
 
 export function resourceOccupiesCell(

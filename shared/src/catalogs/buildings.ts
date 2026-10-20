@@ -98,6 +98,46 @@ export function castleBuildRadius(): number {
   return GAME_CONFIG.BUILDINGS.castle.buildRadius;
 }
 
+/** Grid cells wide. Castle is two cells side by side; everything else is one. */
+export function buildingCellsWide(type: string): number {
+  return type === BuildingType.CASTLE ? 2 : 1;
+}
+
+/** World-space center of the collision footprint. `x,y` is the left cell center. */
+export function buildingFootprintCenter(type: string, x: number, y: number): { x: number; y: number } {
+  const extra = (buildingCellsWide(type) - 1) * (GAME_CONFIG.WORLD.GRID_SIZE / 2);
+  return { x: x + extra, y };
+}
+
+export function buildingAabb(type: string, x: number, y: number): {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+} {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const wide = buildingCellsWide(type);
+  const center = buildingFootprintCenter(type, x, y);
+  const halfW = (wide * cell) / 2;
+  const halfH = cell / 2;
+  return {
+    minX: center.x - halfW,
+    minY: center.y - halfH,
+    maxX: center.x + halfW,
+    maxY: center.y + halfH,
+  };
+}
+
+export function buildingCells(type: string, originX: number, originY: number): { x: number; y: number }[] {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const wide = buildingCellsWide(type);
+  const cells: { x: number; y: number }[] = [];
+  for (let i = 0; i < wide; i += 1) {
+    cells.push({ x: originX + i * cell, y: originY });
+  }
+  return cells;
+}
+
 export function isInsideCastleBuildArea(
   x: number,
   y: number,
@@ -105,8 +145,9 @@ export function isInsideCastleBuildArea(
   castleY: number,
 ): boolean {
   const radius = castleBuildRadius();
-  const dx = x - castleX;
-  const dy = y - castleY;
+  const origin = buildingFootprintCenter(BuildingType.CASTLE, castleX, castleY);
+  const dx = x - origin.x;
+  const dy = y - origin.y;
   return dx * dx + dy * dy <= radius * radius;
 }
 

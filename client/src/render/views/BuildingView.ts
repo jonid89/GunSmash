@@ -1,7 +1,7 @@
 import { Container, Graphics, Sprite } from "pixi.js";
-import { BuildingType, GAME_CONFIG, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
-import { layoutBuildingSprite, lookupBuildingVisual, towerRibbonTexture, towerRibbonTint } from "../visualRegistry";
+import { layoutBuildingSprite, layoutTowerRibbon, lookupBuildingVisual } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
@@ -30,18 +30,20 @@ export function createBuildingView(
   root.addChild(body);
 
   let ribbon: Sprite | undefined;
-  if (isCombatTower(type)) {
+  if (isCombatTower(type) || type === BuildingType.CASTLE) {
     ribbon = new Sprite();
-    applyTowerRibbon(ribbon, body, level);
+    layoutTowerRibbon(ribbon, body, level, type === BuildingType.CASTLE);
     root.addChild(ribbon);
   }
 
   const barY = body.y - body.height / 2 - 10;
   const hpBg = new Graphics();
+  hpBg.position.x = body.x;
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);
 
   const hpFill = new Graphics();
+  hpFill.position.x = body.x;
   root.addChild(hpFill);
   setBuildingHealthBar(hpFill, type, hp, barY, level);
 
@@ -50,7 +52,7 @@ export function createBuildingView(
     upgradeDot = new Graphics();
     upgradeDot.visible = false;
     root.addChildAt(upgradeDot, 0);
-    layoutUpgradeHalo(upgradeDot, body);
+    layoutUpgradeHalo(upgradeDot);
   }
 
   return {
@@ -91,11 +93,12 @@ export function setBuildingAppearance(
   level: number,
 ): void {
   applyBuildingSprite(view.body, type, level);
+  view.hpFill.position.x = view.body.x;
   if (view.ribbon) {
-    applyTowerRibbon(view.ribbon, view.body, level);
+    layoutTowerRibbon(view.ribbon, view.body, level, type === BuildingType.CASTLE);
   }
   if (view.upgradeDot) {
-    layoutUpgradeHalo(view.upgradeDot, view.body);
+    layoutUpgradeHalo(view.upgradeDot);
   }
 }
 
@@ -105,7 +108,7 @@ export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void 
   }
   view.upgradeDot.visible = visible;
   if (visible) {
-    layoutUpgradeHalo(view.upgradeDot, view.body);
+    layoutUpgradeHalo(view.upgradeDot);
   }
 }
 
@@ -124,12 +127,13 @@ export function setBuildingHealthBar(
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
 }
 
-function layoutUpgradeHalo(halo: Graphics, body: Sprite): void {
+function layoutUpgradeHalo(halo: Graphics): void {
   const { castleGlow, castleGlowAlpha, castleGlowBlur } = GAME_CONFIG.UI;
-  const w = body.width;
-  const h = body.height;
-  const x = body.x - w / 2;
-  const y = body.y - h / 2;
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const w = cell * buildingCellsWide(BuildingType.CASTLE);
+  const h = cell;
+  const x = -cell / 2;
+  const y = -cell / 2;
   const blur = Math.max(0, castleGlowBlur);
   const steps = Math.max(4, Math.ceil(blur) + 2);
   const stroke = Math.max(1.2, (1 + blur) / steps * 2);
@@ -147,14 +151,6 @@ function layoutUpgradeHalo(halo: Graphics, body: Sprite): void {
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   const visual = lookupBuildingVisual(buildingVisualId(type, level));
-  layoutBuildingSprite(body, visual);
+  layoutBuildingSprite(body, visual, buildingCellsWide(type));
 }
 
-function applyTowerRibbon(ribbon: Sprite, body: Sprite, level: number): void {
-  ribbon.texture = towerRibbonTexture();
-  ribbon.anchor.set(0.5);
-  ribbon.width = body.width;
-  ribbon.height = body.height;
-  ribbon.position.copyFrom(body.position);
-  ribbon.tint = towerRibbonTint(level);
-}

@@ -3,7 +3,7 @@ import {
   MAX_RESOURCE_EXTENT,
   ResourceType,
   WeaponType,
-  aabbFromCenter,
+  buildingAabb,
   buildingLevelStats,
   closestPointOnAabb,
   playerWeaponLevel,
@@ -99,7 +99,7 @@ function repairOwnedBuildingsInCone(
     if ((building.partyId || building.ownerId) !== (player.partyId || player.id)) {
       continue;
     }
-    const box = aabbFromCenter(building.x, building.y, GAME_CONFIG.WORLD.GRID_SIZE);
+    const box = buildingAabb(building.type, building.x, building.y);
     const point = closestPointOnAabb(player.x, player.y, box);
     const dx = point.x - player.x;
     const dy = point.y - player.y;

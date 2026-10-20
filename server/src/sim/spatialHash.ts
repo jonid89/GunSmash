@@ -1,4 +1,4 @@
-import { GAME_CONFIG, aabbFromCenter, playerExtent, resourceHashExtent, type Aabb } from "@zombs/shared";
+import { GAME_CONFIG, buildingAabb, playerExtent, resourceHashExtent, type Aabb } from "@zombs/shared";
 
 export type SpatialKind = "building" | "zombie" | "player" | "resource";
 
@@ -31,8 +31,8 @@ export class SpatialHash {
     this.cellSize = cellSize;
   }
 
-  insertBuilding(id: string, x: number, y: number, partyId = ""): void {
-    const aabb = aabbFromCenter(x, y, GAME_CONFIG.WORLD.GRID_SIZE);
+  insertBuilding(id: string, x: number, y: number, partyId = "", type = ""): void {
+    const aabb = buildingAabb(type, x, y);
     this.buildingAabbs.set(id, aabb);
     this.upsert("building", id, x, y, this.keysForAabb(aabb), partyId);
   }

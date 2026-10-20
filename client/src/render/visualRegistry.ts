@@ -46,13 +46,13 @@ const PLAYER_VISUAL: PlayerVisual = {
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: { sizeScale: 1, frame: "castle_stash.png" },
-  wall00: { sizeScale: 1.2, frame: "wall00.png" },
-  wall01: { sizeScale: 1.2, frame: "wall01.png" },
+  stash00: { sizeScale: 1, frame: "castle.png" },
+  wall00: { sizeScale: 1, frame: "wall00.png" },
+  wall01: { sizeScale: 1, frame: "wall01.png" },
   arrowTower: { sizeScale: 1, frame: "arrow_tower.png" },
-  mageTower: { sizeScale: 1, frame: "mage_tower.png" },
+  mageTower: { sizeScale: 1, frame: "mageTower.png" },
   cannonTower: { sizeScale: 1, frame: "cannon_tower.png" },
-  door00: { sizeScale: 1.2, frame: "wall00.png", alpha: 0.6 },
+  door00: { sizeScale: 1, frame: "wall00.png", alpha: 0.6 },
 };
 
 const TOWER_RIBBON_FRAME = "towers_ribbons.png";
@@ -76,7 +76,7 @@ const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombieWarlock: { size: 52, frame: "zombieNormal_body.png" },
 };
 
-const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1.2, frame: "wall00.png" };
+const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall00.png" };
 const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombieNormal_body.png" };
 const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword00.png" };
 
@@ -231,19 +231,19 @@ export function lookupBuildingVisual(visualId: string): BuildingVisual {
   return BUILDING_VISUALS[visualId] ?? FALLBACK_BUILDING;
 }
 
-/** Width is a fraction of one grid cell; height keeps the art ratio. Sprite bottom sits on the cell bottom. */
-export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual): void {
+/** Width fills `cellsWide` grid cells; height keeps the art ratio. Sprite bottom sits on the cell bottom. */
+export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cellsWide = 1): void {
   const cell = GAME_CONFIG.WORLD.GRID_SIZE;
   const texture = atlasTexture(visual.frame);
   sprite.texture = texture;
   sprite.anchor.set(0.5);
-  const width = cell * visual.sizeScale;
+  const width = cell * cellsWide * visual.sizeScale;
   const frameW = Math.max(1, texture.frame.width);
   const frameH = Math.max(1, texture.frame.height);
   sprite.width = width;
   sprite.height = width * (frameH / frameW);
   sprite.alpha = visual.alpha ?? 1;
-  sprite.position.set(0, offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
+  sprite.position.set((cellsWide - 1) * (cell / 2), offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
 }
 
 export function towerRibbonTexture(): Texture {
@@ -254,6 +254,29 @@ export function towerRibbonTint(level: number): number {
   const last = TOWER_RIBBON_TINTS.length - 1;
   const index = Math.min(last, Math.max(0, Math.round(level) - 1));
   return TOWER_RIBBON_TINTS[index] ?? PALETTE.buildings.ribbon.yellow;
+}
+
+/** Badge sized from its own art. Towers sit on the cell; Castle hangs from the sprite center. */
+export function layoutTowerRibbon(
+  ribbon: Sprite,
+  body: Sprite,
+  level: number,
+  onSprite = false,
+): void {
+  const texture = towerRibbonTexture();
+  ribbon.texture = texture;
+  ribbon.anchor.set(0.5);
+  const frameW = Math.max(1, texture.frame.width);
+  const frameH = Math.max(1, texture.frame.height);
+  const height = GAME_CONFIG.WORLD.GRID_SIZE * (onSprite ? 0.55 : 0.42);
+  ribbon.height = height;
+  ribbon.width = height * (frameW / frameH);
+  if (onSprite) {
+    ribbon.position.set(body.x, body.y + height / 2);
+  } else {
+    ribbon.position.set(body.x, 0);
+  }
+  ribbon.tint = towerRibbonTint(level);
 }
 
 export function lookupZombieVisual(visualId: string): ZombieVisual {
