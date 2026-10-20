@@ -50,7 +50,7 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     const allowed = canPreviewPlace(room, type, cell.x, cell.y, castle);
     layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
     ghost.alpha = (allowed ? 0.5 : 0.28) * (visual.alpha ?? 1);
-    ghost.tint = allowed ? 0xffffff : PALETTE.status.hpBad;
+    ghost.tint = allowed ? (visual.tint ?? 0xffffff) : PALETTE.status.hpBad;
     if (isCombatTower(type) || type === BuildingType.CASTLE) {
       layoutTowerRibbon(ribbon, ghost, 1, type === BuildingType.CASTLE);
       ribbon.alpha = allowed ? 0.5 : 0.28;

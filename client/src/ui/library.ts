@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
 import { Application, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
@@ -220,13 +220,17 @@ function renderTab(content: HTMLElement, current: LibraryTab): void {
 
 function renderBuildings(content: HTMLElement): void {
   for (const [type, def] of Object.entries(GAME_CONFIG.BUILDINGS)) {
-    if (!isBuildingType(type) || typeof def !== "object" || def === null || !("levels" in def)) {
+    if (!isBuildingType(type) || type === BuildingType.TAR_PIT || typeof def !== "object" || def === null || !("levels" in def)) {
       continue;
     }
     const extra: string[] = [];
     extra.push(`${buildingDisplayName(type)}: ${ownedCount(type)}/${buildingLimit(type)}`);
     if (buildingWalkableForPlayers(type)) {
       extra.push("Players walk through");
+    }
+    const zombieScale = buildingZombieSpeedScale(type);
+    if (zombieScale < 1) {
+      extra.push(`Zombies ${Math.round(zombieScale * 100)}% speed`);
     }
     const levels = def.levels as Record<string, BuildingLevelRow>;
     const discovered = discoveredLevels.get(type) ?? 1;
@@ -520,6 +524,7 @@ async function paintLook(
       sprite.width = max * (frameW / frameH);
     }
     sprite.alpha = visual.alpha ?? 1;
+    sprite.tint = visual.tint ?? 0xffffff;
   } else {
     sprite.destroy();
     if (look.visualId === "fireball00") {

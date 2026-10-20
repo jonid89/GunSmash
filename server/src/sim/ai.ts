@@ -3,6 +3,7 @@ import {
   GAME_CONFIG,
   clampToMap,
   isCombatTower,
+  buildingWalkableForZombies,
   zombieAttackCooldownSec,
   zombieAttackRange,
   zombieDef,
@@ -21,7 +22,7 @@ import {
 import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
-import { separateFromBuildings, separatePlayer } from "./collision.js";
+import { separateFromBuildings, separatePlayer, zombieSpeedScaleAt } from "./collision.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import { markPlayerDamaged, type RegenContext } from "./regen.js";
 import type { SpatialHash } from "./spatialHash.js";
@@ -143,7 +144,7 @@ export function chaseNearestPlayer(
       continue;
     }
 
-    const step = zombieStats(zombie.type).speed * DT;
+    const step = zombieStats(zombie.type).speed * DT * zombieSpeedScaleAt(state, hash, zombie.x, zombie.y, zombie.type);
     zombie.x += (dx / length) * step;
     zombie.y += (dy / length) * step;
     const separated = separateFromBuildings(
@@ -378,7 +379,7 @@ function nearestSiegeTarget(
     ),
     def.ranged
       ? buildingTargetsFromRefs(
-          buildingRefsFromIds(state, nearbyBuildingIds, (building) => isCombatTower(building.type)),
+          buildingRefsFromIds(state, nearbyBuildingIds, (building) => isRangedSiegeBuilding(building.type)),
           x,
           y,
           zombieType,
@@ -395,6 +396,10 @@ function nearestSiegeTarget(
     buildingTargetsFromRefs(partySiege?.stashes ?? [], x, y, zombieType),
     def.ranged ? buildingTargetsFromRefs(partySiege?.towers ?? [], x, y, zombieType) : [],
   );
+}
+
+function isRangedSiegeBuilding(type: string): boolean {
+  return isCombatTower(type) || type === BuildingType.TAR_PIT;
 }
 
 function pickSiegeTarget(
@@ -433,7 +438,7 @@ function indexSiegeBuildings(state: GameState): Map<string, { stashes: BuildingR
     }
     if (building.type === BuildingType.CASTLE) {
       bucket.stashes.push({ id, building });
-    } else if (isCombatTower(building.type)) {
+    } else if (isRangedSiegeBuilding(building.type)) {
       bucket.towers.push({ id, building });
     }
   }
@@ -543,7 +548,7 @@ function contactingBuilding(
   let bestDist = MELEE_CONTACT_EPS;
   for (const id of hash.nearbyBuildingIds(x, y, reach, partyId)) {
     const building = state.buildings.get(id);
-    if (!building) {
+    if (!building || buildingWalkableForZombies(building.type)) {
       continue;
     }
     const box = hash.buildingAabbs.get(id) ?? buildingAabb(building.type, building.x, building.y);

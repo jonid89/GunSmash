@@ -27,6 +27,9 @@ export function canPreviewPlace(
   if (footprint.some((cell) => !isInsideBuildableMap(cell.x, cell.y))) {
     return false;
   }
+  if (type === BuildingType.TAR_PIT) {
+    return false;
+  }
   if (type === BuildingType.CASTLE && castle) {
     return false;
   }

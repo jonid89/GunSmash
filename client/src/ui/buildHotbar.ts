@@ -44,6 +44,9 @@ export function getSelectedBuilding(): SelectedBuilding {
 }
 
 export function setSelectedBuilding(type: SelectedBuilding): void {
+  if (type === BuildingType.TAR_PIT) {
+    return;
+  }
   if (type !== BuildingType.CASTLE && !castleOwned) {
     return;
   }
@@ -374,7 +377,8 @@ function paintHotbarIcons(): void {
     if (!(canvas instanceof HTMLCanvasElement) || !type || !isBuildingType(type)) {
       continue;
     }
-    drawAtlasFrame(canvas, lookupBuildingVisual(buildingVisualId(type, 1)).frame, 54);
+    const visual = lookupBuildingVisual(buildingVisualId(type, 1));
+    drawAtlasFrame(canvas, visual.frame, 54, visual.tint);
   }
 }
 
@@ -464,11 +468,17 @@ function syncHotbarChrome(): void {
     button.classList.toggle("selected", selected);
   }
 
+  if (selectedType === BuildingType.TAR_PIT) {
+    selectedType = castleOwned ? BuildingType.WALL : BuildingType.CASTLE;
+    selectBuildingType(selectedType);
+  }
+
   const buildButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-build]");
   for (const button of buildButtons) {
     const type = button.dataset.build;
+    const comingSoon = type === BuildingType.TAR_PIT;
     const atMax = Boolean(type && isBuildingType(type) && ownedBuildingCount(type) >= buildingLimit(type));
-    const locked = (type !== BuildingType.CASTLE && !castleOwned) || atMax;
+    const locked = comingSoon || (type !== BuildingType.CASTLE && !castleOwned) || atMax;
     button.classList.toggle("locked", locked);
     button.disabled = locked;
     if (type && isBuildingType(type)) {
@@ -508,9 +518,14 @@ function showBuildCostTip(button: HTMLButtonElement): void {
     name.textContent = buildingDisplayName(type);
   }
   if (row instanceof HTMLElement) {
-    paintCostRow(row, { wood: stats.wood, stone: stats.stone, gold: stats.gold });
-    if (!row.childElementCount) {
-      row.textContent = "Free";
+    if (type === BuildingType.TAR_PIT) {
+      row.replaceChildren();
+      row.textContent = "Coming soon...";
+    } else {
+      paintCostRow(row, { wood: stats.wood, stone: stats.stone, gold: stats.gold });
+      if (!row.childElementCount) {
+        row.textContent = "Free";
+      }
     }
   }
   tip.hidden = false;

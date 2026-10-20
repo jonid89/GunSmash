@@ -7,6 +7,7 @@ export const BuildingType = {
   MAGE_TOWER: "mageTower",
   CANNON_TOWER: "cannonTower",
   DOOR: "door",
+  TAR_PIT: "tarPit",
 } as const;
 
 export type BuildingType = (typeof BuildingType)[keyof typeof BuildingType];
@@ -69,6 +70,26 @@ export function buildingWalkableForPlayers(type: string): boolean {
   }
   const def = GAME_CONFIG.BUILDINGS[type];
   return "walkable" in def && def.walkable === true;
+}
+
+export function buildingWalkableForZombies(type: string): boolean {
+  if (!isBuildingType(type)) {
+    return false;
+  }
+  const def = GAME_CONFIG.BUILDINGS[type];
+  return "zombieWalkable" in def && def.zombieWalkable === true;
+}
+
+/** 1 = no slow. Overlapping pits use the smallest scale (no stacking). */
+export function buildingZombieSpeedScale(type: string): number {
+  if (!isBuildingType(type)) {
+    return 1;
+  }
+  const def = GAME_CONFIG.BUILDINGS[type];
+  if ("zombieSpeedScale" in def && typeof def.zombieSpeedScale === "number") {
+    return def.zombieSpeedScale;
+  }
+  return 1;
 }
 
 export function buildingLevelAt(type: string, level: number): BuildingLevelStats | undefined {

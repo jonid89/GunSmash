@@ -51,7 +51,7 @@ export function applyBuildingPlacement(
     }
     delete input.buildIntent;
 
-    if (!isBuildingType(intent.type)) {
+    if (!isBuildingType(intent.type) || intent.type === BuildingType.TAR_PIT) {
       continue;
     }
     const def = buildingDef(intent.type);

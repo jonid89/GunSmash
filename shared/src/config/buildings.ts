@@ -126,4 +126,21 @@ export const BUILDINGS = {
       visualId: "door00",
     })),
   },
+  tarPit: {
+    displayName: "Tar Pit",
+    limit: 20,
+    walkable: true,
+    zombieWalkable: true,
+    zombieSpeedScale: 0.4,
+    levels: buildingLevels((level) => ({
+      wood: 8 * level,
+      stone: 8 * level,
+      gold: level === 1 ? 0 : 6 * level,
+      maxHp: 60 + 40 * level,
+      damage: 0,
+      cooldown: 0,
+      range: 0,
+      visualId: "tarPit",
+    })),
+  },
 } as const;

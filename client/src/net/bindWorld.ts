@@ -1,6 +1,6 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, heldVisualId, listGrassPatches, nextBuildingLevel } from "@zombs/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, buildingWalkableForPlayers, heldVisualId, listGrassPatches, nextBuildingLevel } from "@zombs/shared";
 import { fieldBind, getStateCallbacks, type FieldBind } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
@@ -375,7 +375,10 @@ function addBuilding(
   const view = createBuildingView(building.type, building.hp ?? 0, level);
   view.root.position.set(building.x, building.y);
   setPlantDepth(view.root, building.y + GAME_CONFIG.WORLD.GRID_SIZE / 2);
-  world.layers.entities.addChild(view.root);
+  const layer = buildingWalkableForPlayers(building.type)
+    ? world.layers.decorations
+    : world.layers.entities;
+  layer.addChild(view.root);
   world.buildingViews.set(id, view);
   view.lastHp = building.hp ?? 0;
   view.lastLevel = level;

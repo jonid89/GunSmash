@@ -145,6 +145,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.code === "Digit6") {
       if (getHotbarMode() === "WEAPONS") {
         setActiveTool("FIREBALL");
+      } else {
+        setSelectedBuilding(BuildingType.TAR_PIT);
       }
     }
     if (event.code === "Digit7") {

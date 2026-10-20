@@ -16,6 +16,7 @@ export type BuildingVisual = {
   sizeScale: number;
   frame: string;
   alpha?: number;
+  tint?: number;
 };
 
 export type ZombieVisual = {
@@ -53,6 +54,7 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   mageTower: { sizeScale: 1, frame: "mageTower.png" },
   cannonTower: { sizeScale: 1, frame: "cannon_tower.png" },
   door00: { sizeScale: 1, frame: "wall00.png", alpha: 0.6 },
+  tarPit: { sizeScale: 1, frame: "tar_pit.png" },
 };
 
 const TOWER_RIBBON_FRAME = "towers_ribbons.png";
@@ -243,6 +245,7 @@ export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cel
   sprite.width = width;
   sprite.height = width * (frameH / frameW);
   sprite.alpha = visual.alpha ?? 1;
+  sprite.tint = visual.tint ?? 0xffffff;
   sprite.position.set((cellsWide - 1) * (cell / 2), offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
 }
 

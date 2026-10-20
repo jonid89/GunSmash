@@ -9,6 +9,8 @@ export {
   buildingLevelStats,
   buildingMaxLevel,
   buildingWalkableForPlayers,
+  buildingWalkableForZombies,
+  buildingZombieSpeedScale,
   buildingVisualId,
   buildingAabb,
   buildingCells,

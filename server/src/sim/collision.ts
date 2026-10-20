@@ -3,7 +3,10 @@ import {
   ResourceType,
   aabbFromCenter,
   buildingWalkableForPlayers,
+  buildingWalkableForZombies,
+  buildingZombieSpeedScale,
   capsuleExtent,
+  capsuleOverlapsAabb,
   playerExtent,
   playerHalfLen,
   playerRadius,
@@ -32,7 +35,7 @@ export function separateFromBuildings(
   axis?: CapsuleAxis,
 ): { x: number; y: number } {
   const extent = capsuleExtent(radius, halfLen);
-  const boxes = hash.nearbyBuildingAabbs(x, y, extent + BUILDING_QUERY_PAD);
+  const boxes = nearbyZombieBlockingBuildingAabbs(state, hash, x, y, extent);
   const capsules = nearbyZombieCapsules(state, hash, x, y, extent, excludeZombieId);
   appendPlayerCapsules(state, hash, x, y, extent, capsules);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
@@ -53,6 +56,54 @@ export function separatePlayer(
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
+}
+
+export function zombieSpeedScaleAt(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  zombieType: number,
+): number {
+  const capsule = zombieCapsule(x, y, zombieType);
+  const extent = capsuleExtent(capsule.radius, capsule.halfLen);
+  let scale = 1;
+  for (const id of hash.nearbyBuildingIds(x, y, extent + BUILDING_QUERY_PAD)) {
+    const building = state.buildings.get(id);
+    if (!building) {
+      continue;
+    }
+    const next = buildingZombieSpeedScale(building.type);
+    if (next >= 1) {
+      continue;
+    }
+    const box = hash.buildingAabbs.get(id);
+    if (box && capsuleOverlapsAabb(capsule, box)) {
+      scale = Math.min(scale, next);
+    }
+  }
+  return scale;
+}
+
+function nearbyZombieBlockingBuildingAabbs(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  extent: number,
+): Aabb[] {
+  const boxes: Aabb[] = [];
+  for (const id of hash.nearbyBuildingIds(x, y, extent + BUILDING_QUERY_PAD)) {
+    const building = state.buildings.get(id);
+    if (!building || buildingWalkableForZombies(building.type)) {
+      continue;
+    }
+    const box = hash.buildingAabbs.get(id);
+    if (box) {
+      boxes.push(box);
+    }
+  }
+  return boxes;
 }
 
 function nearbyPlayerBlockingBuildingAabbs(
