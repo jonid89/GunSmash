@@ -26,6 +26,9 @@ export const SFX = {
     heal: 1,
     drink: 1,
     player_death: 1,
+    walk_on_door: 0.4,
+    equip: 0.3,
+    weapon_upgrade: 1,
     //Resources
     stone: 1,
     wood: 1.1,
@@ -33,6 +36,7 @@ export const SFX = {
     hammer_swing: 0.7,
     staff_shot: 1,
     swing: 0.3,
+    swing_pickaxe: 0.3,
     fireball_shot: 1, //warlock shot
     //Zombies
     dog_attack: 1,
@@ -41,5 +45,9 @@ export const SFX = {
     zombie_attack: 1.2,
     zombie_died: 1,
     zombie_died2: 1,
+    //Cycle
+    bossWave_start: 0.8,
+    day_start: 0.7,
+    night_start: 0.7,
   },
 } as const;

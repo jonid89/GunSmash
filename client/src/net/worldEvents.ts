@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, isWeaponType } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { playLocal, playOwned, SFX } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
@@ -95,6 +95,9 @@ export function createWorldEvents(room: Room) {
     },
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);
+      if (sessionId === room.sessionId && isWeaponType(item)) {
+        playLocal(SFX.weaponUpgrade);
+      }
     },
     onBuildingPlaced(building: { type?: string; ownerId?: string; partyId?: string; x?: number; y?: number }): void {
       if (isLocalPartyBuilding(room, building)) {

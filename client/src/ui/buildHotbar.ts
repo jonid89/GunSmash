@@ -2,6 +2,7 @@ import type { Room } from "@colyseus/sdk";
 import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
+import { playLocal, SFX } from "../audio";
 import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
 import { paintCostRow } from "./costIcons";
 import { selectBuildingType } from "./hud";
@@ -28,6 +29,7 @@ let castleOwned = false;
 let hotbarRoom: Room | undefined;
 let costTip: HTMLElement | undefined;
 const queuedWeaponFlash = new Set<string>();
+let weaponLevelsReady = false;
 
 const weaponLevels: Record<string, number> = {
   pickaxe: 1,
@@ -50,9 +52,13 @@ export function setSelectedBuilding(type: SelectedBuilding): void {
   if (type !== BuildingType.CASTLE && !castleOwned) {
     return;
   }
+  const already = type === selectedType && hotbarMode === "BUILDINGS";
   selectedType = type;
   setHotbarMode("BUILDINGS");
   selectBuildingType(type);
+  if (!already) {
+    playLocal(SFX.equip);
+  }
   for (const listener of listeners) {
     listener(type);
   }
@@ -122,7 +128,11 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "STAFF") {
     return;
   }
+  if (tool === activeTool) {
+    return;
+  }
   activeTool = tool;
+  playLocal(SFX.equip);
   syncHotbarChrome();
 }
 
@@ -224,9 +234,13 @@ export function setWeaponLevels(next: Partial<typeof weaponLevels>): void {
     const prev = weaponLevels[id] ?? 1;
     if (level > prev) {
       flashWeaponGain(id);
+      if (weaponLevelsReady) {
+        playLocal(SFX.weaponUpgrade);
+      }
     }
   }
   Object.assign(weaponLevels, next);
+  weaponLevelsReady = true;
   syncHotbarChrome();
 }
 

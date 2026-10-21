@@ -19,12 +19,19 @@ export const SFX = {
   heal: "heal",
   drink: "drink",
   playerDeath: "player_death",
+  walkOnDoor: "walk_on_door",
+  equip: "equip",
+  weaponUpgrade: "weapon_upgrade",
   stone: "stone",
   wood: "wood",
   hammerSwing: "hammer_swing",
   staffShot: "staff_shot",
   swing: "swing",
+  swingPickaxe: "swing_pickaxe",
   fireballShot: "fireball_shot",
+  bossWaveStart: "bossWave_start",
+  dayStart: "day_start",
+  nightStart: "night_start",
   dogAttack: "dog_attack",
   zombiePukerPuke: "zombiePuker_puke",
   zombieTankAttack: "zombieTank_attack",
@@ -91,8 +98,8 @@ export function setListenerPosition(x: number, y: number): void {
   listenerY = y;
 }
 
-export function playLocal(id: SfxId): void {
-  playBuffer(id, "local");
+export function playLocal(id: SfxId): boolean {
+  return playBuffer(id, "local");
 }
 
 export function playWorld(id: SfxId, x: number, y: number): void {
@@ -132,7 +139,7 @@ export function sfxForShot(weapon: string): SfxId {
 
 export function sfxForSwing(weapon: string): SfxId | undefined {
   if (weapon === "pickaxe") {
-    return undefined;
+    return SFX.swingPickaxe;
   }
   if (weapon === "hammer") {
     return SFX.hammerSwing;
@@ -176,15 +183,15 @@ export function sfxForHarvest(resource: string): SfxId {
   return resource === "stone" ? SFX.stone : SFX.wood;
 }
 
-function playBuffer(id: SfxId, bus: "local" | "world"): void {
+function playBuffer(id: SfxId, bus: "local" | "world"): boolean {
   if (clipVolume(id) <= 0) {
-    return;
+    return false;
   }
   const audio = getContext();
   const buffer = buffers.get(id);
   const dest = bus === "local" ? clipLocal.get(id) : clipWorld.get(id);
   if (!audio || !dest || !buffer) {
-    return;
+    return false;
   }
   const source = audio.createBufferSource();
   source.buffer = buffer;
@@ -196,6 +203,7 @@ function playBuffer(id: SfxId, bus: "local" | "world"): void {
     };
   }
   source.start();
+  return true;
 }
 
 function clipVolume(id: SfxId): number {

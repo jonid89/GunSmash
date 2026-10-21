@@ -19,8 +19,11 @@ export function startAudioControls(): () => void {
       playLocal(SFX.uiClose);
       return;
     }
-    if (button.classList.contains("shop-buy") || button.classList.contains("shop-upgrade")) {
+    if (button.classList.contains("shop-buy")) {
       playLocal(SFX.buy);
+      return;
+    }
+    if (button.classList.contains("shop-upgrade")) {
       return;
     }
     if (button.classList.contains("quest-claim")) {

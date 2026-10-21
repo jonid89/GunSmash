@@ -212,8 +212,9 @@ export function capsuleOverlapsAabb(capsule: Capsule, box: Aabb): boolean {
 
 export function capsuleAabbGap(capsule: Capsule, box: Aabb): number {
   const sample = closestSpineToAabb(capsule, box);
-  const onBox = closestPointOnAabb(sample.x, sample.y, box);
-  return Math.max(0, Math.hypot(onBox.x - sample.x, onBox.y - sample.y) - capsule.radius);
+  const clampedX = Math.min(box.maxX, Math.max(box.minX, sample.x));
+  const clampedY = Math.min(box.maxY, Math.max(box.minY, sample.y));
+  return Math.max(0, Math.hypot(sample.x - clampedX, sample.y - clampedY) - capsule.radius);
 }
 
 export function resolveCapsuleAabb(capsule: Capsule, box: Aabb): { x: number; y: number } {
