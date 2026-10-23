@@ -9,7 +9,7 @@ const MARGIN_REM = 0.5;
 const DOT = 3;
 const MINIMAP_MS = 125;
 
-type Pos = { x: number; y: number; partyId?: string };
+type Pos = { x: number; y: number; partyId?: string; isConnected?: boolean };
 type BuildingLike = { type: string; x: number; y: number; ownerId?: string; partyId?: string };
 
 export function startMinimapLoop(
@@ -77,6 +77,9 @@ export function redrawMinimap(
       continue;
     }
     if (!partyId || player.partyId !== partyId) {
+      continue;
+    }
+    if (player.isConnected === false) {
       continue;
     }
     drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);

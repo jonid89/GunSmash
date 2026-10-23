@@ -58,6 +58,7 @@ export const Player = schema(
     isAuthenticated: t.boolean(),
     isAdmin: t.boolean().view(),
     isDead: t.boolean(),
+    isConnected: t.boolean(),
   },
   "Player",
 );

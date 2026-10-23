@@ -9,7 +9,7 @@ const DEATH_MS = 3000;
 const reviveAt = new WeakMap<GameState, Map<string, number>>();
 
 export function playerCanAct(player: Player): boolean {
-  return !player.isDead && player.hp > 0;
+  return player.isConnected && !player.isDead && player.hp > 0;
 }
 
 export function collectPlayerDeaths(state: GameState, godMode: Set<string>): PlayerDeadEvent[] {
@@ -17,7 +17,7 @@ export function collectPlayerDeaths(state: GameState, godMode: Set<string>): Pla
   const timers = timersFor(state);
   const now = Date.now();
   for (const [sessionId, player] of state.players) {
-    if (godMode.has(sessionId) || player.hp > 0 || player.isDead) {
+    if (godMode.has(sessionId) || !player.isConnected || player.hp > 0 || player.isDead) {
       continue;
     }
     player.isDead = true;
@@ -59,7 +59,9 @@ export function respawnDeadPlayers(
     player.y = spawn.y;
     player.isDead = false;
     timers.delete(sessionId);
-    hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
+    if (player.isConnected) {
+      hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
+    }
   }
   return wiped;
 }

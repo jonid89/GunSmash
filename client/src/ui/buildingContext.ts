@@ -5,6 +5,7 @@ import {
   GAME_CONFIG,
   buildingDisplayName,
   buildingLevelStats,
+  buildingOccupiesCell,
   isBuildingType,
   nextBuildingLevel,
   castleGoldPerSecond,
@@ -58,7 +59,13 @@ export function consumeUpgradeIntent(): UpgradeIntent | undefined {
 export function ownedBuildingAt(room: Room, x: number, y: number): BuildingRecord | undefined {
   let match: BuildingRecord | undefined;
   room.state.buildings?.forEach((building: BuildingRecord) => {
-    if (building.x === x && building.y === y && isLocalPartyBuilding(room, building)) {
+    if (!isLocalPartyBuilding(room, building)) {
+      return;
+    }
+    if (typeof building.x !== "number" || typeof building.y !== "number") {
+      return;
+    }
+    if (buildingOccupiesCell(x, y, building.x, building.y, building.type ?? "")) {
       match = building;
     }
   });
@@ -222,16 +229,20 @@ function renderContext(): void {
       (player?.wood ?? 0) < next.stats.wood ||
       (player?.stone ?? 0) < next.stats.stone ||
       (player?.gold ?? 0) < next.stats.gold;
-    paintCostButton(
-      upgrade,
-      "(U) Upgrade",
-      {
-        wood: next.stats.wood,
-        stone: next.stats.stone,
-        gold: next.stats.gold,
-      },
-      { stacked: true },
-    );
+    if (gated) {
+      upgrade.textContent = `Need Castle Lvl ${next.level}.`;
+    } else {
+      paintCostButton(
+        upgrade,
+        "(U) Upgrade",
+        {
+          wood: next.stats.wood,
+          stone: next.stats.stone,
+          gold: next.stats.gold,
+        },
+        { stacked: true },
+      );
+    }
     upgrade.disabled = gated || unaffordable;
     upgrade.addEventListener("click", () => {
       if (typeof live.x !== "number" || typeof live.y !== "number") {

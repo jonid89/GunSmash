@@ -35,6 +35,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly sim = createSimContext();
   private readonly lastEmojiAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
+  private readonly reconnectWait = new Map<string, { reject: (reason?: unknown) => void }>();
   private readonly kicked = new Set<string>();
   private readonly clientIps = new Map<string, string>();
   private readonly packets = createPacketLimiter();
@@ -289,6 +290,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.isAuthenticated = false;
     player.isAdmin = false;
     player.isDead = false;
+    player.isConnected = true;
     this.state.players.set(client.sessionId, player);
     ensureParty(this.state, player.partyId);
     syncMaxWaveReached(this.state);
@@ -345,6 +347,9 @@ export class GameRoom extends Room<{ state: GameState }> {
       return;
     }
     const targetPlayer = this.state.players.get(targetId);
+    if (!targetPlayer) {
+      return;
+    }
     let target: Client | undefined;
     for (const entry of this.clients) {
       if (entry.sessionId === targetId) {
@@ -352,7 +357,8 @@ export class GameRoom extends Room<{ state: GameState }> {
         break;
       }
     }
-    if (!targetPlayer || !target) {
+    const reconnecting = this.reconnecting.has(targetId);
+    if (!target && !reconnecting) {
       return;
     }
     console.log("kick", {
@@ -360,10 +366,16 @@ export class GameRoom extends Room<{ state: GameState }> {
       byName: adminPlayer.name,
       target: targetId,
       name: targetPlayer.name,
+      reconnecting,
     });
     this.kicked.add(targetId);
-    target.send(MESSAGE.KICKED);
-    target.leave(CLOSE_KICKED);
+    this.reconnectWait.get(targetId)?.reject("kicked");
+    if (target) {
+      target.send(MESSAGE.KICKED);
+      target.leave(CLOSE_KICKED);
+      return;
+    }
+    this.forgetPlayer(targetId);
   }
 
   private async waitForReconnect(client: Client): Promise<void> {
@@ -375,13 +387,17 @@ export class GameRoom extends Room<{ state: GameState }> {
       return;
     }
     this.reconnecting.add(client.sessionId);
-    this.idlePresence(client.sessionId);
+    this.parkPresence(client.sessionId);
+    const wait = this.allowReconnection(client, GAME_CONFIG.WORLD.RECONNECT_SECONDS);
+    this.reconnectWait.set(client.sessionId, { reject: (reason?: unknown) => wait.reject(reason) });
     try {
-      await this.allowReconnection(client, GAME_CONFIG.WORLD.RECONNECT_SECONDS);
+      await wait;
       this.restorePresence(client.sessionId);
       this.attachPrivateView(client);
     } catch {
-      // Window expired or room disposed. onLeave performs cleanup when this came from onDrop.
+      // Window expired, kicked, or room disposed. onLeave performs cleanup when this came from onDrop.
+    } finally {
+      this.reconnectWait.delete(client.sessionId);
     }
   }
 
@@ -391,7 +407,17 @@ export class GameRoom extends Room<{ state: GameState }> {
     if (!player) {
       return;
     }
+    player.isConnected = true;
     this.sim.hash.upsertPlayer(sessionId, player.x, player.y, undefined, player.partyId);
+    this.idlePresence(sessionId);
+  }
+
+  private parkPresence(sessionId: string): void {
+    const player = this.state.players.get(sessionId);
+    if (player) {
+      player.isConnected = false;
+    }
+    this.sim.hash.remove(sessionId);
     this.idlePresence(sessionId);
   }
 
@@ -433,6 +459,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     const partyId = this.state.players.get(sessionId)?.partyId || sessionId;
     this.kicked.delete(sessionId);
     this.reconnecting.delete(sessionId);
+    this.reconnectWait.delete(sessionId);
     this.state.players.delete(sessionId);
     this.sim.hash.remove(sessionId);
     this.sim.inputs.delete(sessionId);

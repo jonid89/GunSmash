@@ -53,7 +53,8 @@ function bindKickTargets(room: Room, select: HTMLSelectElement): void {
       const option = document.createElement("option");
       option.value = sessionId;
       const name = player.name?.trim() || "Survivor";
-      option.textContent = `${name} · ${sessionTag(sessionId)}`;
+      const away = player.isConnected === false ? " · away" : "";
+      option.textContent = `${name}${away} · ${sessionTag(sessionId)}`;
       options.push(option);
     }
     select.replaceChildren(...options);
@@ -165,6 +166,9 @@ export function startCheatPanel(room: Room): () => void {
     const command = target.dataset.cheat;
     if (!command) {
       return;
+    }
+    if (command === "/god" && localIsAdmin(room)) {
+      target.classList.toggle("selected");
     }
     sendCheat(room, { command });
   };

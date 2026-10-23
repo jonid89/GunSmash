@@ -401,7 +401,7 @@ function resolveCachedTarget(
 ): SiegeTarget | undefined {
   if (cached.kind === "player") {
     const player = state.players.get(cached.id);
-    if (!player || player.hp <= 0) {
+    if (!player || !player.isConnected || player.hp <= 0) {
       return undefined;
     }
     const dist = playerCapsuleGap(x, y, zombieType, player.x, player.y);
@@ -520,7 +520,7 @@ function indexSiegeBuildings(state: GameState): Map<string, { stashes: BuildingR
 function indexLivingPlayers(state: GameState): Map<string, Player[]> {
   const byParty = new Map<string, Player[]>();
   for (const player of state.players.values()) {
-    if (player.hp <= 0) {
+    if (!player.isConnected || player.hp <= 0) {
       continue;
     }
     const partyId = player.partyId || player.id;
@@ -576,7 +576,7 @@ function livingPlayerTargetsFromIds(
   const out: SiegeTarget[] = [];
   for (const id of ids) {
     const player = state.players.get(id);
-    if (!player || player.hp <= 0) {
+    if (!player || !player.isConnected || player.hp <= 0) {
       continue;
     }
     const dist = playerCapsuleGap(x, y, zombieType, player.x, player.y);

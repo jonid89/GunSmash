@@ -42,8 +42,13 @@ export function applyCheat(
     return undefined;
   }
   if (command === "/god") {
-    godMode.add(sessionId);
-    player.hp = GOD_HP;
+    if (godMode.has(sessionId)) {
+      godMode.delete(sessionId);
+      player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
+    } else {
+      godMode.add(sessionId);
+      player.hp = GOD_HP;
+    }
     return undefined;
   }
   const party = ensureParty(state, player.partyId || sessionId);

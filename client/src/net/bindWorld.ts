@@ -19,7 +19,7 @@ import {
 } from "./schemaMaps";
 import { playWorld, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -125,6 +125,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   setPlayerNameTag(view, player.name);
   setPlayerHeldVisual(view, heldVisualId(player.weapon));
   setPlayerDead(view, Boolean(player.isDead));
+  setPlayerAway(view, player.isConnected === false);
   let lastHp = player.hp ?? 0;
   let lastWeapon = player.weapon ?? "pickaxe";
   let lastName = player.name ?? "";
@@ -160,6 +161,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     }
     lastHp = hp;
     setPlayerDead(view, Boolean(player.isDead));
+    setPlayerAway(view, player.isConnected === false);
     if (sessionId === room.sessionId) {
       events.onLocalPlayerHud(player, hp);
     }

@@ -59,6 +59,7 @@ export type PlayerView = {
   movingUntil: number;
   deadUntil: number;
   isDead: boolean;
+  isAway: boolean;
   swingUntil: number;
   swingFrom: number;
   swingTo: number;
@@ -217,6 +218,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     movingUntil: 0,
     deadUntil: 0,
     isDead: false,
+    isAway: false,
     swingUntil: 0,
     swingFrom: REST_WEAPON,
     swingTo: REST_WEAPON,
@@ -545,23 +547,24 @@ export function playPlayerSwingAt(
   startConeSwing(closest, aim, coneRad, slashRadius);
 }
 
+function syncPlayerLivingVisible(view: PlayerView, now: number): void {
+  view.living.visible = !view.isAway && !view.isDead && now >= view.deadUntil;
+}
+
 export function setPlayerDead(view: PlayerView, isDead: boolean): void {
   view.isDead = isDead;
-  if (isDead) {
-    view.living.visible = false;
-  } else if (performance.now() >= view.deadUntil) {
-    view.living.visible = true;
-  }
+  syncPlayerLivingVisible(view, performance.now());
+}
+
+export function setPlayerAway(view: PlayerView, away: boolean): void {
+  view.isAway = away;
+  syncPlayerLivingVisible(view, performance.now());
 }
 
 export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
-    if (view.isDead || now < view.deadUntil) {
-      view.living.visible = false;
-    } else {
-      view.living.visible = true;
-    }
-    if (view.isDead || now < view.deadUntil) {
+    syncPlayerLivingVisible(view, now);
+    if (view.isAway || view.isDead || now < view.deadUntil) {
       view.slash.clear();
       continue;
     }

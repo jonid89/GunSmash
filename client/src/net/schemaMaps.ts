@@ -56,6 +56,7 @@ export type PlayerLike = PosLike & {
   isAuthenticated?: boolean;
   isAdmin?: boolean;
   isDead?: boolean;
+  isConnected?: boolean;
 };
 
 export function forEachMap<T>(
@@ -78,7 +79,7 @@ export function iterateMap<T>(
 }
 
 export const PLAYER_POSE_FIELDS = ["x", "y", "aim"] as const;
-export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead"] as const;
+export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead", "isConnected"] as const;
 export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor"] as const;
 export const PLAYER_LOOKS_FIELDS = [...PLAYER_APPEARANCE_FIELDS, "isAuthenticated"] as const;
 export const PLAYER_WALLET_FIELDS = ["wood", "stone", "gold", "gems"] as const;
