@@ -2,7 +2,7 @@ import { GAME_CONFIG } from "../GameConfig.js";
 
 export type PartyQuestId = keyof typeof GAME_CONFIG.PARTY_QUESTS;
 export type PartyQuestStat = (typeof GAME_CONFIG.PARTY_QUESTS)[PartyQuestId]["stat"];
-export type PartyQuestTier = { requirement: number; gems: number; gold: number };
+export type PartyQuestTier = { requirement: number; gems: number; gold?: number };
 
 export const PARTY_QUEST_CLAIMED_FIELD = {
   kill_zombies: "partyQuestKillZombies",

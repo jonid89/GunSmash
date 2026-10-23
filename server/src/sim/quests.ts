@@ -38,7 +38,8 @@ export async function applyQuestClaim(state: GameState, sessionId: string, paylo
       return;
     }
   }
-  player.gems = Math.min(UINT32_MAX, player.gems + tier.gems);
+  const gems = Number.isFinite(player.gems) ? player.gems : 0;
+  player.gems = Math.min(UINT32_MAX, gems + (Number.isFinite(tier.gems) ? tier.gems : 0));
   setClaimedCount(player, quest, claimed + 1);
 }
 

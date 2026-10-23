@@ -28,7 +28,8 @@ export function applyGoldIncome(state: GameState, gold: GoldContext): void {
       if (!gold.connectedIds.has(sessionId)) {
         continue;
       }
-      player.gold += amount;
+      const current = Number.isFinite(player.gold) ? player.gold : 0;
+      player.gold = Math.min(0xffffffff, current + amount);
     }
   }
 }

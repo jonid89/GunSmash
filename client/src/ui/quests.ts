@@ -390,7 +390,7 @@ function addPartyQuestCard(
   }
   for (const line of [
     `${def.description}: ${progress} / ${tier.requirement}`,
-    tier.gold > 0 ? `Reward ${tier.gems} gems, ${tier.gold} gold` : `Reward ${tier.gems} gems`,
+    (tier.gold ?? 0) > 0 ? `Reward ${tier.gems} gems, ${tier.gold} gold` : `Reward ${tier.gems} gems`,
     `Tier ${claimed + 1} of ${def.tiers.length}`,
   ]) {
     const row = document.createElement("div");

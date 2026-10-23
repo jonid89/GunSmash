@@ -99,8 +99,8 @@ export function applyPartyQuestClaim(state: GameState, sessionId: string, payloa
   if (partyQuestStat(party, quest) < tier.requirement) {
     return;
   }
-  player.gems = Math.min(UINT32_MAX, player.gems + tier.gems);
-  player.gold = Math.min(UINT32_MAX, player.gold + tier.gold);
+  player.gems = addWallet(player.gems, tier.gems);
+  player.gold = addWallet(player.gold, tier.gold);
   setClaimedCount(player, quest, claimed + 1);
 }
 
@@ -134,4 +134,10 @@ function parsePartyQuestId(payload: unknown): PartyQuestId | undefined {
 function namedPartyQuest(value: string): PartyQuestId | undefined {
   const id = value.trim().toLowerCase();
   return isPartyQuestId(id) ? id : undefined;
+}
+
+function addWallet(current: number, amount: number | undefined): number {
+  const base = Number.isFinite(current) ? current : 0;
+  const add = Number.isFinite(amount) ? Number(amount) : 0;
+  return Math.min(UINT32_MAX, Math.max(0, Math.floor(base + add)));
 }
