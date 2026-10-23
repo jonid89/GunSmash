@@ -1,4 +1,4 @@
-const BUILDING_MAX_LEVEL = 10;
+const BUILDING_MAX_LEVEL = 12;
 
 type BuildingLevelRow = {
   wood: number;
@@ -27,7 +27,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       return {
         wood: 15 * level,
         stone: 15 * level,
-        gold: (level > 1 ? 15 * (level - 2) : 0),
+        gold: (level > 1 ? 20 * (level - 2) : 0),
         maxHp: 120 + 60 * level,
         damage: 4 + 4 * level,
         cooldown: Math.max(200, 850 - 50 * level),
@@ -39,7 +39,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       return {
         wood: 20 + 10 * level,
         stone: 20 + 10 * level,
-        gold: 30 + 22 * level,
+        gold: 30 + 25 * level,
         maxHp: 100 + 50 * level,
         damage: 14 + 8 * level,
         cooldown: Math.max(400, 1100 - 50 * level),
@@ -50,7 +50,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
     const row: BuildingLevelRow = {
       wood: 20 + 5 * level,
       stone: 25 * level,
-      gold: 15 * level,
+      gold: 10 + 15 * level,
       maxHp: 140 + 70 * level,
       damage: 12 + 6 * level,
       cooldown: Math.max(500, 1500 - 50 * level),
@@ -64,7 +64,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
 
 export const BUILDINGS = {
   SELL_REFUND: 0.5,
-  MAX_LEVEL: 10,
+  MAX_LEVEL: 12,
   castle: {
     displayName: "Castle",
     limit: 1,
@@ -135,7 +135,7 @@ export const BUILDINGS = {
     levels: buildingLevels((level) => ({
       wood: 8 * level,
       stone: 8 * level,
-      gold: level === 1 ? 0 : 6 * level,
+      gold: level === 1 ? 0 : 15 * level,
       maxHp: 60 + 40 * level,
       damage: 0,
       cooldown: 0,

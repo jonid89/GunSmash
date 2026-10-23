@@ -39,7 +39,8 @@ export function separateFromBuildings(
   const capsules = nearbyZombieCapsules(state, hash, x, y, extent, excludeZombieId);
   appendPlayerCapsules(state, hash, x, y, extent, capsules);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
-  return separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules);
+  const packed = capsules.length >= 4 || boxes.length > 2;
+  return separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules, packed ? 3 : 1);
 }
 
 export function separatePlayer(
@@ -199,12 +200,13 @@ function separateAgainst(
   moving: Capsule,
   boxes: Aabb[],
   capsules: Capsule[],
+  passes = SEPARATION_PASSES,
 ): { x: number; y: number } {
   let x = moving.x;
   let y = moving.y;
   const radius = moving.radius;
   const halfLen = moving.halfLen;
-  for (let pass = 0; pass < SEPARATION_PASSES; pass += 1) {
+  for (let pass = 0; pass < passes; pass += 1) {
     for (const box of boxes) {
       const resolved = resolveCapsuleAabb(makeCapsule(x, y, radius, halfLen, moving.axis), box);
       x = resolved.x;

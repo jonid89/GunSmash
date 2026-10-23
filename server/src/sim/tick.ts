@@ -70,6 +70,7 @@ export function createSimContext(): SimContext {
       hash,
       spawn,
       boomerFuses,
+      tarPitCount: 0,
     },
     towerCooldowns: new Map(),
     godMode: new Set(),

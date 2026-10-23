@@ -52,6 +52,18 @@ export class SpatialHash {
     radius: number = GAME_CONFIG.ZOMBIES.RADIUS + GAME_CONFIG.ZOMBIES.HALF_LEN,
     partyId = "",
   ): void {
+    const existing = this.records.get(id);
+    if (
+      existing &&
+      existing.kind === "zombie" &&
+      existing.partyId === partyId &&
+      Math.floor(existing.x / this.cellSize) === Math.floor(x / this.cellSize) &&
+      Math.floor(existing.y / this.cellSize) === Math.floor(y / this.cellSize)
+    ) {
+      existing.x = x;
+      existing.y = y;
+      return;
+    }
     this.upsert("zombie", id, x, y, this.keysForCircle(x, y, radius), partyId);
   }
 

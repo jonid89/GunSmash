@@ -34,9 +34,17 @@ export type BuildingContext = {
   hash: SpatialHash;
   spawn: SpawnContext;
   boomerFuses: Map<string, number>;
+  tarPitCount: number;
 };
 
 const BUILD_REACH = 300;
+
+function trackTarPit(ctx: BuildingContext | undefined, type: string, delta: number): void {
+  if (!ctx || type !== BuildingType.TAR_PIT) {
+    return;
+  }
+  ctx.tarPitCount = Math.max(0, ctx.tarPitCount + delta);
+}
 
 export function applyBuildingPlacement(
   state: GameState,
@@ -107,6 +115,7 @@ export function applyBuildingPlacement(
     building.partyId = partyId;
     state.buildings.set(id, building);
     ctx.hash.insertBuilding(id, building.x, building.y, partyId, building.type);
+    trackTarPit(ctx, building.type, 1);
     if (isCombatTower(intent.type)) {
       player.lifetimeTowersBuilt = Math.min(0xffffffff, (player.lifetimeTowersBuilt ?? 0) + 1);
     }
@@ -147,6 +156,7 @@ export function applyBuildingSell(
     player.wood += Math.floor(stats.wood * refund);
     player.stone += Math.floor(stats.stone * refund);
     player.gold += Math.floor(stats.gold * refund);
+    trackTarPit(ctx, match.building.type, -1);
     state.buildings.delete(match.id);
     ctx.hash.remove(match.id);
     ctx.removals.push({
@@ -223,6 +233,7 @@ export function destroyDeadBuilding(
   }
 
   if (building.type !== BuildingType.CASTLE) {
+    trackTarPit(ctx, building.type, -1);
     state.buildings.delete(buildingId);
     ctx?.hash.remove(buildingId);
     ctx?.removals.push({ reason: "destroyed", x: building.x, y: building.y });
@@ -230,13 +241,14 @@ export function destroyDeadBuilding(
   }
 
   const partyId = building.partyId || building.ownerId;
-  const toRemove: { id: string; x: number; y: number }[] = [];
+  const toRemove: { id: string; x: number; y: number; type: string }[] = [];
   for (const [id, owned] of state.buildings) {
     if (buildingOwnedByParty(owned, partyId)) {
-      toRemove.push({ id, x: owned.x, y: owned.y });
+      toRemove.push({ id, x: owned.x, y: owned.y, type: owned.type });
     }
   }
   for (const item of toRemove) {
+    trackTarPit(ctx, item.type, -1);
     state.buildings.delete(item.id);
     ctx?.hash.remove(item.id);
     ctx?.removals.push({ reason: "destroyed", x: item.x, y: item.y });
@@ -298,13 +310,14 @@ export function removePartyBuildings(state: GameState, partyId: string, ctx?: Bu
   if (!partyId) {
     return;
   }
-  const toRemove: { id: string; x: number; y: number }[] = [];
+  const toRemove: { id: string; x: number; y: number; type: string }[] = [];
   for (const [id, owned] of state.buildings) {
     if (buildingOwnedByParty(owned, partyId)) {
-      toRemove.push({ id, x: owned.x, y: owned.y });
+      toRemove.push({ id, x: owned.x, y: owned.y, type: owned.type });
     }
   }
   for (const item of toRemove) {
+    trackTarPit(ctx, item.type, -1);
     state.buildings.delete(item.id);
     ctx?.hash.remove(item.id);
     ctx?.removals.push({ reason: "destroyed", x: item.x, y: item.y });

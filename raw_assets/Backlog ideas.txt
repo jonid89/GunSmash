@@ -1,10 +1,10 @@
 
+name character restrictions ??
 
-Coming Soon...
-New Building: Tar Pit. Makes Zombies slower when walking by it.
 
 
 UI enhancement
+The upgrade popup uses a plain text arrow -> to separate stats. Replace this with a graphical arrow icon and align.
 
 
 Gems and weapons unlock persist on log in.
@@ -31,6 +31,7 @@ Aesthetics: Can purchase with Gems
 
 
 Balancing and monetization.
+Payments.
 
 
 

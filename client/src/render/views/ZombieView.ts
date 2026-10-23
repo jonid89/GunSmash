@@ -36,6 +36,9 @@ const DEATH_FALL_Y = 22;
 const DEATH_SPLASH_UNIT = 0.32 / 3;
 
 const rigs = new Set<ZombieView>();
+const ANIM_RANGE_SQ = 1100 * 1100;
+let animFocusX = 0;
+let animFocusY = 0;
 
 type LegPair = {
   left: Sprite;
@@ -467,8 +470,19 @@ export function syncZombieRig(view: ZombieView, x: number, y: number): void {
   view.y = y;
 }
 
+export function setZombieAnimFocus(x: number, y: number): void {
+  animFocusX = x;
+  animFocusY = y;
+}
+
 export function tickZombieRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
+    const dx = view.x - animFocusX;
+    const dy = view.y - animFocusY;
+    const far = dx * dx + dy * dy > ANIM_RANGE_SQ;
+    if (far && now >= view.attackUntil && view.fuseUntil <= 0) {
+      continue;
+    }
     if (view.fuseUntil > 0) {
       const elapsed = view.fuseDuration - Math.max(0, view.fuseUntil - now);
       const t = Math.min(1, Math.max(0, elapsed / Math.max(1, view.fuseDuration)));

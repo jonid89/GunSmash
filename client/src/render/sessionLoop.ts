@@ -5,7 +5,7 @@ import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
 import { setLocalHeldVisual, tickPlayerRigs } from "./views/PlayerView";
-import { tickZombieRigs } from "./views/ZombieView";
+import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
 import { playLocal, setListenerPosition, SFX } from "../audio";
@@ -45,6 +45,7 @@ export function startSessionLoop(
     if (local) {
       followLocalPlayer(app, world, local.x, local.y);
       setListenerPosition(local.x, local.y);
+      setZombieAnimFocus(local.x, local.y);
       const steppedOnDoor = !local.isDead && (local.hp ?? 1) > 0 && playerOnDoor(room, local);
       if (steppedOnDoor && !onDoor) {
         playLocal(SFX.walkOnDoor);

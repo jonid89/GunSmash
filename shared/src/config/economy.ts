@@ -16,7 +16,7 @@ export const SHOP = {
 export const WEAPON_UPGRADES = {
   minStashLevel: 3,
   gems: {
-    pickaxe: 100,
+    pickaxe: 70,
     bow: 100,
     sword: 100,
     hammer: 200,
