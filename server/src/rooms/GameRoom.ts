@@ -18,9 +18,10 @@ import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase, forgetShopCooldown } from "../sim/shop.js";
 import { createPacketLimiter } from "../sim/packetRate.js";
 import { applyWeaponUpgrade } from "../sim/weaponUpgrade.js";
-import { applyAuthenticate, forgetClerkUser } from "../sim/auth.js";
+import { applyAuthenticate, clerkUserIdFor, forgetClerkUser } from "../sim/auth.js";
 import { applyLooks } from "../sim/looks.js";
 import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
+import { rememberPartyQuestClaims } from "../sim/partyQuestRoster.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
@@ -138,7 +139,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     });
 
     this.bindMessage(MESSAGE.CLAIM_PARTY_QUEST, (client, message: unknown) => {
-      applyPartyQuestClaim(this.state, client.sessionId, message);
+      applyPartyQuestClaim(this.state, client.sessionId, message, clerkUserIdFor(client.sessionId));
     });
 
     this.bindMessage(MESSAGE.EMOJI, (client, message: unknown) => {
@@ -456,7 +457,9 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   private forgetPlayer(sessionId: string): void {
-    const partyId = this.state.players.get(sessionId)?.partyId || sessionId;
+    const player = this.state.players.get(sessionId);
+    rememberPartyQuestClaims(player, clerkUserIdFor(sessionId));
+    const partyId = player?.partyId || sessionId;
     this.kicked.delete(sessionId);
     this.reconnecting.delete(sessionId);
     this.reconnectWait.delete(sessionId);

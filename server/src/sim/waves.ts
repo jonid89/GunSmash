@@ -56,11 +56,15 @@ export function beginWavePhase(state: GameState, phase: number): void {
 }
 
 export function spawnZombies(state: GameState, ctx: SpawnContext, hash: SpatialHash): void {
-  for (const [partyId, remaining] of ctx.cooldownByParty) {
-    ctx.cooldownByParty.set(partyId, Math.max(0, remaining - DT));
-  }
   if (state.wavePhase !== WAVES.PHASE_NIGHT || state.parties.size === 0) {
     return;
+  }
+  const stopMs = WAVES.SPAWN_STOP_BEFORE_END_MS;
+  if (stopMs > 0 && Date.now() >= state.phaseEndTime - stopMs) {
+    return;
+  }
+  for (const [partyId, remaining] of ctx.cooldownByParty) {
+    ctx.cooldownByParty.set(partyId, Math.max(0, remaining - DT));
   }
 
   const living = countZombiesByParty(state);

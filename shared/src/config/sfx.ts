@@ -40,8 +40,8 @@ export const SFX = {
     fireball_shot: 1, //warlock shot
     //Zombies
     dog_attack: 1,
-    zombiePuker_puke: 1,
-    zombieTank_attack: 1,
+    zombiePuker_puke: 0.7,
+    zombieTank_attack: 0.8,
     zombie_attack: 1.2,
     zombie_died: 1,
     zombie_died2: 1,

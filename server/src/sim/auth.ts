@@ -3,6 +3,7 @@ import type { AuthenticatePayload } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { stripPremiumLooks } from "./looks.js";
+import { restorePartyQuestClaims } from "./partyQuestRoster.js";
 
 const clerkUserIds = new Map<string, string>();
 let clerkClient: ClerkClient | undefined;
@@ -43,6 +44,7 @@ export async function applyAuthenticate(
     clerkUserIds.set(sessionId, userId);
     player.isAuthenticated = true;
     player.signupBonusReady = 1;
+    restorePartyQuestClaims(player, userId);
     await syncSignupBonusFromClerk(player, userId);
     console.log("auth, ok", sessionId, "sub", userId, "azp", claims.azp ?? "none");
   } catch (error) {

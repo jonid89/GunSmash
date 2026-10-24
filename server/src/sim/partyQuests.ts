@@ -9,6 +9,7 @@ import {
 import type { GameState } from "../state/GameState.js";
 import { Party } from "../state/Party.js";
 import type { Player } from "../state/Player.js";
+import { forgetPartyQuestRoster, rememberPartyQuestClaims } from "./partyQuestRoster.js";
 
 const UINT32_MAX = 0xffffffff;
 
@@ -43,6 +44,7 @@ export function forgetPartyIfEmpty(state: GameState, partyId: string): void {
     }
   }
   state.parties.delete(partyId);
+  forgetPartyQuestRoster(partyId);
 }
 
 export function addPartyQuestProgress(
@@ -78,7 +80,12 @@ export function connectedPartySize(state: GameState, partyId: string): number {
   return count;
 }
 
-export function applyPartyQuestClaim(state: GameState, sessionId: string, payload: unknown): void {
+export function applyPartyQuestClaim(
+  state: GameState,
+  sessionId: string,
+  payload: unknown,
+  userId?: string,
+): void {
   const player = state.players.get(sessionId);
   if (!player) {
     return;
@@ -102,6 +109,7 @@ export function applyPartyQuestClaim(state: GameState, sessionId: string, payloa
   player.gems = addWallet(player.gems, tier.gems);
   player.gold = addWallet(player.gold, tier.gold);
   setClaimedCount(player, quest, claimed + 1);
+  rememberPartyQuestClaims(player, userId);
 }
 
 function partyQuestStat(party: Party, quest: PartyQuestId): number {

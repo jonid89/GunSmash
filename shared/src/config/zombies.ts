@@ -32,6 +32,8 @@ export const WAVES = {
   NIGHT_SPAWN_TOTAL_MAX: 1000,
   SPAWN_COOLDOWN_MIN: 0.5,
   SPAWN_COOLDOWN_RANDOM: 1.5,
+  /** Stop night spawns this many ms before day. 0 = spawn until phase end. */
+  SPAWN_STOP_BEFORE_END_MS: 10000,
   /** Ring around the party Castle. Reroll if the point is off the map. */
   SPAWN_RADIUS_MIN: 750,
   SPAWN_RADIUS_MAX: 950,
