@@ -186,14 +186,6 @@
   opacity: 0.9;
   white-space: nowrap;
 }
-#debug {
-  display: none;
-  margin: 0;
-  font-size: 0.75em;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.85;
-  line-height: 1.45;
-}
 #cycle-stack {
   position: fixed;
   right: 0.5rem;
@@ -338,6 +330,8 @@
 }
 #mute,
 #invite-copy,
+#hud-login-open,
+#hud-account-open,
 #chat-toggle,
 .hud-placeholder {
   margin: 0;
@@ -403,6 +397,14 @@
   gap: 6px;
   margin-bottom: 8px;
 }
+#invite-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.invite-link-icon {
+  flex-shrink: 0;
+}
 #login-open,
 #account-open {
   margin: 0;
@@ -420,8 +422,21 @@
   flex-shrink: 0;
 }
 #login-open[hidden],
-#account-open[hidden] {
+#account-open[hidden],
+#hud-login-open[hidden],
+#hud-account-open[hidden] {
   display: none;
+}
+#settings-stats {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--ui-border, #3f3f46);
+  color: var(--ui-muted, #a1a1aa);
+  font-size: 0.625em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0.85;
 }
 #auth-privacy {
   margin: 0;

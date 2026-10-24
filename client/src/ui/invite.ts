@@ -9,8 +9,14 @@ export function startInviteButton(room: Room): void {
     return;
   }
 
+  const label = document.getElementById("invite-copy-label");
   const idle = "Copy Invite Link";
   let reset: number | undefined;
+  const setLabel = (text: string): void => {
+    if (label) {
+      label.textContent = text;
+    }
+  };
   button.addEventListener("click", () => {
     const local = room.state.players?.get(room.sessionId) as PlayerLike | undefined;
     const partyId = local?.partyId?.trim() ?? "";
@@ -25,12 +31,12 @@ export function startInviteButton(room: Room): void {
       } else {
         addErrorLog(`invite, copy failed, room: ${room.roomId}, party: ${partyId}`);
       }
-      button.textContent = ok ? "Copied!" : "Copy failed";
+      setLabel(ok ? "Copied!" : "Copy failed");
       if (reset !== undefined) {
         window.clearTimeout(reset);
       }
       reset = window.setTimeout(() => {
-        button.textContent = idle;
+        setLabel(idle);
       }, 1600);
     });
   });

@@ -4,8 +4,8 @@ import { formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/cler
 import { addErrorLog, addLog } from "./eventLog";
 
 export function startAuth(room: Room): () => void {
-  const loginBtn = document.getElementById("login-open");
-  const accountBtn = document.getElementById("account-open");
+  const loginBtns = [...document.querySelectorAll<HTMLButtonElement>(".auth-login")];
+  const accountBtns = [...document.querySelectorAll<HTMLButtonElement>(".auth-account")];
   const looksLogin = document.getElementById("looks-login");
   const looksAccount = document.getElementById("looks-account");
 
@@ -24,9 +24,13 @@ export function startAuth(room: Room): () => void {
     void openClerkUi("profile");
   };
 
-  loginBtn?.addEventListener("click", onLogin);
+  for (const btn of loginBtns) {
+    btn.addEventListener("click", onLogin);
+  }
   looksLogin?.addEventListener("click", onLogin);
-  accountBtn?.addEventListener("click", onAccount);
+  for (const btn of accountBtns) {
+    btn.addEventListener("click", onAccount);
+  }
   looksAccount?.addEventListener("click", onAccount);
 
   let unsubscribe: (() => void) | undefined;
@@ -48,9 +52,13 @@ export function startAuth(room: Room): () => void {
 
   return () => {
     unsubscribe?.();
-    loginBtn?.removeEventListener("click", onLogin);
+    for (const btn of loginBtns) {
+      btn.removeEventListener("click", onLogin);
+    }
     looksLogin?.removeEventListener("click", onLogin);
-    accountBtn?.removeEventListener("click", onAccount);
+    for (const btn of accountBtns) {
+      btn.removeEventListener("click", onAccount);
+    }
     looksAccount?.removeEventListener("click", onAccount);
   };
 }
@@ -97,8 +105,10 @@ async function sendSessionToken(room: Room): Promise<void> {
 
 function syncAuthButtons(signedIn: boolean): void {
   setHidden("login-open", signedIn);
+  setHidden("hud-login-open", signedIn);
   setHidden("looks-login", signedIn);
   setHidden("account-open", !signedIn);
+  setHidden("hud-account-open", !signedIn);
   setHidden("looks-account", !signedIn);
 }
 

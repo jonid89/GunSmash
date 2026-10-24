@@ -43,11 +43,6 @@
     </div>
     <div id="hud-top-left">
       <div id="zombie-counts">Normal: 0 | Fast: 0 | Tank: 0</div>
-      <div id="debug">
-        <div>FPS: <span id="debug-fps">—</span></div>
-        <div>XY: <span id="debug-xy">—</span></div>
-        <div>Ping: <span id="debug-ping">—</span></div>
-      </div>
       <div id="admin-tools">
         <div id="cheats">
           <div id="cheats-list">
@@ -132,8 +127,8 @@
       <div id="controls-hint-body">
         <div id="auth-controls" class="settings-section">
           <div id="auth-controls-row">
-            <button type="button" id="login-open">Sign Up / Log In</button>
-            <button type="button" id="account-open" hidden>Manage Account</button>
+            <button type="button" id="login-open" class="auth-login">Sign Up / Log In</button>
+            <button type="button" id="account-open" class="auth-account" hidden>Manage Account</button>
             <button type="button" id="controls-hint-close" aria-label="Close settings">✖️</button>
           </div>
           <p id="auth-privacy">Your email is strictly used for authentication. We never share your data or send spam.</p>
@@ -155,6 +150,11 @@
         </div>
         <div id="session-status" class="settings-section">
           <div id="status">Starting…</div>
+          <div id="settings-stats">
+            FPS <span id="debug-fps">—</span>
+            · Ping <span id="debug-ping">—</span>
+            · <span id="debug-xy">—</span>
+          </div>
         </div>
       </div>
     </div>
@@ -162,7 +162,20 @@
     <div id="tutorial-hint" hidden></div>
     <div id="auth-needed" hidden>Need Log-in</div>
     <div id="top-right">
-      <button type="button" id="invite-copy">Copy Invite Link</button>
+      <button type="button" id="invite-copy">
+        <svg class="invite-link-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            d="M6.4 9.6a3.2 3.2 0 0 0 4.53.13l1.6-1.6a3.2 3.2 0 0 0-4.53-4.53L7.2 4.4M9.6 6.4a3.2 3.2 0 0 0-4.53-.13l-1.6 1.6a3.2 3.2 0 1 0 4.53 4.53L8.8 11.6"
+          />
+        </svg>
+        <span id="invite-copy-label">Copy Invite Link</span>
+      </button>
+      <button type="button" id="hud-login-open" class="auth-login">Sign Up / Log In</button>
+      <button type="button" id="hud-account-open" class="auth-account" hidden>Manage Account</button>
     </div>
     <div id="cycle-stack">
       <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
