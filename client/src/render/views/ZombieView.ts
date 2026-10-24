@@ -1,5 +1,5 @@
 import { ZombieType, zombieExtent, zombieVisualScale } from "@zombs/shared";
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
@@ -37,6 +37,10 @@ const DEATH_SPLASH_UNIT = 0.32 / 3;
 
 const rigs = new Set<ZombieView>();
 const ANIM_RANGE_SQ = 1100 * 1100;
+const KNOCK_DIST = 40;
+const KNOCK_MS = 120;
+const INTERP_MS = 55;
+const DUST_MS = 180;
 let animFocusX = 0;
 let animFocusY = 0;
 
@@ -81,6 +85,12 @@ export type ZombieView = {
   swingRot: number;
   deathSplash: boolean;
   hurtGen: number;
+  slideFromX: number;
+  slideFromY: number;
+  slideToX: number;
+  slideToY: number;
+  slideStart: number;
+  slideMs: number;
 };
 
 type ZombieLook = {
@@ -251,6 +261,12 @@ export function createZombieView(type = 0, track = true): ZombieView {
     swingRot: look.swingRot ?? WARLOCK_SWING_ROT,
     deathSplash: look.deathSplash !== false,
     hurtGen: 0,
+    slideFromX: 0,
+    slideFromY: 0,
+    slideToX: 0,
+    slideToY: 0,
+    slideStart: 0,
+    slideMs: 0,
   };
   if (track) {
     rigs.add(view);
@@ -446,28 +462,46 @@ export function destroyZombieView(view: ZombieView): void {
   }
 }
 
-export function syncZombieRig(view: ZombieView, x: number, y: number): void {
-  view.root.position.set(x, y);
-  setPlantDepth(view.root, y + view.plantExtent);
+export function syncZombieRig(view: ZombieView, x: number, y: number, fx?: Container): void {
   if (view.fuseUntil > 0) {
-    view.x = x;
-    view.y = y;
+    snapZombiePose(view, x, y);
     return;
   }
+  const fromX = view.root.x;
+  const fromY = view.root.y;
   const placed = view.x !== 0 || view.y !== 0;
-  const dx = x - view.x;
-  const dy = y - view.y;
-  const moved = Math.hypot(dx, dy) > MOVE_EPS;
-  if (placed && moved) {
-    view.movingUntil = performance.now() + 120;
-    if (Math.abs(dx) > 0.08) {
-      const facing = dx < 0 ? -1 : 1;
-      view.facing = facing;
-      view.figure.scale.set(facing * view.scale, view.scale);
-    }
+  const dx = x - fromX;
+  const dy = y - fromY;
+  const dist = Math.hypot(dx, dy);
+  if (!placed || dist <= MOVE_EPS) {
+    snapZombiePose(view, x, y);
+    return;
   }
-  view.x = x;
-  view.y = y;
+  const far =
+    (fromX - animFocusX) * (fromX - animFocusX) + (fromY - animFocusY) * (fromY - animFocusY) >
+    ANIM_RANGE_SQ;
+  if (far && dist <= KNOCK_DIST) {
+    snapZombiePose(view, x, y);
+    view.movingUntil = performance.now() + INTERP_MS;
+    return;
+  }
+  const now = performance.now();
+  const knock = dist > KNOCK_DIST;
+  view.slideFromX = fromX;
+  view.slideFromY = fromY;
+  view.slideToX = x;
+  view.slideToY = y;
+  view.slideStart = now;
+  view.slideMs = knock ? KNOCK_MS : INTERP_MS;
+  view.movingUntil = now + view.slideMs;
+  if (Math.abs(dx) > 0.08) {
+    const facing = dx < 0 ? -1 : 1;
+    view.facing = facing;
+    view.figure.scale.set(facing * view.scale, view.scale);
+  }
+  if (knock && !far && fx) {
+    spawnKnockDust(fx, fromX, fromY, dx / dist, dy / dist);
+  }
 }
 
 export function setZombieAnimFocus(x: number, y: number): void {
@@ -475,8 +509,66 @@ export function setZombieAnimFocus(x: number, y: number): void {
   animFocusY = y;
 }
 
+function snapZombiePose(view: ZombieView, x: number, y: number): void {
+  view.slideMs = 0;
+  view.x = x;
+  view.y = y;
+  view.root.position.set(x, y);
+  setPlantDepth(view.root, y + view.plantExtent);
+}
+
+function advanceZombieSlide(view: ZombieView, now: number): void {
+  if (view.slideMs <= 0) {
+    return;
+  }
+  const t = Math.min(1, (now - view.slideStart) / view.slideMs);
+  const u = t * t * (3 - 2 * t);
+  const x = view.slideFromX + (view.slideToX - view.slideFromX) * u;
+  const y = view.slideFromY + (view.slideToY - view.slideFromY) * u;
+  view.x = x;
+  view.y = y;
+  view.root.position.set(x, y);
+  setPlantDepth(view.root, y + view.plantExtent);
+  if (t >= 1) {
+    view.slideMs = 0;
+    view.x = view.slideToX;
+    view.y = view.slideToY;
+  }
+}
+
+function spawnKnockDust(fx: Container, x: number, y: number, nx: number, ny: number): void {
+  for (let i = 0; i < 3; i += 1) {
+    const dot = new Graphics();
+    const size = 2.5 + i * 1.2;
+    const spread = (i - 1) * 7;
+    const px = x - nx * 8 + ny * spread;
+    const py = y - ny * 8 - nx * spread;
+    dot.circle(0, 0, size).fill({ color: 0xc4b5a0, alpha: 0.75 });
+    dot.position.set(px, py);
+    fx.addChild(dot);
+    const started = performance.now();
+    const driftX = nx * (18 + i * 8);
+    const driftY = ny * (18 + i * 8);
+    const tick = (): void => {
+      if (dot.destroyed) {
+        return;
+      }
+      const t = Math.min(1, (performance.now() - started) / DUST_MS);
+      dot.alpha = 0.75 * (1 - t);
+      dot.position.set(px + driftX * t, py + driftY * t);
+      if (t < 1) {
+        window.requestAnimationFrame(tick);
+        return;
+      }
+      dot.destroy();
+    };
+    tick();
+  }
+}
+
 export function tickZombieRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
+    advanceZombieSlide(view, now);
     const dx = view.x - animFocusX;
     const dy = view.y - animFocusY;
     const far = dx * dx + dy * dy > ANIM_RANGE_SQ;

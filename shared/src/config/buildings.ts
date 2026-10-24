@@ -88,8 +88,8 @@ export const BUILDINGS = {
     levels: buildingLevels((level) => ({
       wood: level % 2 === 1 ? 10 * level : 0,
       stone: 5 * level,
-      gold: 10 * level,
-      maxHp: 150 + 120 * level,
+      gold: 5 * level,
+      maxHp: 150 + 80 * level,
       damage: 0,
       cooldown: 0,
       range: 0,
@@ -117,8 +117,8 @@ export const BUILDINGS = {
     walkable: true,
     levels: buildingLevels((level) => ({
       wood: level === 1 ? 10 : 6 * level,
-      stone: level === 1 ? 0 : 8 * level,
-      gold: level === 1 ? 0 : 8 * level,
+      stone: level === 1 ? 10 : 8 * level,
+      gold: level === 1 ? 10 : 8 * level,
       maxHp: 80 + (level - 1) * 60,
       damage: 0,
       cooldown: 0,

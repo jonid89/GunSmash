@@ -19,6 +19,7 @@ export function startSessionUi(
   room: Room,
   app: Application,
   world: Container,
+  fx: Container,
 ): void {
   startInviteButton(room);
   startTeamHud(room);
@@ -27,7 +28,7 @@ export function startSessionUi(
   startLibrary(room);
   startShop(room);
   startQuests(room);
-  startInputDispatch(room, world);
+  startInputDispatch(room, world, fx);
   startBuildingContext(room, world);
   startEmojiChat(room);
   startOnboarding(room.sessionId);

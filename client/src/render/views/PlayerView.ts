@@ -77,6 +77,14 @@ export type PlayerView = {
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
   hurtGen: number;
+  serverX: number;
+  serverY: number;
+  slideFromX: number;
+  slideFromY: number;
+  slideToX: number;
+  slideToY: number;
+  slideStart: number;
+  slideMs: number;
 };
 
 export function createPlayerView(sessionId: string, isLocal = false): PlayerView {
@@ -236,6 +244,14 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     leftLegRest,
     rightLegRest,
     hurtGen: 0,
+    serverX: 0,
+    serverY: 0,
+    slideFromX: 0,
+    slideFromY: 0,
+    slideToX: 0,
+    slideToY: 0,
+    slideStart: 0,
+    slideMs: 0,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
   rigs.add(view);
@@ -453,16 +469,67 @@ export function findPlayerView(sessionId: string): PlayerView | undefined {
   return undefined;
 }
 
-export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: number): void {
-  view.root.position.set(x, y);
-  setPlantDepth(view.root, y + PLAYER_RADIUS);
+export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: number, smooth = false): void {
+  facePlayer(view, aim);
+  if (view.local || !smooth) {
+    snapPlayerPose(view, x, y);
+    return;
+  }
+  const fromX = view.root.x;
+  const fromY = view.root.y;
   const placed = view.x !== 0 || view.y !== 0;
+  const dist = Math.hypot(x - fromX, y - fromY);
+  if (!placed || dist <= MOVE_EPS || dist > 200) {
+    snapPlayerPose(view, x, y);
+    return;
+  }
+  const now = performance.now();
+  view.slideFromX = fromX;
+  view.slideFromY = fromY;
+  view.slideToX = x;
+  view.slideToY = y;
+  view.slideStart = now;
+  view.slideMs = 55;
+  view.movingUntil = now + 55;
+}
+
+export function setPlayerServerPose(view: PlayerView, x: number, y: number): void {
+  view.serverX = x;
+  view.serverY = y;
+}
+
+function snapPlayerPose(view: PlayerView, x: number, y: number): void {
+  view.slideMs = 0;
   const moved = Math.hypot(x - view.x, y - view.y) > MOVE_EPS;
-  if (placed && moved) {
+  if (moved) {
     view.movingUntil = performance.now() + 120;
   }
   view.x = x;
   view.y = y;
+  view.root.position.set(x, y);
+  setPlantDepth(view.root, y + PLAYER_RADIUS);
+}
+
+function advancePlayerSlide(view: PlayerView, now: number): void {
+  if (view.slideMs <= 0) {
+    return;
+  }
+  const t = Math.min(1, (now - view.slideStart) / view.slideMs);
+  const u = t * t * (3 - 2 * t);
+  const x = view.slideFromX + (view.slideToX - view.slideFromX) * u;
+  const y = view.slideFromY + (view.slideToY - view.slideFromY) * u;
+  view.x = x;
+  view.y = y;
+  view.root.position.set(x, y);
+  setPlantDepth(view.root, y + PLAYER_RADIUS);
+  if (t >= 1) {
+    view.slideMs = 0;
+    view.x = view.slideToX;
+    view.y = view.slideToY;
+  }
+}
+
+function facePlayer(view: PlayerView, aim: number): void {
   const side = Math.cos(aim);
   if (Math.abs(side) > 0.08) {
     const facing = side < 0 ? -1 : 1;
@@ -539,12 +606,13 @@ export function playPlayerSwingAt(
   aim: number,
   coneRad: number,
   slashRadius = 0,
+  sessionId?: string,
 ): void {
-  const closest = closestPlayerView(x, y);
-  if (!closest) {
+  const view = (sessionId ? findPlayerView(sessionId) : undefined) ?? closestPlayerView(x, y);
+  if (!view) {
     return;
   }
-  startConeSwing(closest, aim, coneRad, slashRadius);
+  startConeSwing(view, aim, coneRad, slashRadius);
 }
 
 function syncPlayerLivingVisible(view: PlayerView, now: number): void {
@@ -563,6 +631,9 @@ export function setPlayerAway(view: PlayerView, away: boolean): void {
 
 export function tickPlayerRigs(now: number, deltaMS: number): void {
   for (const view of rigs) {
+    if (!view.local) {
+      advancePlayerSlide(view, now);
+    }
     syncPlayerLivingVisible(view, now);
     if (view.isAway || view.isDead || now < view.deadUntil) {
       view.slash.clear();

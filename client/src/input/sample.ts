@@ -29,19 +29,29 @@ import {
 import { noteTutorialAction } from "../ui/tutorial";
 import { playLocal, SFX } from "../audio";
 import { canPlaceBuildingAt } from "../render/buildRules";
+import { findPlayerView } from "../render/views/PlayerView";
+import { predictLocalCombat } from "../render/shotVfx";
 
 const pressed = new Set<string>();
 const RIGHT_BUTTON = 2;
 const GRID_SIZE = GAME_CONFIG.WORLD.GRID_SIZE;
 let previewCell = { x: 0, y: 0 };
+let pointerX = window.innerWidth / 2;
+let pointerY = window.innerHeight / 2;
 
 export function getBuildPreviewCell(): { x: number; y: number } {
   return previewCell;
 }
 
-export function startInputDispatch(room: Room, world: Container): () => void {
-  let pointerX = window.innerWidth / 2;
-  let pointerY = window.innerHeight / 2;
+export function getMoveAxes(): { moveX: number; moveY: number } {
+  return sampleMove();
+}
+
+export function getPointerAim(room: Room, world: Container): number {
+  return aimAtPointer(room, world, pointerX, pointerY);
+}
+
+export function startInputDispatch(room: Room, world: Container, fx: Container): () => void {
   let toolHeld = false;
   let isPainting = false;
   let lastPaintCell: { x: number; y: number } | undefined;
@@ -88,6 +98,49 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   const queueSell = () => {
     const cell = pointerCell();
     queueSellAt(cell.x, cell.y);
+  };
+
+  let seq = 0;
+  let lastSent: PlayerInput | undefined;
+  const flushInput = (combat: boolean): void => {
+    const { moveX, moveY } = sampleMove();
+    const usingTool = toolHeld || pressed.has("Space");
+    const tool = getActiveTool();
+    const input: PlayerInput = {
+      seq: seq + 1,
+      moveX,
+      moveY,
+      aim: aimAtPointer(room, world, pointerX, pointerY),
+      isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
+      isHarvesting: usingTool && tool === "PICKAXE",
+      isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
+      isUsingPotion: usingTool && tool === "POTION",
+      weapon: (tool === "POTION" ? "potion" : tool.toLowerCase()) as PlayerInput["weapon"],
+      bits: 0,
+    };
+    const nextBuild = paintQueue.shift();
+    if (nextBuild) {
+      input.buildIntent = nextBuild;
+    }
+    const nextSell = consumeSellIntent();
+    if (nextSell) {
+      input.sellIntent = nextSell;
+    }
+    const nextUpgrade = consumeUpgradeIntent();
+    if (nextUpgrade) {
+      input.upgradeIntent = nextUpgrade;
+    }
+    if (combat && (input.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion)) {
+      const view = findPlayerView(room.sessionId);
+      const pose = view ?? (room.state.players.get(room.sessionId) as { x?: number; y?: number } | undefined);
+      predictLocalCombat(room, fx, input, pose?.x ?? 0, pose?.y ?? 0);
+    }
+    if (lastSent && sameInput(lastSent, input)) {
+      return;
+    }
+    seq = input.seq;
+    lastSent = input;
+    room.send(MESSAGE.INPUT, input);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -171,6 +224,9 @@ export function startInputDispatch(room: Room, world: Container): () => void {
       queueUpgradeAt(cell.x, cell.y);
     }
     pressed.add(event.code);
+    if (event.code === "Space") {
+      flushInput(true);
+    }
   };
   const onKeyUp = (event: KeyboardEvent) => {
     pressed.delete(event.code);
@@ -191,6 +247,7 @@ export function startInputDispatch(room: Room, world: Container): () => void {
     if (event.button === 0) {
       toolHeld = true;
       noteTutorialAction("gather");
+      flushInput(true);
       return;
     }
     if (event.button === RIGHT_BUTTON) {
@@ -245,42 +302,8 @@ export function startInputDispatch(room: Room, world: Container): () => void {
   window.addEventListener("contextmenu", onContextMenu);
   window.addEventListener("blur", onBlur);
 
-  let seq = 0;
-  let lastSent: PlayerInput | undefined;
   const timer = window.setInterval(() => {
-    const { moveX, moveY } = sampleMove();
-    const usingTool = toolHeld || pressed.has("Space");
-    const tool = getActiveTool();
-    const input: PlayerInput = {
-      seq: seq + 1,
-      moveX,
-      moveY,
-      aim: aimAtPointer(room, world, pointerX, pointerY),
-      isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
-      isHarvesting: usingTool && tool === "PICKAXE",
-      isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
-      isUsingPotion: usingTool && tool === "POTION",
-      weapon: (tool === "POTION" ? "potion" : tool.toLowerCase()) as PlayerInput["weapon"],
-      bits: 0,
-    };
-    const nextBuild = paintQueue.shift();
-    if (nextBuild) {
-      input.buildIntent = nextBuild;
-    }
-    const nextSell = consumeSellIntent();
-    if (nextSell) {
-      input.sellIntent = nextSell;
-    }
-    const nextUpgrade = consumeUpgradeIntent();
-    if (nextUpgrade) {
-      input.upgradeIntent = nextUpgrade;
-    }
-    if (lastSent && sameInput(lastSent, input)) {
-      return;
-    }
-    seq = input.seq;
-    lastSent = input;
-    room.send(MESSAGE.INPUT, input);
+    flushInput(false);
   }, GAME_CONFIG.WORLD.TICK_MS);
 
   return () => {
@@ -337,16 +360,18 @@ function aimAtPointer(
   pointerX: number,
   pointerY: number,
 ): number {
+  const view = findPlayerView(room.sessionId);
   const local = room.state.players?.get(room.sessionId) as
     | { x: number; y: number }
     | undefined;
-  if (!local) {
+  const pose = view ?? local;
+  if (!pose) {
     return Math.atan2(
       pointerY - window.innerHeight / 2,
       pointerX - window.innerWidth / 2,
     );
   }
-  const origin = world.toGlobal({ x: local.x, y: local.y });
+  const origin = world.toGlobal({ x: pose.x, y: pose.y });
   return Math.atan2(pointerY - origin.y, pointerX - origin.x);
 }
 

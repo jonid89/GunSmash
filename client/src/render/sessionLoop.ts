@@ -1,10 +1,11 @@
-import { BuildingType, GAME_CONFIG, heldVisualId, isBossWave, playerOccupiesCell } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, isBossWave, playerOccupiesCell } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
-import { setLocalHeldVisual, tickPlayerRigs } from "./views/PlayerView";
+import { findPlayerView, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
+import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
@@ -40,17 +41,24 @@ export function startSessionLoop(
     setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
     tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as
-      | { x: number; y: number; hp?: number; isDead?: boolean }
+      | { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number }
       | undefined;
-    if (local) {
-      followLocalPlayer(app, world, local.x, local.y);
-      setListenerPosition(local.x, local.y);
-      setZombieAnimFocus(local.x, local.y);
-      const steppedOnDoor = !local.isDead && (local.hp ?? 1) > 0 && playerOnDoor(room, local);
+    const view = findPlayerView(room.sessionId);
+    if (local && view) {
+      tickLocalPrediction(room, world, view, local, app.ticker.deltaMS);
+      followLocalPlayer(app, world, view.x, view.y);
+      setListenerPosition(view.x, view.y);
+      setZombieAnimFocus(view.x, view.y);
+      const steppedOnDoor =
+        !local.isDead && (local.hp ?? 1) > 0 && playerOnDoor(room, { x: view.x, y: view.y, hp: local.hp ?? 1 });
       if (steppedOnDoor && !onDoor) {
         playLocal(SFX.walkOnDoor);
       }
       onDoor = steppedOnDoor;
+    } else if (local) {
+      followLocalPlayer(app, world, local.x, local.y);
+      setListenerPosition(local.x, local.y);
+      setZombieAnimFocus(local.x, local.y);
     }
     const wave = localPartyWave(room);
     if (!joinCyclePlayed) {
@@ -75,6 +83,39 @@ export function startSessionLoop(
       buildings: iterateMap(room.state.buildings),
     };
   });
+}
+
+function tickLocalPrediction(
+  room: Room,
+  world: Container,
+  view: PlayerView,
+  local: { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number },
+  deltaMS: number,
+): void {
+  const aim = getPointerAim(room, world);
+  if (local.isDead || local.isConnected === false || (local.hp ?? 1) <= 0) {
+    syncPlayerRig(view, local.x, local.y, local.aim ?? aim);
+    return;
+  }
+  const { moveX, moveY } = getMoveAxes();
+  const dt = deltaMS / 1000;
+  let x = view.x + moveX * GAME_CONFIG.PLAYER.SPEED * dt;
+  let y = view.y + moveY * GAME_CONFIG.PLAYER.SPEED * dt;
+  const clamped = clampToMap(x, y);
+  x = clamped.x;
+  y = clamped.y;
+  const errX = view.serverX - x;
+  const errY = view.serverY - y;
+  const err = Math.hypot(errX, errY);
+  if (err > 120) {
+    x = view.serverX;
+    y = view.serverY;
+  } else if (err > 1) {
+    const k = Math.min(1, dt * 10);
+    x += errX * k;
+    y += errY * k;
+  }
+  syncPlayerRig(view, x, y, aim);
 }
 
 function cycleSfx(wavePhase: number, waveIndex: number) {

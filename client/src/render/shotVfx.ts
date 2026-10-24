@@ -4,12 +4,15 @@ import {
   MESSAGE,
   buildingLevelStats,
   isWeaponType,
+  playerWeaponLevel,
   weaponConeRad,
+  weaponStats,
   zombieDef,
   ZombieType,
   type BoomerExplodeEvent,
   type BoomerFuseEvent,
   type CollectVfxEvent,
+  type PlayerInput,
   type PukeShotEvent,
   type ShotEvent,
   type SwordSwingEvent,
@@ -19,6 +22,7 @@ import {
 import type { Room } from "@colyseus/sdk";
 import { ColorMatrixFilter, Container, Graphics, Sprite } from "pixi.js";
 import {
+  playLocal,
   playOwned,
   playWorld,
   SFX,
@@ -32,7 +36,7 @@ import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter } from "./views/BuildingView";
 import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
-import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, heldSpriteCenterWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
+import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, heldSpriteCenterWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -44,6 +48,11 @@ const LIGHTNING_MS = 180;
 const PUKE_MS = 220;
 const PUKE_SPLAT_MS = 420;
 const FIREBALL_SIZE = 22 * (2 / 3);
+const PREDICT_IGNORE_MS = 320;
+
+let ignoreLocalSwingUntil = 0;
+let ignoreLocalShotUntil = 0;
+let nextPredictAt = 0;
 
 export function listenForShots(room: Room, fx: Container): () => void {
   const unbindPlayer = room.onMessage(MESSAGE.SHOT, (payload: ShotEvent) => {
@@ -57,8 +66,17 @@ export function listenForShots(room: Room, fx: Container): () => void {
       return;
     }
     spawnPlayerShot(fx, payload);
-    playPlayerSwingAt(payload.x, payload.y, payload.aim, coneFromWeapon(payload.weapon));
-    playOwned(sfxForShot(payload.weapon), payload.sessionId, room.sessionId, payload.x, payload.y);
+    if (!skipLocalFx(room, payload.sessionId, ignoreLocalShotUntil)) {
+      playPlayerSwingAt(
+        payload.x,
+        payload.y,
+        payload.aim,
+        coneFromWeapon(payload.weapon),
+        0,
+        payload.sessionId,
+      );
+      playOwned(sfxForShot(payload.weapon), payload.sessionId, room.sessionId, payload.x, payload.y);
+    }
   });
 
   const unbindTower = room.onMessage(
@@ -90,21 +108,28 @@ export function listenForShots(room: Room, fx: Container): () => void {
       ) {
         return;
       }
-      spawnMeleeSwing(fx, payload);
-      if (payload.weapon === "potion") {
-        const healed = closestPlayerView(payload.x, payload.y, 48);
+      const skip = skipLocalFx(room, payload.sessionId, ignoreLocalSwingUntil);
+      if (!skip) {
+        spawnMeleeSwing(fx, payload);
+      }
+      if (payload.weapon === "potion" && !skip) {
+        const healed = findPlayerView(payload.sessionId) ?? closestPlayerView(payload.x, payload.y, 48);
         if (healed) {
           playPlayerHeal(healed);
         }
       }
-      if (payload.weapon !== "spear") {
+      if (payload.weapon !== "spear" && !skip) {
         playPlayerSwingAt(
           payload.x,
           payload.y,
           payload.aim,
           coneFromWeapon(payload.weapon),
           slashRadiusFor(payload.weapon),
+          payload.sessionId,
         );
+      }
+      if (skip) {
+        return;
       }
       if (payload.repaired) {
         playOwned(SFX.stone, payload.sessionId, room.sessionId, payload.x, payload.y);
@@ -184,6 +209,110 @@ export function listenForShots(room: Room, fx: Container): () => void {
     unbindFuse();
     unbindBoom();
   };
+}
+
+function skipLocalFx(room: Room, sessionId: string | undefined, until: number): boolean {
+  return sessionId === room.sessionId && performance.now() < until;
+}
+
+export function predictLocalCombat(
+  room: Room,
+  fx: Container,
+  input: Pick<PlayerInput, "isShooting" | "isMelee" | "isHarvesting" | "isUsingPotion" | "weapon" | "aim">,
+  x: number,
+  y: number,
+): void {
+  const player = room.state.players.get(room.sessionId) as
+    | {
+        hp?: number;
+        isDead?: boolean;
+        bowUnlocked?: boolean;
+        fireballUnlocked?: boolean;
+        staffUnlocked?: boolean;
+        hammerUnlocked?: boolean;
+        spearUnlocked?: boolean;
+        potions?: number;
+        pickaxeLevel?: number;
+        bowLevel?: number;
+        swordLevel?: number;
+        hammerLevel?: number;
+        fireballLevel?: number;
+        spearLevel?: number;
+        staffLevel?: number;
+      }
+    | undefined;
+  if (!player || player.isDead || (player.hp ?? 0) <= 0) {
+    return;
+  }
+  const now = performance.now();
+  if (now < nextPredictAt) {
+    return;
+  }
+  if (input.isShooting) {
+    if (
+      (input.weapon === "bow" && !player.bowUnlocked) ||
+      (input.weapon === "fireball" && !player.fireballUnlocked) ||
+      (input.weapon === "staff" && !player.staffUnlocked)
+    ) {
+      return;
+    }
+    if (!isWeaponType(input.weapon)) {
+      return;
+    }
+    const stats = weaponStats(input.weapon, playerWeaponLevel(player, input.weapon));
+    nextPredictAt = now + stats.cooldown;
+    ignoreLocalShotUntil = now + PREDICT_IGNORE_MS;
+    playPlayerSwingAt(x, y, input.aim, coneFromWeapon(input.weapon), 0, room.sessionId);
+    playLocal(sfxForShot(input.weapon));
+    return;
+  }
+  if (input.isUsingPotion) {
+    if ((player.potions ?? 0) <= 0) {
+      return;
+    }
+    nextPredictAt = now + GAME_CONFIG.ITEMS.potion.cooldown;
+    ignoreLocalSwingUntil = now + PREDICT_IGNORE_MS;
+    const view = findPlayerView(room.sessionId);
+    if (view) {
+      playPlayerHeal(view);
+    }
+    playLocal(SFX.drink);
+    return;
+  }
+  if (input.isMelee || input.isHarvesting) {
+    if (input.isMelee && input.weapon === "hammer" && !player.hammerUnlocked) {
+      return;
+    }
+    if (input.isMelee && input.weapon === "spear" && !player.spearUnlocked) {
+      return;
+    }
+    const weapon = input.isHarvesting ? "pickaxe" : input.weapon;
+    if (!isWeaponType(weapon) && weapon !== "potion") {
+      return;
+    }
+    const cooldown = isWeaponType(weapon)
+      ? weaponStats(weapon, playerWeaponLevel(player, weapon)).cooldown
+      : GAME_CONFIG.ITEMS.potion.cooldown;
+    nextPredictAt = now + cooldown;
+    ignoreLocalSwingUntil = now + PREDICT_IGNORE_MS;
+    const swing: SwordSwingEvent = {
+      sessionId: room.sessionId,
+      x,
+      y,
+      aim: input.aim,
+      weapon: weapon === "pickaxe" || weapon === "sword" || weapon === "hammer" || weapon === "spear" || weapon === "potion"
+        ? weapon
+        : "sword",
+    };
+    spawnMeleeSwing(fx, swing);
+    if (swing.weapon !== "spear") {
+      playPlayerSwingAt(x, y, input.aim, coneFromWeapon(swing.weapon), slashRadiusFor(swing.weapon), room.sessionId);
+    }
+    const swingSfx = sfxForSwing(swing.weapon);
+    if (swingSfx) {
+      playLocal(swingSfx);
+    }
+  }
 }
 
 function coneFromWeapon(id: string | undefined): number {
@@ -502,7 +631,7 @@ function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
   const ny = Math.sin(swing.aim);
   sprite.position.set(swing.x, swing.y);
   fx.addChild(sprite);
-  const holder = closestPlayerView(swing.x, swing.y);
+  const holder = findPlayerView(swing.sessionId) ?? closestPlayerView(swing.x, swing.y);
   if (holder) {
     hideHeldWeaponFor(holder, SWING_MS);
   }

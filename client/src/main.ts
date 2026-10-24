@@ -109,7 +109,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   }
 
   bindWorld(room, { entities, decorations, fx });
-  startSessionUi(room, app, world);
+  startSessionUi(room, app, world, fx);
   bindRoomMessages(room, fx, ui, () => ({
     width: app.renderer.width,
     height: app.renderer.height,

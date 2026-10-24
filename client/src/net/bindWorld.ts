@@ -19,7 +19,7 @@ import {
 } from "./schemaMaps";
 import { playWorld, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
-import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, setPlayerServerPose, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -120,6 +120,9 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   const { room, layers, bind, events } = world;
   const view = createPlayerView(sessionId, sessionId === room.sessionId);
   syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
+  if (view.local) {
+    setPlayerServerPose(view, player.x, player.y);
+  }
   applyPlayerLooks(view, player.skinColor, player.shirtColor);
   setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
   setPlayerNameTag(view, player.name);
@@ -144,7 +147,11 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   world.playerViews.set(sessionId, view);
 
   listenFields(bind, player, PLAYER_POSE_FIELDS, () => {
-    syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
+    if (view.local) {
+      setPlayerServerPose(view, player.x, player.y);
+      return;
+    }
+    syncPlayerRig(view, player.x, player.y, player.aim ?? 0, true);
   });
   listenFields(bind, player, PLAYER_VITALS_FIELDS, () => {
     const hp = player.hp ?? 0;
@@ -162,6 +169,10 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     lastHp = hp;
     setPlayerDead(view, Boolean(player.isDead));
     setPlayerAway(view, player.isConnected === false);
+    if (view.local && (player.isDead || player.isConnected === false)) {
+      syncPlayerRig(view, player.x, player.y, player.aim ?? 0);
+      setPlayerServerPose(view, player.x, player.y);
+    }
     if (sessionId === room.sessionId) {
       events.onLocalPlayerHud(player, hp);
     }
@@ -282,7 +293,7 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
   let lastHp = zombie.hp ?? 0;
 
   listenFields(world.bind, zombie, ZOMBIE_POSE_FIELDS, () => {
-    syncZombieRig(view, zombie.x, zombie.y);
+    syncZombieRig(view, zombie.x, zombie.y, world.layers.fx);
   });
   listenFields(world.bind, zombie, ["hp"], () => {
     const hp = zombie.hp ?? 0;
