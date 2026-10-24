@@ -117,7 +117,7 @@ export function applyCheat(
       party.waveIndex = wave;
       spawn.bossesForWaveByParty.delete(party.id);
       spawn.spawnedThisNightByParty.delete(party.id);
-      beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
+      beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
       syncMaxWaveReached(state, party);
     }
     return undefined;
