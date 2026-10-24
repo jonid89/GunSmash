@@ -9,7 +9,9 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
+import { clerkUserIdFor } from "./auth.js";
 import { ownerCastleLevel } from "./buildings.js";
+import { queueSaveAccountProgress } from "./progressPersist.js";
 import { consumeShopCooldown } from "./shop.js";
 
 export function applyWeaponUpgrade(state: GameState, sessionId: string, payload: unknown): void {
@@ -31,6 +33,7 @@ export function applyWeaponUpgrade(state: GameState, sessionId: string, payload:
   }
   player.gems -= cost;
   setWeaponLevel(player, weapon, level + 1);
+  queueSaveAccountProgress(player, clerkUserIdFor(sessionId));
 }
 
 function weaponOwned(player: Player, weapon: WeaponType): boolean {

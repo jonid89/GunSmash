@@ -575,7 +575,8 @@
   line-height: 1.333rem;
   cursor: pointer;
 }
-#tutorial-hint {
+#tutorial-hint,
+#keep-unlocks-hint {
   position: fixed;
   top: 8%;
   left: 50%;
@@ -591,7 +592,11 @@
   text-align: center;
   pointer-events: none;
 }
-#tutorial-hint[hidden] {
+#keep-unlocks-hint {
+  top: 18%;
+}
+#tutorial-hint[hidden],
+#keep-unlocks-hint[hidden] {
   display: none;
 }
 #building-context-name {

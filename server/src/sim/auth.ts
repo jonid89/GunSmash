@@ -1,12 +1,13 @@
-import { createClerkClient, verifyToken, type ClerkClient } from "@clerk/backend";
+import { verifyToken } from "@clerk/backend";
 import type { AuthenticatePayload } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
+import { clerkClientFor } from "./clerkClient.js";
 import { stripPremiumLooks } from "./looks.js";
 import { restorePartyQuestClaims } from "./partyQuestRoster.js";
+import { syncAccountProgress } from "./progressPersist.js";
 
 const clerkUserIds = new Map<string, string>();
-let clerkClient: ClerkClient | undefined;
 
 export async function applyAuthenticate(
   state: GameState,
@@ -45,7 +46,7 @@ export async function applyAuthenticate(
     player.isAuthenticated = true;
     player.signupBonusReady = 1;
     restorePartyQuestClaims(player, userId);
-    await syncSignupBonusFromClerk(player, userId);
+    await syncAccountProgress(player, userId);
     console.log("auth, ok", sessionId, "sub", userId, "azp", claims.azp ?? "none");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -67,7 +68,7 @@ export function forgetClerkUser(sessionId: string): void {
 
 export async function markSignupBonusClaimed(sessionId: string, player: Player): Promise<boolean> {
   const userId = clerkUserIds.get(sessionId);
-  const client = getClerkClient();
+  const client = clerkClientFor();
   if (!userId || !client) {
     console.warn("quest, signup bonus fail, no clerk user", sessionId);
     return false;
@@ -88,33 +89,6 @@ export async function markSignupBonusClaimed(sessionId: string, player: Player):
     const message = error instanceof Error ? error.message : String(error);
     console.warn("quest, signup bonus fail", sessionId, message);
     return false;
-  }
-}
-
-function getClerkClient(): ClerkClient | undefined {
-  const secretKey = process.env.CLERK_SECRET_KEY?.trim();
-  if (!secretKey) {
-    return undefined;
-  }
-  if (!clerkClient) {
-    clerkClient = createClerkClient({ secretKey });
-  }
-  return clerkClient;
-}
-
-async function syncSignupBonusFromClerk(player: Player, userId: string): Promise<void> {
-  const client = getClerkClient();
-  if (!client) {
-    return;
-  }
-  try {
-    const user = await client.users.getUser(userId);
-    if (user.privateMetadata.claimedSignupBonus === true) {
-      player.questSignupBonus = 1;
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    console.warn("auth, signup bonus sync fail", userId, message);
   }
 }
 

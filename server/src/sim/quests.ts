@@ -8,8 +8,9 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
-import { markSignupBonusClaimed } from "./auth.js";
+import { clerkUserIdFor, markSignupBonusClaimed } from "./auth.js";
 import { connectedPartySize, ensureParty } from "./partyQuests.js";
+import { queueSaveAccountProgress } from "./progressPersist.js";
 
 const UINT32_MAX = 0xffffffff;
 
@@ -41,6 +42,7 @@ export async function applyQuestClaim(state: GameState, sessionId: string, paylo
   const gems = Number.isFinite(player.gems) ? player.gems : 0;
   player.gems = Math.min(UINT32_MAX, gems + (Number.isFinite(tier.gems) ? tier.gems : 0));
   setClaimedCount(player, quest, claimed + 1);
+  queueSaveAccountProgress(player, clerkUserIdFor(sessionId));
 }
 
 export function addLifetime(

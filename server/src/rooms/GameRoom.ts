@@ -22,6 +22,7 @@ import { applyAuthenticate, clerkUserIdFor, forgetClerkUser } from "../sim/auth.
 import { applyLooks } from "../sim/looks.js";
 import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/partyQuests.js";
 import { rememberPartyQuestClaims } from "../sim/partyQuestRoster.js";
+import { flushSaveAccountProgress } from "../sim/progressPersist.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
@@ -458,7 +459,9 @@ export class GameRoom extends Room<{ state: GameState }> {
 
   private forgetPlayer(sessionId: string): void {
     const player = this.state.players.get(sessionId);
-    rememberPartyQuestClaims(player, clerkUserIdFor(sessionId));
+    const userId = clerkUserIdFor(sessionId);
+    rememberPartyQuestClaims(player, userId);
+    flushSaveAccountProgress(player, userId);
     const partyId = player?.partyId || sessionId;
     this.kicked.delete(sessionId);
     this.reconnecting.delete(sessionId);

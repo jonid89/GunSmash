@@ -4,7 +4,7 @@ import { playLocal, playOwned, SFX } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setCastleOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
-import { noteTutorialAction } from "../ui/tutorial";
+import { noteTutorialAction, showKeepUnlocksHint } from "../ui/tutorial";
 import { isLocalPartyBuilding, localPartyId } from "./party";
 import { forEachMap, type PlayerLike } from "./schemaMaps";
 
@@ -95,8 +95,15 @@ export function createWorldEvents(room: Room) {
     },
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);
-      if (sessionId === room.sessionId && isWeaponType(item)) {
+      if (sessionId !== room.sessionId) {
+        return;
+      }
+      if (isWeaponType(item)) {
         playLocal(SFX.weaponUpgrade);
+        const local = room.state.players.get(room.sessionId) as { isAuthenticated?: boolean } | undefined;
+        if (!local?.isAuthenticated) {
+          showKeepUnlocksHint();
+        }
       }
     },
     onBuildingPlaced(building: { type?: string; ownerId?: string; partyId?: string; x?: number; y?: number }): void {

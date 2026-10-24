@@ -11,7 +11,9 @@ import {
 } from "@zombs/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
+import { clerkUserIdFor } from "./auth.js";
 import { ownerCastleLevel } from "./buildings.js";
+import { queueSaveAccountProgress } from "./progressPersist.js";
 
 const UINT32_MAX = 0xffffffff;
 const SHOP_COOLDOWN_MS = 700;
@@ -44,6 +46,7 @@ export function applyShopPurchase(state: GameState, sessionId: string, payload: 
   }
   charge(player, item);
   applyItem(player, item);
+  queueSaveAccountProgress(player, clerkUserIdFor(sessionId));
 }
 
 function canAfford(player: Player, item: ShopItemId): boolean {

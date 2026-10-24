@@ -79,3 +79,19 @@ function hideHint(): void {
     hint.hidden = true;
   }
 }
+
+const KEEP_UNLOCKS_MS = 4500;
+let keepUnlocksTimer = 0;
+
+export function showKeepUnlocksHint(): void {
+  const el = document.getElementById("keep-unlocks-hint");
+  if (!(el instanceof HTMLElement)) {
+    return;
+  }
+  el.textContent = "Sign up to keep your unlocks";
+  el.hidden = false;
+  window.clearTimeout(keepUnlocksTimer);
+  keepUnlocksTimer = window.setTimeout(() => {
+    el.hidden = true;
+  }, KEEP_UNLOCKS_MS);
+}
