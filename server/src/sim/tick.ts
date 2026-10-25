@@ -54,6 +54,7 @@ export function createSimContext(): SimContext {
     cooldownByParty: new Map(),
     bossesForWaveByParty: new Map(),
     spawnedThisNightByParty: new Map(),
+    spawnSiteByParty: new Map(),
   };
   const boomerFuses = new Map<string, number>();
   return {

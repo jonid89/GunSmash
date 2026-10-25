@@ -355,6 +355,7 @@ function wipePartyDefense(state: GameState, partyId: string, ctx?: BuildingConte
   ctx.spawn.cooldownByParty.delete(partyId);
   ctx.spawn.bossesForWaveByParty.delete(partyId);
   ctx.spawn.spawnedThisNightByParty.delete(partyId);
+  ctx.spawn.spawnSiteByParty.delete(partyId);
   const party = state.parties.get(partyId);
   if (!party) {
     return;

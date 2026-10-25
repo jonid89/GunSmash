@@ -21,11 +21,18 @@ const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;
 const WAVES = GAME_CONFIG.WAVES;
 const SPAWN_ATTEMPTS = 24;
 
+type SpawnSite = {
+  x: number;
+  y: number;
+  left: number;
+};
+
 export type SpawnContext = {
   nextZombieId: number;
   cooldownByParty: Map<string, number>;
   bossesForWaveByParty: Map<string, number>;
   spawnedThisNightByParty: Map<string, number>;
+  spawnSiteByParty: Map<string, SpawnSite>;
 };
 
 export function advanceWavePhase(state: GameState, spawn: SpawnContext): void {
@@ -35,6 +42,7 @@ export function advanceWavePhase(state: GameState, spawn: SpawnContext): void {
   if (state.wavePhase === WAVES.PHASE_DAY) {
     beginWavePhase(state, WAVES.PHASE_NIGHT);
     spawn.spawnedThisNightByParty.clear();
+    spawn.spawnSiteByParty.clear();
     return;
   }
   for (const party of state.parties.values()) {
@@ -100,7 +108,7 @@ function spawnPartyZombies(
   if ((ctx.cooldownByParty.get(party.id) ?? 0) > 0) {
     return;
   }
-  const point = spawnPointAroundCastle(castle.x, castle.y);
+  const point = takeSpawnSite(ctx, party.id, castle.x, castle.y);
   if (!point) {
     return;
   }
@@ -150,6 +158,31 @@ export function spawnZombieAt(
   if (partyId) {
     ctx.spawnedThisNightByParty.set(partyId, (ctx.spawnedThisNightByParty.get(partyId) ?? 0) + 1);
   }
+}
+
+function takeSpawnSite(
+  ctx: SpawnContext,
+  partyId: string,
+  cx: number,
+  cy: number,
+): { x: number; y: number } | undefined {
+  const site = ctx.spawnSiteByParty.get(partyId);
+  if (site && site.left > 0) {
+    site.left -= 1;
+    if (site.left <= 0) {
+      ctx.spawnSiteByParty.delete(partyId);
+    }
+    return site;
+  }
+  const point = spawnPointAroundCastle(cx, cy);
+  if (!point) {
+    return undefined;
+  }
+  const uses = Math.max(1, WAVES.SPAWN_SITE_USES);
+  if (uses > 1) {
+    ctx.spawnSiteByParty.set(partyId, { x: point.x, y: point.y, left: uses - 1 });
+  }
+  return point;
 }
 
 function spawnPointAroundCastle(cx: number, cy: number): { x: number; y: number } | undefined {

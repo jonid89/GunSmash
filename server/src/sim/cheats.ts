@@ -58,6 +58,7 @@ export function applyCheat(
   }
   if (command === "/night") {
     spawn.spawnedThisNightByParty.clear();
+    spawn.spawnSiteByParty.clear();
     spawn.bossesForWaveByParty.clear();
     beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
     return undefined;
@@ -117,6 +118,7 @@ export function applyCheat(
       party.waveIndex = wave;
       spawn.bossesForWaveByParty.delete(party.id);
       spawn.spawnedThisNightByParty.delete(party.id);
+      spawn.spawnSiteByParty.delete(party.id);
       beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
       syncMaxWaveReached(state, party);
     }

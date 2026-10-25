@@ -21,7 +21,7 @@ export const WAVES = {
   PHASE_NIGHT: 1,
   DAY_DURATION_MS: 60000,
   NIGHT_DURATION_MS: 60000,
-  SPAWN_CAP_BASE: 3,
+  SPAWN_CAP_BASE: 1,
   SPAWN_CAP_PER_WAVE: 3,
   /** Hard ceiling on living zombies per party. */
   SPAWN_CAP_MAX: 96,
@@ -34,6 +34,8 @@ export const WAVES = {
   SPAWN_COOLDOWN_RANDOM: 1.5,
   /** Stop night spawns this many ms before day. 0 = spawn until phase end. */
   SPAWN_STOP_BEFORE_END_MS: 10000,
+  /** How many regular zombies share one rolled spawn point before the next reroll. */
+  SPAWN_SITE_USES: 4,
   /** Ring around the party Castle. Reroll if the point is off the map. */
   SPAWN_RADIUS_MIN: 750,
   SPAWN_RADIUS_MAX: 950,
@@ -47,5 +49,14 @@ export const WAVES = {
     30: 60,
     35: 70,
     40: 80,
+    45: 90,
+    50: 100,
+    55: 110,
+    60: 120,
+    65: 130,
+    70: 140,
+    75: 150,
+    80: 160,
+    85: 170,
   },
 } as const;
