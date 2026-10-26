@@ -1,9 +1,9 @@
 import type { Room } from "@colyseus/sdk";
-import { DEFAULT_SKIN_COLOR, GAME_CONFIG, skinTint } from "@zombs/shared";
+import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, shirtTint, skinTint } from "@zombs/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { forEachMap, listenFields, PLAYER_TEAM_FIELDS, type PlayerLike } from "../net/schemaMaps";
 import { PALETTE, toCss } from "../render/palette";
-import { drawAtlasFrame } from "../render/visualRegistry";
+import { drawHeroAvatar } from "../render/visualRegistry";
 
 type TeamMember = {
   sessionId: string;
@@ -11,6 +11,7 @@ type TeamMember = {
   hp: number;
   maxHp: number;
   skin: string;
+  shirt: string;
   kills: number;
 };
 
@@ -79,9 +80,10 @@ export function startTeamHud(room: Room): void {
         fill.style.width = `${ratio}%`;
         fill.style.background = toCss(ratio > 35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
       }
-      if (face instanceof HTMLCanvasElement && face.dataset.skin !== member.skin) {
-        face.dataset.skin = member.skin;
-        drawAtlasFrame(face, "hero_head.png", 20, skinTint(member.skin));
+      const lookKey = `${member.skin}|${member.shirt}`;
+      if (face instanceof HTMLCanvasElement && face.dataset.look !== lookKey) {
+        face.dataset.look = lookKey;
+        drawHeroAvatar(face, 20, skinTint(member.skin), shirtTint(member.shirt));
       }
     }
     for (const row of [...root.querySelectorAll<HTMLElement>("[data-team-id]")]) {
@@ -116,6 +118,7 @@ function listParty(room: Room): TeamMember[] {
       hp: player.hp ?? 0,
       maxHp: player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP,
       skin: player.skinColor && player.skinColor.length > 0 ? player.skinColor : DEFAULT_SKIN_COLOR,
+      shirt: player.shirtColor && player.shirtColor.length > 0 ? player.shirtColor : DEFAULT_SHIRT_COLOR,
       kills: Math.max(0, Math.round(player.zombiesKilled ?? 0)),
     });
   });

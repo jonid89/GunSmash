@@ -2,7 +2,7 @@ import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, playerExtent, shi
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
-import { atlasTexture, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 
 export const PLAYER_RADIUS = playerExtent();
 
@@ -97,18 +97,18 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   highlight.circle(0, 0, HIGHLIGHT_RADIUS).fill({ color: colorFromId(sessionId), alpha: 0.4 });
   living.addChild(highlight);
 
-  const leftLeg = partSprite("hero_leg.png", LEG_WIDTH);
-  const rightLeg = partSprite("hero_leg.png", LEG_WIDTH);
+  const leftLeg = partSprite(HERO_AVATAR.leg, LEG_WIDTH);
+  const rightLeg = partSprite(HERO_AVATAR.leg, LEG_WIDTH);
   leftLeg.anchor.set(0.5, 0);
   rightLeg.anchor.set(0.5, 0);
   leftLeg.tint = PALETTE.player.legs;
   rightLeg.tint = PALETTE.player.legs;
 
-  const body = partSprite("hero_body.png", BODY_WIDTH);
+  const body = partSprite(HERO_AVATAR.body, BODY_WIDTH);
   body.anchor.set(0.5);
   body.tint = shirtTint(DEFAULT_SHIRT_COLOR);
 
-  const head = partSprite("hero_head.png", HEAD_WIDTH);
+  const head = partSprite(HERO_AVATAR.head, HEAD_WIDTH);
   head.anchor.set(0.5);
   head.tint = skinTint(DEFAULT_SKIN_COLOR);
 
@@ -315,11 +315,11 @@ export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: n
   view.living.visible = false;
   const ghost = new Container();
   ghost.position.set(x, y + view.figure.y);
-  const body = partSprite("hero_body.png", BODY_WIDTH);
+  const body = partSprite(HERO_AVATAR.body, BODY_WIDTH);
   body.anchor.set(0.5);
   body.tint = 0xffffff;
   body.alpha = 0.7;
-  const head = partSprite("hero_head.png", HEAD_WIDTH);
+  const head = partSprite(HERO_AVATAR.head, HEAD_WIDTH);
   head.anchor.set(0.5);
   head.tint = 0xffffff;
   head.alpha = 0.7;

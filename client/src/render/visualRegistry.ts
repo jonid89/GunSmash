@@ -41,9 +41,15 @@ export type WeaponVisual = {
   frame: string;
 };
 
+export const HERO_AVATAR = {
+  head: "hero_avatar_head.png",
+  body: "hero_avatar_body.png",
+  leg: "hero_avatar_leg.png",
+} as const;
+
 const PLAYER_VISUAL: PlayerVisual = {
   size: 54,
-  frame: "hero_head.png",
+  frame: HERO_AVATAR.head,
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
@@ -128,6 +134,73 @@ function insetSheetFrames(sheet: Spritesheet, inset: number): void {
 
 export function atlasTexture(frame: string): Texture {
   return atlasSheet?.textures[frame] ?? Texture.EMPTY;
+}
+
+export function drawHeroFace(canvas: HTMLCanvasElement, size: number, skin: number): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const head = atlasTexture(HERO_AVATAR.head).frame;
+  if (head.width <= 0) {
+    return;
+  }
+  const pad = size * 0.06;
+  const scale = Math.min((size - pad * 2) / head.width, (size - pad * 2) / head.height);
+  const dw = head.width * scale;
+  const dh = head.height * scale;
+  drawTintedAtlas(ctx, HERO_AVATAR.head, skin, (size - dw) / 2, (size - dh) / 2, dw, dh);
+}
+
+export function drawHeroAvatar(
+  canvas: HTMLCanvasElement,
+  size: number,
+  skin: number,
+  shirt: number,
+): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const head = atlasTexture(HERO_AVATAR.head).frame;
+  const body = atlasTexture(HERO_AVATAR.body).frame;
+  const leg = atlasTexture(HERO_AVATAR.leg).frame;
+  if (head.width <= 0 || body.width <= 0 || leg.width <= 0) {
+    return;
+  }
+  const bodyW = size * 0.52;
+  const bodyH = bodyW * (body.height / body.width);
+  const headW = size * 0.78;
+  const headH = headW * (head.height / head.width);
+  const legW = size * 0.16;
+  const legH = legW * (leg.height / leg.width);
+  const headOverlap = headH * 0.22;
+  const legOverlap = bodyH * 0.12;
+  const stacked = headH + bodyH + legH - headOverlap - legOverlap;
+  const fit = (size * 0.92) / stacked;
+  const bW = bodyW * fit;
+  const bH = bodyH * fit;
+  const hW = headW * fit;
+  const hH = headH * fit;
+  const lW = legW * fit;
+  const lH = legH * fit;
+  const total = hH + bH + lH - headOverlap * fit - legOverlap * fit;
+  const top = (size - total) / 2;
+  const headX = (size - hW) / 2;
+  const bodyX = (size - bW) / 2;
+  const bodyY = top + hH - headOverlap * fit;
+  const headY = top;
+  const legsY = bodyY + bH - legOverlap * fit;
+  drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.18, legsY, lW, lH);
+  drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.82 - lW, legsY, lW, lH);
+  drawTintedAtlas(ctx, HERO_AVATAR.body, shirt, bodyX, bodyY, bW, bH);
+  drawTintedAtlas(ctx, HERO_AVATAR.head, skin, headX, headY, hW, hH);
 }
 
 export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 36, tint?: number): void {

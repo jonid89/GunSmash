@@ -12,13 +12,14 @@ export const PALETTE = {
     },
     zombie: {
       skin: 0x9be836, // Punchy, electric lime green for that friendly/goofy undead vibe
-      shirt: 0xff6b35,
+      shirt: 0x332306,
       tankShirt: 0xe53935,
       legs: 0x5b3a29,
       dogLegs: 0x1e1d1d,
       pukerSkin: 0xcde836,
       pukerShirt: 0xff6ea9,
-      boomerCap: 0x3a6ea5,
+      boomerHat: 0xaba08c,
+      boomerShirt: 0x3d2a1f,
       boomerBlink: 0xe53935,
       warlockSkin: 0x7a8a6e,
       warlockCloth: 0x271558,

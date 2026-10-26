@@ -1,6 +1,6 @@
 import { BuildingType, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@zombs/shared";
 import { PALETTE, toCss } from "../render/palette";
-import { drawAtlasFrame } from "../render/visualRegistry";
+import { drawHeroFace } from "../render/visualRegistry";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -49,19 +49,20 @@ export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP
   }
 }
 
-let lastPortraitSkin = "";
+let lastPortraitKey = "";
 
-export function setHpPortrait(skinId?: string): void {
-  const key = skinId && skinId.length > 0 ? skinId : DEFAULT_SKIN_COLOR;
-  if (key === lastPortraitSkin) {
+export function setHpPortrait(skinId?: string, _shirtId?: string): void {
+  const skin = skinId && skinId.length > 0 ? skinId : DEFAULT_SKIN_COLOR;
+  const key = skin;
+  if (key === lastPortraitKey) {
     return;
   }
   const portrait = document.getElementById("hp-portrait");
   if (!(portrait instanceof HTMLCanvasElement)) {
     return;
   }
-  lastPortraitSkin = key;
-  drawAtlasFrame(portrait, "hero_head.png", 36, skinTint(key));
+  lastPortraitKey = key;
+  drawHeroFace(portrait, 36, skinTint(skin));
 }
 
 export function setZombieCounts(counts: Record<string, number>): void {

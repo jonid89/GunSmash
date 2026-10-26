@@ -1,7 +1,7 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { startUiScale } from "./ui/scale";
-import { loadAtlas, drawAtlasFrame } from "./render/visualRegistry";
+import { loadAtlas, drawHeroFace } from "./render/visualRegistry";
 import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
 import {
   clearInviteFromUrl,
@@ -89,7 +89,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   await loadAtlas();
   const portrait = document.getElementById("hp-portrait");
   if (portrait instanceof HTMLCanvasElement) {
-    drawAtlasFrame(portrait, "hero_head.png", 36, skinTint(DEFAULT_SKIN_COLOR));
+    drawHeroFace(portrait, 36, skinTint(DEFAULT_SKIN_COLOR));
   }
   const { world, ui, decorations, entities, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
