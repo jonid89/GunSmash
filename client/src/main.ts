@@ -114,7 +114,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
     width: app.renderer.width,
     height: app.renderer.height,
   }));
-  startSessionLoop(room, app, world, nightOverlay, minimap, grid);
+  startSessionLoop(room, app, world, nightOverlay, minimap, grid, fx);
 }
 
 function localPartyId(room: Room): string | undefined {

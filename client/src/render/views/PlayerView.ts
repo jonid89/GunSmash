@@ -3,6 +3,7 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
+import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 
 export const PLAYER_RADIUS = playerExtent();
 
@@ -85,6 +86,7 @@ export type PlayerView = {
   slideToY: number;
   slideStart: number;
   slideMs: number;
+  knockFxAt: number;
 };
 
 export function createPlayerView(sessionId: string, isLocal = false): PlayerView {
@@ -252,6 +254,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     slideToY: 0,
     slideStart: 0,
     slideMs: 0,
+    knockFxAt: 0,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
   rigs.add(view);
@@ -469,7 +472,14 @@ export function findPlayerView(sessionId: string): PlayerView | undefined {
   return undefined;
 }
 
-export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: number, smooth = false): void {
+export function syncPlayerRig(
+  view: PlayerView,
+  x: number,
+  y: number,
+  aim: number,
+  smooth = false,
+  fx?: Container,
+): void {
   facePlayer(view, aim);
   if (view.local || !smooth) {
     snapPlayerPose(view, x, y);
@@ -478,19 +488,37 @@ export function syncPlayerRig(view: PlayerView, x: number, y: number, aim: numbe
   const fromX = view.root.x;
   const fromY = view.root.y;
   const placed = view.x !== 0 || view.y !== 0;
-  const dist = Math.hypot(x - fromX, y - fromY);
-  if (!placed || dist <= MOVE_EPS || dist > 200) {
+  const dx = x - fromX;
+  const dy = y - fromY;
+  const dist = Math.hypot(dx, dy);
+  if (!placed || dist <= MOVE_EPS || dist > 400) {
     snapPlayerPose(view, x, y);
     return;
   }
   const now = performance.now();
+  const knock = dist > KNOCK_DIST;
   view.slideFromX = fromX;
   view.slideFromY = fromY;
   view.slideToX = x;
   view.slideToY = y;
   view.slideStart = now;
-  view.slideMs = 55;
-  view.movingUntil = now + 55;
+  view.slideMs = knock ? KNOCK_MS : 55;
+  view.movingUntil = now + Math.max(view.slideMs, 120);
+  if (knock && fx) {
+    spawnKnockDust(fx, fromX, fromY, dx / dist, dy / dist);
+  }
+}
+
+export function playPlayerKnockDust(view: PlayerView, toX: number, toY: number, fx: Container): void {
+  const dx = toX - view.x;
+  const dy = toY - view.y;
+  const dist = Math.hypot(dx, dy);
+  const now = performance.now();
+  if (dist <= KNOCK_DIST || now - view.knockFxAt < 280) {
+    return;
+  }
+  view.knockFxAt = now;
+  spawnKnockDust(fx, view.x, view.y, dx / dist, dy / dist);
 }
 
 export function setPlayerServerPose(view: PlayerView, x: number, y: number): void {

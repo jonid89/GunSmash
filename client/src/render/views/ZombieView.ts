@@ -1,8 +1,9 @@
 import { ZombieType, zombieExtent, zombieVisualScale } from "@zombs/shared";
-import { Container, Graphics, Sprite } from "pixi.js";
+import { Container, Sprite } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
+import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 
 const HEAD_OVERLAP = 5;
 const BODY_WIDTH = 36;
@@ -35,10 +36,7 @@ const DEATH_SPLASH_UNIT = 0.32 / 3;
 
 const rigs = new Set<ZombieView>();
 const ANIM_RANGE_SQ = 1100 * 1100;
-const KNOCK_DIST = 40;
-const KNOCK_MS = 120;
 const INTERP_MS = 55;
-const DUST_MS = 180;
 let animFocusX = 0;
 let animFocusY = 0;
 
@@ -547,36 +545,6 @@ function advanceZombieSlide(view: ZombieView, now: number): void {
     view.slideMs = 0;
     view.x = view.slideToX;
     view.y = view.slideToY;
-  }
-}
-
-function spawnKnockDust(fx: Container, x: number, y: number, nx: number, ny: number): void {
-  for (let i = 0; i < 3; i += 1) {
-    const dot = new Graphics();
-    const size = 2.5 + i * 1.2;
-    const spread = (i - 1) * 7;
-    const px = x - nx * 8 + ny * spread;
-    const py = y - ny * 8 - nx * spread;
-    dot.circle(0, 0, size).fill({ color: 0xc4b5a0, alpha: 0.75 });
-    dot.position.set(px, py);
-    fx.addChild(dot);
-    const started = performance.now();
-    const driftX = nx * (18 + i * 8);
-    const driftY = ny * (18 + i * 8);
-    const tick = (): void => {
-      if (dot.destroyed) {
-        return;
-      }
-      const t = Math.min(1, (performance.now() - started) / DUST_MS);
-      dot.alpha = 0.75 * (1 - t);
-      dot.position.set(px + driftX * t, py + driftY * t);
-      if (t < 1) {
-        window.requestAnimationFrame(tick);
-        return;
-      }
-      dot.destroy();
-    };
-    tick();
   }
 }
 

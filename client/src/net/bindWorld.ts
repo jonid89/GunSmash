@@ -151,7 +151,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
       setPlayerServerPose(view, player.x, player.y);
       return;
     }
-    syncPlayerRig(view, player.x, player.y, player.aim ?? 0, true);
+    syncPlayerRig(view, player.x, player.y, player.aim ?? 0, true, world.layers.fx);
   });
   listenFields(bind, player, PLAYER_VITALS_FIELDS, () => {
     const hp = player.hp ?? 0;
