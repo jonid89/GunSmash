@@ -190,8 +190,8 @@ export function playerExtent(): number {
 /** Horizontal dog colliders/hurtboxes are shorter on Y than a biped of the same scale. */
 export const DOG_SLIM = 0.62;
 
-/** Must match `ZombieView` source-scaled dog body (`176px` at `36/122` display). */
-const DOG_BODY_SRC_W = 176;
+/** Display width of the dog body in source pixels. `ZombieView` fits the sprite to this. */
+export const DOG_BODY_SRC_W = 176;
 const RIG_BODY_W = 36;
 const RIG_BODY_SRC_W = 122;
 

@@ -81,7 +81,7 @@ const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombieDog: { size: 48, frame: "zombieDog_body.png" },
   zombiePuker: { size: 44, frame: "zombiePuker_body.png" },
   zombieBoomer: { size: 58, frame: "zombieBoomer_body.png" },
-  zombieWarlock: { size: 52, frame: "zombieNormal_body.png" },
+  zombieWarlock: { size: 52, frame: "zombieWarlock_body.png" },
 };
 
 const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall00.png" };

@@ -22,6 +22,7 @@ export const PALETTE = {
       boomerHat: 0xaba08c,
       boomerShirt: 0x3d2a1f,
       boomerBlink: 0xe53935,
+      skeletonBone: 0xe2d4b0,
       warlockSkin: 0x7a8a6e,
       warlockCloth: 0x271558,
     },

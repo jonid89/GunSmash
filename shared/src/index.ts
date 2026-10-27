@@ -103,6 +103,7 @@ export {
   nightLivingCap,
   nightSpawnTotal,
   isBossZombie,
+  DOG_BODY_SRC_W,
   zombieAoeRadius,
   zombieAttackCooldownSec,
   zombieAttackRange,
