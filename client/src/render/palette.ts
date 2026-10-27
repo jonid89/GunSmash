@@ -18,6 +18,7 @@ export const PALETTE = {
       dogLegs: 0x1e1d1d,
       pukerSkin: 0xcde836,
       pukerShirt: 0xff6ea9,
+      pukerBow: 0xe53935,
       boomerHat: 0xaba08c,
       boomerShirt: 0x3d2a1f,
       boomerBlink: 0xe53935,

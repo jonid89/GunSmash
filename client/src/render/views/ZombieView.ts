@@ -211,7 +211,8 @@ export function createZombieView(type = 0, track = true): ZombieView {
 
   let hat: Sprite | undefined;
   if (look.hat) {
-    hat = scaledSprite(look.hat);
+    hat = new Sprite(atlasTexture(look.hat));
+    scaleSprite(hat, head.width / Math.max(1, head.texture.width));
     hat.anchor.set(0);
     if (look.hatTint !== undefined) {
       hat.tint = look.hatTint;
@@ -664,10 +665,12 @@ function lookForType(type: number): ZombieLook {
   }
   if (type === ZombieType.PUKER) {
     return {
-      body: "zombieNormal_body.png",
+      body: "zombiePuker_body.png",
       shirt: "zombiePuker_shirt.png",
       head: "zombiePuker_head.png",
-      hand: "zombieNormal_hand.png",
+      hand: "zombiePuker_hand.png",
+      hat: "zombiePuker_bow.png",
+      hatTint: PALETTE.zombie.pukerBow,
       tintParts: true,
       skinTint: PALETTE.zombie.pukerSkin,
       shirtTint: PALETTE.zombie.pukerShirt,
@@ -679,6 +682,7 @@ function lookForType(type: number): ZombieLook {
       tiltBackLeg: true,
       walkStep: WALK_STEP,
       handAttack: "none",
+      leg: "zombiePuker_leg.png",
     };
   }
   if (type === ZombieType.BOOMER) {
