@@ -2,6 +2,9 @@
   "name": "zombs-clone",
   "private": true,
   "packageManager": "pnpm@12.3.4",
+  "engines": {
+    "node": ">=24.22.1 <25"
+  },
   "scripts": {
     "dev": "pnpm -r --parallel --filter @zombs/client --filter @zombs/server dev",
     "dev:client": "pnpm --filter @zombs/client dev",
