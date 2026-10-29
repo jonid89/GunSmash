@@ -1,7 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const { packAsync } = createRequire(require.resolve("free-tex-packer-cli/package.json"))(
+  "free-tex-packer-core",
+);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const spritesDir = path.join(root, "raw_assets", "sprites");
@@ -50,14 +56,20 @@ const project = {
 
 writeFileSync(projectPath, `${JSON.stringify(project, null, 2)}\n`);
 
-const result = spawnSync(
-  "pnpm",
-  ["exec", "free-tex-packer-cli", "--project", path.relative(root, projectPath), "--output", path.relative(root, outputDir)],
-  { cwd: root, stdio: "inherit", shell: true },
-);
+const images = pngs.map((filePath) => ({
+  path: path.basename(filePath),
+  contents: readFileSync(filePath),
+}));
 
-if ((result.status ?? 1) !== 0) {
-  process.exit(result.status ?? 1);
+const packed = await packAsync(images, project.packOptions);
+if (!Array.isArray(packed)) {
+  throw new Error("Texture packer did not return files");
+}
+
+for (const file of packed) {
+  const out = path.join(outputDir, file.name);
+  console.log(`Writing ${path.relative(root, out)}`);
+  writeFileSync(out, file.buffer);
 }
 
 const atlasPng = path.join(outputDir, "atlas.png");

@@ -124,6 +124,7 @@ type ZombieLook = {
   headOverlap?: number;
   handWalkRot?: number;
   handAnchorY?: number;
+  shirtBottomAtFeet?: boolean;
   headTopAtCapsule?: boolean;
 };
 
@@ -241,6 +242,15 @@ export function createZombieView(type = 0, track = true): ZombieView {
   let footLocal = 0;
   for (const pair of legPairs) {
     footLocal = Math.max(footLocal, pair.left.y + pair.left.height, pair.right.y + pair.right.height);
+  }
+  if (shirt && look.shirtBottomAtFeet) {
+    const span = Math.max(1, footLocal - bodyTop);
+    const texW = Math.max(1, shirt.texture.width);
+    const texH = Math.max(1, shirt.texture.height);
+    shirt.height = span;
+    shirt.width = span * (texW / texH);
+    shirt.anchor.set(0.5, 1);
+    shirt.position.set(0, footLocal);
   }
   if (look.headTopAtCapsule) {
     const hurt = getHurtbox(0, 0, type);
@@ -691,6 +701,7 @@ function lookForType(type: number): ZombieLook {
       leg: "zombieWarlock_leg.png",
       legInset: 0,
       legDrop: 0,
+      shirtBottomAtFeet: true,
     };
   }
   if (type === ZombieType.PUKER) {
