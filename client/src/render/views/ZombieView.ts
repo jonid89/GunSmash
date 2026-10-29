@@ -2,6 +2,7 @@ import { getHurtbox, ZombieType, zombieExtent, zombieRadius, zombieVisualScale }
 import { Container, Sprite } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
+import { makeGroundShadow } from "../groundShadow";
 import { atlasTexture, offsetToPlantBottom } from "../visualRegistry";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 
@@ -269,7 +270,7 @@ export function createZombieView(type = 0, track = true): ZombieView {
     0,
     offsetToPlantBottom(footLocal, look.scale, zombieExtent(type)),
   );
-  root.addChild(figure);
+  root.addChild(makeGroundShadow(body.width * look.scale, zombieExtent(type)), figure);
 
   const view: ZombieView = {
     root,

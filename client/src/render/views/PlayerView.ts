@@ -3,6 +3,7 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
+import { makeGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 
 export const PLAYER_RADIUS = playerExtent();
@@ -134,7 +135,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
   const footLocal = Math.max(leftLeg.y + leftLeg.height, rightLeg.y + rightLeg.height);
   figure.position.set(0, offsetToPlantBottom(footLocal, HERO_SCALE, PLAYER_RADIUS));
-  living.addChild(figure);
+  living.addChild(makeGroundShadow(body.width * HERO_SCALE, PLAYER_RADIUS), figure);
 
   const slash = new Graphics();
   living.addChild(slash);
