@@ -1,6 +1,6 @@
 
 
-Towers: basic -> taller -> reinforced -> stone -> reinforced
+Towers: basic -> taller &bigger? -> reinforced -> stone -> reinforced
 
 
 

@@ -257,17 +257,18 @@ export function drawBuildingIcon(
   const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / boundH);
   const originX = size / 2;
   const originY = (size - boundH * fit) / 2;
-  for (let i = 0; i < layers.length; i++) {
-    const layer = layers[i];
+  let first = true;
+  for (const layer of layers) {
     const dw = layer.w * fit;
     const dh = layer.h * fit;
     const dx = originX - dw / 2;
     const dy = originY;
-    if (i === 0 && tint !== undefined && tint !== 0xffffff) {
+    if (first && tint !== undefined && tint !== 0xffffff) {
       drawTintedAtlas(ctx, layer.frame, tint, dx, dy, dw, dh);
     } else {
       blitAtlas(ctx, layer.frame, dx, dy, dw, dh);
     }
+    first = false;
   }
 }
 
