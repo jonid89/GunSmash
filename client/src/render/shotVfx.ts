@@ -34,7 +34,7 @@ import {
 } from "../audio";
 import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
-import { aimTowerShooter } from "./views/BuildingView";
+import { aimTowerShooter, towerShooterMuzzleWorld } from "./views/BuildingView";
 import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
 import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, heldSpriteCenterWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
@@ -93,8 +93,9 @@ export function listenForShots(room: Room, fx: Container): () => void {
       if (payload.buildingId) {
         aimTowerShooter(payload.buildingId, payload.startX, payload.startY, payload.endX, payload.endY);
       }
-      spawnTowerShot(fx, payload);
-      playWorld(sfxForTower(payload.type), payload.startX, payload.startY);
+      const muzzle = payload.buildingId ? towerShooterMuzzleWorld(payload.buildingId) : undefined;
+      spawnTowerShot(fx, muzzle ? { ...payload, startX: muzzle.x, startY: muzzle.y } : payload);
+      playWorld(sfxForTower(payload.type), muzzle?.x ?? payload.startX, muzzle?.y ?? payload.startY);
     },
   );
 

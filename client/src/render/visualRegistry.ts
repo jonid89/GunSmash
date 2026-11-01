@@ -56,14 +56,24 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   stash00: { sizeScale: 1, frame: "castle.png" },
   wall00: { sizeScale: 1, frame: "wall00.png" },
   wall01: { sizeScale: 1, frame: "wall01.png" },
-  arrowTower: { sizeScale: 1, frame: "arrow_tower.png" },
+  arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
   mageTower: { sizeScale: 1, frame: "mageTower.png" },
-  cannonTower: { sizeScale: 1, frame: "cannon_tower.png" },
+  cannonTower: { sizeScale: 1, frame: "cannonTower_01_tower.png" },
   door00: { sizeScale: 1, frame: "wall00.png", alpha: 0.6 },
   tarPit: { sizeScale: 1, frame: "tar_pit.png" },
 };
 
-const TOWER_RIBBON_FRAME = "towers_ribbons.png";
+const TOWER_RIBBON_FRAME = "buildings_ribbon.png";
+
+export type TowerOverlayKit = {
+  shooter: string;
+  base?: string;
+};
+
+const TOWER_OVERLAYS: Record<string, TowerOverlayKit> = {
+  arrowTower: { shooter: "archerTower_01_arch.png" },
+  cannonTower: { shooter: "cannonTower_01_cannon.png", base: "cannonTower_01_weaponBase.png" },
+};
 const TOWER_RIBBON_TINTS = [
   PALETTE.buildings.ribbon.yellow,
   PALETTE.buildings.ribbon.orange,
@@ -306,6 +316,20 @@ export function lookupBuildingVisual(visualId: string): BuildingVisual {
   return BUILDING_VISUALS[visualId] ?? FALLBACK_BUILDING;
 }
 
+export function towerOverlayKit(type: string): TowerOverlayKit | undefined {
+  return TOWER_OVERLAYS[type];
+}
+
+/** Same uniform scale as the tower body. Sprite top on tower top; rotates around center. */
+export function layoutTowerOverlay(sprite: Sprite, frame: string, body: Sprite): void {
+  sprite.texture = atlasTexture(frame);
+  const scale = body.width / Math.max(1, body.texture.width);
+  sprite.scale.set(scale);
+  sprite.anchor.set(0.5);
+  sprite.rotation = 0;
+  sprite.position.set(body.x, body.y - body.height / 2 + sprite.height / 2);
+}
+
 /** Width fills `cellsWide` grid cells; height keeps the art ratio. Sprite bottom sits on the cell bottom. */
 export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cellsWide = 1): void {
   const cell = GAME_CONFIG.WORLD.GRID_SIZE;
@@ -350,7 +374,7 @@ export function layoutTowerRibbon(
   if (onSprite) {
     ribbon.position.set(body.x, body.y + height / 2);
   } else {
-    ribbon.position.set(body.x, 0);
+    ribbon.position.set(body.x, body.y);
   }
   ribbon.tint = towerRibbonTint(level);
 }

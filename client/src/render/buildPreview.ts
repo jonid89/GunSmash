@@ -13,7 +13,7 @@ import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
 import { canPreviewPlace, localCastle } from "./buildRules";
 import { PALETTE } from "./palette";
-import { layoutBuildingSprite, layoutTowerRibbon, lookupBuildingVisual } from "./visualRegistry";
+import { layoutBuildingSprite, layoutTowerOverlay, layoutTowerRibbon, lookupBuildingVisual, towerOverlayKit } from "./visualRegistry";
 
 export function startBuildPreview(world: Container, grid: Graphics, room: Room): () => void {
   const castleRange = new Graphics();
@@ -26,11 +26,17 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
   const ghost = new Sprite();
   ghost.anchor.set(0.5);
   ghost.alpha = 0.5;
+  const weaponBase = new Sprite();
+  weaponBase.alpha = 0.5;
+  const shooter = new Sprite();
+  shooter.alpha = 0.5;
   const ribbon = new Sprite();
   ribbon.anchor.set(0.5);
   ribbon.alpha = 0.5;
   root.addChild(range);
   root.addChild(ghost);
+  root.addChild(shooter);
+  root.addChild(weaponBase);
   root.addChild(ribbon);
   world.addChild(root);
 
@@ -51,6 +57,22 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
     ghost.alpha = (allowed ? 0.5 : 0.28) * (visual.alpha ?? 1);
     ghost.tint = allowed ? (visual.tint ?? 0xffffff) : PALETTE.status.hpBad;
+    const kit = towerOverlayKit(type);
+    const overlayAlpha = allowed ? 0.5 : 0.28;
+    if (kit?.base) {
+      layoutTowerOverlay(weaponBase, kit.base, ghost);
+      weaponBase.alpha = overlayAlpha;
+      weaponBase.visible = true;
+    } else {
+      weaponBase.visible = false;
+    }
+    if (kit) {
+      layoutTowerOverlay(shooter, kit.shooter, ghost);
+      shooter.alpha = overlayAlpha;
+      shooter.visible = true;
+    } else {
+      shooter.visible = false;
+    }
     if (isCombatTower(type) || type === BuildingType.CASTLE) {
       layoutTowerRibbon(ribbon, ghost, 1, type === BuildingType.CASTLE);
       ribbon.alpha = allowed ? 0.5 : 0.28;

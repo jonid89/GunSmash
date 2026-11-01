@@ -1,16 +1,32 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
-import { layoutBuildingSprite, layoutTowerRibbon, lookupBuildingVisual } from "../visualRegistry";
+import {
+  layoutBuildingSprite,
+  layoutTowerOverlay,
+  layoutTowerRibbon,
+  lookupBuildingVisual,
+  towerOverlayKit,
+} from "../visualRegistry";
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
-const towerShooters = new Map<string, Sprite>();
+const SHOOTER_RESET_MS = 1000;
+const FACE_EPS = 0.08;
+
+type TowerShooter = {
+  sprite: Sprite;
+  resetAt: number;
+};
+
+const towerShooters = new Map<string, TowerShooter>();
 
 export type BuildingView = {
   root: Container;
   body: Sprite;
   ribbon?: Sprite;
+  shooter?: Sprite;
+  weaponBase?: Sprite;
   hpFill: Graphics;
   upgradeDot?: Graphics;
   barY: number;
@@ -28,6 +44,20 @@ export function createBuildingView(
   const body = new Sprite();
   applyBuildingSprite(body, type, level);
   root.addChild(body);
+
+  const kit = towerOverlayKit(type);
+  let weaponBase: Sprite | undefined;
+  let shooter: Sprite | undefined;
+  if (kit) {
+    shooter = new Sprite();
+    layoutTowerOverlay(shooter, kit.shooter, body);
+    root.addChild(shooter);
+  }
+  if (kit?.base) {
+    weaponBase = new Sprite();
+    layoutTowerOverlay(weaponBase, kit.base, body);
+    root.addChild(weaponBase);
+  }
 
   let ribbon: Sprite | undefined;
   if (isCombatTower(type) || type === BuildingType.CASTLE) {
@@ -63,6 +93,8 @@ export function createBuildingView(
     lastHp: hp,
     lastLevel: level,
     ...(ribbon ? { ribbon } : {}),
+    ...(shooter ? { shooter } : {}),
+    ...(weaponBase ? { weaponBase } : {}),
     ...(upgradeDot ? { upgradeDot } : {}),
   };
 }
@@ -72,7 +104,7 @@ export function registerTowerShooter(id: string, shooter: Sprite | undefined): v
     towerShooters.delete(id);
     return;
   }
-  towerShooters.set(id, shooter);
+  towerShooters.set(id, { sprite: shooter, resetAt: 0 });
 }
 
 export function unregisterTowerShooter(id: string): void {
@@ -80,11 +112,39 @@ export function unregisterTowerShooter(id: string): void {
 }
 
 export function aimTowerShooter(id: string, startX: number, startY: number, endX: number, endY: number): void {
-  const shooter = towerShooters.get(id);
-  if (!shooter) {
+  const entry = towerShooters.get(id);
+  if (!entry || entry.sprite.destroyed) {
     return;
   }
-  shooter.rotation = Math.atan2(endY - startY, endX - startX);
+  const origin = spriteWorld(entry.sprite);
+  const aim = Math.atan2(endY - origin.y, endX - origin.x);
+  poseTowerShooter(entry.sprite, aim);
+  entry.resetAt = performance.now() + SHOOTER_RESET_MS;
+}
+
+/** World position of the art's right-middle (muzzle / arrow tip). */
+export function towerShooterMuzzleWorld(id: string): { x: number; y: number } | undefined {
+  const entry = towerShooters.get(id);
+  if (!entry || entry.sprite.destroyed) {
+    return undefined;
+  }
+  const sprite = entry.sprite;
+  const localX = sprite.texture.width * (1 - sprite.anchor.x);
+  const localY = sprite.texture.height * (0.5 - sprite.anchor.y);
+  return localToWorld(sprite, localX, localY);
+}
+
+export function tickTowerShooters(now: number): void {
+  for (const [id, entry] of towerShooters) {
+    if (entry.sprite.destroyed) {
+      towerShooters.delete(id);
+      continue;
+    }
+    if (entry.resetAt > 0 && now >= entry.resetAt) {
+      restTowerShooter(entry.sprite);
+      entry.resetAt = 0;
+    }
+  }
 }
 
 export function setBuildingAppearance(
@@ -94,6 +154,13 @@ export function setBuildingAppearance(
 ): void {
   applyBuildingSprite(view.body, type, level);
   view.hpFill.position.x = view.body.x;
+  const kit = towerOverlayKit(type);
+  if (view.weaponBase && kit?.base) {
+    layoutTowerOverlay(view.weaponBase, kit.base, view.body);
+  }
+  if (view.shooter && kit) {
+    layoutTowerOverlay(view.shooter, kit.shooter, view.body);
+  }
   if (view.ribbon) {
     layoutTowerRibbon(view.ribbon, view.body, level, type === BuildingType.CASTLE);
   }
@@ -152,5 +219,42 @@ function layoutUpgradeHalo(halo: Graphics): void {
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {
   const visual = lookupBuildingVisual(buildingVisualId(type, level));
   layoutBuildingSprite(body, visual, buildingCellsWide(type));
+}
+
+function poseTowerShooter(sprite: Sprite, aim: number): void {
+  const scale = Math.abs(sprite.scale.y) || Math.abs(sprite.scale.x) || 1;
+  const side = Math.cos(aim);
+  let facing = sprite.scale.x < 0 ? -1 : 1;
+  if (Math.abs(side) > FACE_EPS) {
+    facing = side < 0 ? -1 : 1;
+  }
+  sprite.scale.set(facing * scale, scale);
+  sprite.rotation = facing < 0 ? aim - Math.PI : aim;
+}
+
+function spriteWorld(sprite: Sprite): { x: number; y: number } {
+  const parent = sprite.parent;
+  return {
+    x: (parent?.x ?? 0) + sprite.x,
+    y: (parent?.y ?? 0) + sprite.y,
+  };
+}
+
+function localToWorld(sprite: Sprite, localX: number, localY: number): { x: number; y: number } {
+  const sx = localX * sprite.scale.x;
+  const sy = localY * sprite.scale.y;
+  const cos = Math.cos(sprite.rotation);
+  const sin = Math.sin(sprite.rotation);
+  const parent = sprite.parent;
+  return {
+    x: (parent?.x ?? 0) + sprite.x + sx * cos - sy * sin,
+    y: (parent?.y ?? 0) + sprite.y + sx * sin + sy * cos,
+  };
+}
+
+function restTowerShooter(sprite: Sprite): void {
+  const scale = Math.abs(sprite.scale.y) || Math.abs(sprite.scale.x) || 1;
+  sprite.scale.set(scale, scale);
+  sprite.rotation = 0;
 }
 

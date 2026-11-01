@@ -4,6 +4,7 @@ import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
+import { tickTowerShooters } from "./views/BuildingView";
 import { findPlayerView, playPlayerKnockDust, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
 import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
@@ -39,6 +40,7 @@ export function startSessionLoop(
   app.ticker.add(() => {
     const now = performance.now();
     tickPlayerRigs(now, app.ticker.deltaMS);
+    tickTowerShooters(now);
     tickTutorialCues(now);
     setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
     tickZombieRigs(now, app.ticker.deltaMS);

@@ -5,7 +5,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerRibbon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -537,26 +537,36 @@ async function paintLook(
   }
   sprite.position.set(dest / 2, dest / 2);
   app.stage.addChild(sprite);
-  let ribbon: Sprite | undefined;
+  const extras: Sprite[] = [];
+  const kit = look.kind === "building" ? towerOverlayKit(look.visualId) : undefined;
+  if (kit) {
+    const shooter = new Sprite();
+    layoutTowerOverlay(shooter, kit.shooter, sprite);
+    app.stage.addChild(shooter);
+    extras.push(shooter);
+  }
+  if (kit?.base) {
+    const base = new Sprite();
+    layoutTowerOverlay(base, kit.base, sprite);
+    app.stage.addChild(base);
+    extras.push(base);
+  }
   if (look.kind === "building" && (isCombatTower(look.visualId) || look.visualId === "stash00")) {
-    ribbon = new Sprite();
+    const ribbon = new Sprite();
     layoutTowerRibbon(ribbon, sprite, look.level ?? 1, look.visualId === "stash00");
-    if (look.visualId !== "stash00") {
-      ribbon.position.set(dest / 2, dest / 2);
-    }
     app.stage.addChild(ribbon);
+    extras.push(ribbon);
   }
   app.render();
   const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    sprite.destroy();
-    ribbon?.destroy();
-    return;
+  if (ctx) {
+    ctx.clearRect(0, 0, dest, dest);
+    ctx.drawImage(app.canvas, 0, 0, dest, dest);
   }
-  ctx.clearRect(0, 0, dest, dest);
-  ctx.drawImage(app.canvas, 0, 0, dest, dest);
   sprite.destroy();
-  ribbon?.destroy();
+  for (const extra of extras) {
+    extra.destroy();
+  }
   app.stage.removeChildren();
 }
 
