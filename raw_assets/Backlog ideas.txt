@@ -1,22 +1,12 @@
 
-name character restrictions ??
+
+Towers: basic -> taller -> reinforced -> stone -> reinforced
+
 
 
 
 UI enhancement
 The upgrade popup uses a plain text arrow -> to separate stats. Replace this with a graphical arrow icon and align.
-
-
-Gems and weapons unlock persist on log in.
-
-
-
-Sounds:
-Player death
-Optional later (not v1): night start (howl)
-pickaxe swing
-
-
 
 
 

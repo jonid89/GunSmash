@@ -57,7 +57,7 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   wall00: { sizeScale: 1, frame: "wall00.png" },
   wall01: { sizeScale: 1, frame: "wall01.png" },
   arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
-  mageTower: { sizeScale: 1, frame: "mageTower.png" },
+  mageTower: { sizeScale: 1, frame: "mageTower_01_tower.png" },
   cannonTower: { sizeScale: 1, frame: "cannonTower_01_tower.png" },
   door00: { sizeScale: 1, frame: "wall00.png", alpha: 0.6 },
   tarPit: { sizeScale: 1, frame: "tar_pit.png" },
@@ -66,12 +66,13 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
 const TOWER_RIBBON_FRAME = "buildings_ribbon.png";
 
 export type TowerOverlayKit = {
-  shooter: string;
+  shooter?: string;
   base?: string;
 };
 
 const TOWER_OVERLAYS: Record<string, TowerOverlayKit> = {
   arrowTower: { shooter: "archerTower_01_arch.png" },
+  mageTower: { base: "mageTower_01_crystal.png" },
   cannonTower: { shooter: "cannonTower_01_cannon.png", base: "cannonTower_01_weaponBase.png" },
 };
 const TOWER_RIBBON_TINTS = [
@@ -211,6 +212,80 @@ export function drawHeroAvatar(
   drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.82 - lW, legsY, lW, lH);
   drawTintedAtlas(ctx, HERO_AVATAR.body, shirt, bodyX, bodyY, bW, bH);
   drawTintedAtlas(ctx, HERO_AVATAR.head, skin, headX, headY, hW, hH);
+}
+
+/** Tower body plus weapon / crystal / weapon base. No ribbon. Fits in `size`. */
+export function drawBuildingIcon(
+  canvas: HTMLCanvasElement,
+  visualId: string,
+  size = 54,
+  tint?: number,
+): void {
+  const visual = lookupBuildingVisual(visualId);
+  const kit = towerOverlayKit(visualId);
+  const body = atlasTexture(visual.frame);
+  const bodyW = Math.max(1, body.frame.width);
+  const bodyH = Math.max(1, body.frame.height);
+  const layers: { frame: string; w: number; h: number }[] = [{ frame: visual.frame, w: bodyW, h: bodyH }];
+  if (kit?.shooter) {
+    const tex = atlasTexture(kit.shooter);
+    layers.push({ frame: kit.shooter, w: tex.frame.width, h: tex.frame.height });
+  }
+  if (kit?.base) {
+    const tex = atlasTexture(kit.base);
+    layers.push({ frame: kit.base, w: tex.frame.width, h: tex.frame.height });
+  }
+  let minX = -bodyW / 2;
+  let maxX = bodyW / 2;
+  let maxY = bodyH;
+  for (const layer of layers) {
+    minX = Math.min(minX, -layer.w / 2);
+    maxX = Math.max(maxX, layer.w / 2);
+    maxY = Math.max(maxY, layer.h);
+  }
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  const pad = size * 0.06;
+  const boundW = Math.max(1, maxX - minX);
+  const boundH = Math.max(1, maxY);
+  const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / boundH);
+  const originX = size / 2;
+  const originY = (size - boundH * fit) / 2;
+  for (let i = 0; i < layers.length; i++) {
+    const layer = layers[i];
+    const dw = layer.w * fit;
+    const dh = layer.h * fit;
+    const dx = originX - dw / 2;
+    const dy = originY;
+    if (i === 0 && tint !== undefined && tint !== 0xffffff) {
+      drawTintedAtlas(ctx, layer.frame, tint, dx, dy, dw, dh);
+    } else {
+      blitAtlas(ctx, layer.frame, dx, dy, dw, dh);
+    }
+  }
+}
+
+function blitAtlas(
+  ctx: CanvasRenderingContext2D,
+  frame: string,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+): void {
+  const texture = atlasTexture(frame);
+  const rect = texture.frame;
+  const src = texture.source.resource;
+  if (rect.width <= 0 || rect.height <= 0 || !isDrawSource(src)) {
+    return;
+  }
+  ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, dx, dy, dw, dh);
 }
 
 export function drawAtlasFrame(canvas: HTMLCanvasElement, frame: string, size = 36, tint?: number): void {

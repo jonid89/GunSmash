@@ -539,7 +539,7 @@ async function paintLook(
   app.stage.addChild(sprite);
   const extras: Sprite[] = [];
   const kit = look.kind === "building" ? towerOverlayKit(look.visualId) : undefined;
-  if (kit) {
+  if (kit?.shooter) {
     const shooter = new Sprite();
     layoutTowerOverlay(shooter, kit.shooter, sprite);
     app.stage.addChild(shooter);

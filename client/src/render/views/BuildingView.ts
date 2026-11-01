@@ -15,7 +15,8 @@ const SHOOTER_RESET_MS = 1000;
 const FACE_EPS = 0.08;
 
 type TowerShooter = {
-  sprite: Sprite;
+  sprite?: Sprite;
+  origin?: Sprite;
   resetAt: number;
 };
 
@@ -48,7 +49,7 @@ export function createBuildingView(
   const kit = towerOverlayKit(type);
   let weaponBase: Sprite | undefined;
   let shooter: Sprite | undefined;
-  if (kit) {
+  if (kit?.shooter) {
     shooter = new Sprite();
     layoutTowerOverlay(shooter, kit.shooter, body);
     root.addChild(shooter);
@@ -99,12 +100,20 @@ export function createBuildingView(
   };
 }
 
-export function registerTowerShooter(id: string, shooter: Sprite | undefined): void {
-  if (!shooter) {
+export function registerTowerShooter(
+  id: string,
+  shooter: Sprite | undefined,
+  origin?: Sprite,
+): void {
+  if (!shooter && !origin) {
     towerShooters.delete(id);
     return;
   }
-  towerShooters.set(id, { sprite: shooter, resetAt: 0 });
+  towerShooters.set(id, {
+    ...(shooter ? { sprite: shooter } : {}),
+    ...(origin ? { origin } : {}),
+    resetAt: 0,
+  });
 }
 
 export function unregisterTowerShooter(id: string): void {
@@ -113,35 +122,46 @@ export function unregisterTowerShooter(id: string): void {
 
 export function aimTowerShooter(id: string, startX: number, startY: number, endX: number, endY: number): void {
   const entry = towerShooters.get(id);
-  if (!entry || entry.sprite.destroyed) {
+  const sprite = entry?.sprite;
+  if (!entry || !sprite || sprite.destroyed) {
     return;
   }
-  const origin = spriteWorld(entry.sprite);
+  const origin = spriteWorld(sprite);
   const aim = Math.atan2(endY - origin.y, endX - origin.x);
-  poseTowerShooter(entry.sprite, aim);
+  poseTowerShooter(sprite, aim);
   entry.resetAt = performance.now() + SHOOTER_RESET_MS;
 }
 
-/** World position of the art's right-middle (muzzle / arrow tip). */
+/** Archer/cannon: right-middle of the weapon. Mage: top of the crystal. */
 export function towerShooterMuzzleWorld(id: string): { x: number; y: number } | undefined {
   const entry = towerShooters.get(id);
-  if (!entry || entry.sprite.destroyed) {
+  if (!entry) {
     return undefined;
   }
-  const sprite = entry.sprite;
-  const localX = sprite.texture.width * (1 - sprite.anchor.x);
-  const localY = sprite.texture.height * (0.5 - sprite.anchor.y);
-  return localToWorld(sprite, localX, localY);
+  const shooter = entry.sprite;
+  if (shooter && !shooter.destroyed) {
+    const localX = shooter.texture.width * (1 - shooter.anchor.x);
+    const localY = shooter.texture.height * (0.5 - shooter.anchor.y);
+    return localToWorld(shooter, localX, localY);
+  }
+  const cap = entry.origin;
+  if (cap && !cap.destroyed) {
+    const localX = cap.texture.width * (0.5 - cap.anchor.x);
+    const localY = cap.texture.height * (0 - cap.anchor.y);
+    return localToWorld(cap, localX, localY);
+  }
+  return undefined;
 }
 
 export function tickTowerShooters(now: number): void {
   for (const [id, entry] of towerShooters) {
-    if (entry.sprite.destroyed) {
+    const sprite = entry.sprite;
+    if ((!sprite || sprite.destroyed) && (!entry.origin || entry.origin.destroyed)) {
       towerShooters.delete(id);
       continue;
     }
-    if (entry.resetAt > 0 && now >= entry.resetAt) {
-      restTowerShooter(entry.sprite);
+    if (sprite && !sprite.destroyed && entry.resetAt > 0 && now >= entry.resetAt) {
+      restTowerShooter(sprite);
       entry.resetAt = 0;
     }
   }
@@ -158,7 +178,7 @@ export function setBuildingAppearance(
   if (view.weaponBase && kit?.base) {
     layoutTowerOverlay(view.weaponBase, kit.base, view.body);
   }
-  if (view.shooter && kit) {
+  if (view.shooter && kit?.shooter) {
     layoutTowerOverlay(view.shooter, kit.shooter, view.body);
   }
   if (view.ribbon) {

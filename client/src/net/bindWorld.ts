@@ -393,7 +393,7 @@ function addBuilding(
     : world.layers.entities;
   layer.addChild(view.root);
   world.buildingViews.set(id, view);
-  registerTowerShooter(id, view.shooter);
+  registerTowerShooter(id, view.shooter, view.weaponBase);
   view.lastHp = building.hp ?? 0;
   view.lastLevel = level;
   if (building.type === BuildingType.CASTLE) {

@@ -3,7 +3,7 @@ import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, bui
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
 import { playLocal, SFX } from "../audio";
-import { drawAtlasFrame, drawFireballIcon, lookupBuildingVisual, lookupWeaponVisual } from "../render/visualRegistry";
+import { drawAtlasFrame, drawBuildingIcon, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { paintCostRow } from "./costIcons";
 import { selectBuildingType } from "./hud";
 import { flashShopWeapon } from "./shop";
@@ -391,8 +391,7 @@ function paintHotbarIcons(): void {
     if (!(canvas instanceof HTMLCanvasElement) || !type || !isBuildingType(type)) {
       continue;
     }
-    const visual = lookupBuildingVisual(buildingVisualId(type, 1));
-    drawAtlasFrame(canvas, visual.frame, 54, visual.tint);
+    drawBuildingIcon(canvas, buildingVisualId(type, 1), 54);
   }
 }
 

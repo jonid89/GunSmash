@@ -66,7 +66,7 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     } else {
       weaponBase.visible = false;
     }
-    if (kit) {
+    if (kit?.shooter) {
       layoutTowerOverlay(shooter, kit.shooter, ghost);
       shooter.alpha = overlayAlpha;
       shooter.visible = true;
