@@ -5,7 +5,7 @@
  * Adding a building level: append the next numeric key under that building's `levels`.
  * Adding a zombie type: append a numeric key under `ZOMBIES.types` (id, stats, spawnWeight, visualId).
  * Bosses: `bossCost` on the type, `bossBudget` on the wave. Exact cost match spawns that boss; else a mix that sums exactly.
- * Client art is selected by `visualId` (e.g. wall00, wall01) in the client visual registry.
+ * Client art is selected by `visualId` (e.g. wallWood, arrowTower) in the client visual registry.
  * Chat picker emojis: `chat.ts` (`GAME_CONFIG.CHAT.EMOJIS`).
  * SFX clip loudness: `sfx.ts` (`GAME_CONFIG.SFX.volume`).
  * HUD glow, edges, and size grades: `ui.ts` (`GAME_CONFIG.UI`).

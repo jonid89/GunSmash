@@ -32,7 +32,7 @@ const FALLBACK_LEVEL: BuildingLevelStats = {
   damage: 0,
   cooldown: 0,
   range: 0,
-  visualId: "wall00",
+  visualId: "wallWood",
 };
 
 const BUILDING_META_KEYS = new Set(["SELL_REFUND", "MAX_LEVEL"]);
