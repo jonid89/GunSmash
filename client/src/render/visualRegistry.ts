@@ -54,12 +54,11 @@ const PLAYER_VISUAL: PlayerVisual = {
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   stash00: { sizeScale: 1, frame: "castle.png" },
-  wall00: { sizeScale: 1, frame: "wall00.png" },
-  wall01: { sizeScale: 1, frame: "wall01.png" },
+  wallWood: { sizeScale: 1, frame: "wall_wood_base.png" },
   arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
   mageTower: { sizeScale: 1, frame: "mageTower_01_tower.png" },
   cannonTower: { sizeScale: 1, frame: "cannonTower_01_tower.png" },
-  door00: { sizeScale: 1, frame: "wall00.png", alpha: 0.6 },
+  door00: { sizeScale: 1, frame: "wall_wood_base.png", alpha: 0.6 },
   tarPit: { sizeScale: 1, frame: "tar_pit.png" },
 };
 
@@ -75,6 +74,66 @@ const TOWER_OVERLAYS: Record<string, TowerOverlayKit> = {
   mageTower: { base: "mageTower_01_crystal.png" },
   cannonTower: { shooter: "cannonTower_01_cannon.png", base: "cannonTower_01_weaponBase.png" },
 };
+
+export const WALL_WOOD = {
+  base: "wall_wood_base.png",
+  mid: "wall_wood_level.png",
+  top: "wall_wood_top.png",
+} as const;
+export const WALL_STONE = {
+  base: "wall_stone_base.png",
+  mid: "wall_stone_level.png",
+  top: "wall_stone_top.png",
+} as const;
+export const WALL_ARMOR = "wall_armor.png";
+export const WALL_MID_MAX = 3;
+export const WALL_ARMOR_SLOTS = 4;
+
+export type WallStackSprites = {
+  base: Sprite;
+  mids: Sprite[];
+  top: Sprite;
+  armors: Sprite[];
+};
+
+export function wallMidCount(level: number): number {
+  return Math.min(WALL_MID_MAX, Math.max(1, Math.round(level)));
+}
+
+function wallStoneSlots(level: number): number {
+  if (level < 8) {
+    return 0;
+  }
+  return Math.min(5, level - 7);
+}
+
+function wallSlotStone(level: number, slot: number): boolean {
+  return slot < wallStoneSlots(level);
+}
+
+function wallArmorOnSlot(level: number, slot: number): boolean {
+  if (slot < 0 || slot > 3) {
+    return false;
+  }
+  if (slot >= 1 && slot > wallMidCount(level)) {
+    return false;
+  }
+  if (wallSlotStone(level, slot)) {
+    return level >= 13 + slot;
+  }
+  return level >= 4 + slot;
+}
+
+function wallSegmentFrame(level: number, slot: number): string {
+  const stone = wallSlotStone(level, slot);
+  if (slot === 0) {
+    return stone ? WALL_STONE.base : WALL_WOOD.base;
+  }
+  if (slot === 4) {
+    return stone ? WALL_STONE.top : WALL_WOOD.top;
+  }
+  return stone ? WALL_STONE.mid : WALL_WOOD.mid;
+}
 const TOWER_RIBBON_TINTS = [
   PALETTE.buildings.ribbon.yellow,
   PALETTE.buildings.ribbon.orange,
@@ -95,7 +154,7 @@ const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombieWarlock: { size: 52, frame: "zombieWarlock_body.png" },
 };
 
-const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall00.png" };
+const FALLBACK_BUILDING: BuildingVisual = { sizeScale: 1, frame: "wall_wood_base.png" };
 const FALLBACK_ZOMBIE: ZombieVisual = { size: 27, frame: "zombieNormal_body.png" };
 const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword00.png" };
 
@@ -222,6 +281,10 @@ export function drawBuildingIcon(
   tint?: number,
 ): void {
   const visual = lookupBuildingVisual(visualId);
+  if (visualId === "wallWood") {
+    drawWallWoodIcon(canvas, size, 1);
+    return;
+  }
   const kit = towerOverlayKit(visualId);
   const body = atlasTexture(visual.frame);
   const bodyW = Math.max(1, body.frame.width);
@@ -269,6 +332,53 @@ export function drawBuildingIcon(
       blitAtlas(ctx, layer.frame, dx, dy, dw, dh);
     }
     first = false;
+  }
+}
+
+function drawWallWoodIcon(canvas: HTMLCanvasElement, size: number, level: number): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  const slots: number[] = [0];
+  const mids = wallMidCount(level);
+  for (let i = 1; i <= mids; i++) {
+    slots.push(i);
+  }
+  slots.push(4);
+  const frames = slots.map((slot) => wallSegmentFrame(level, slot));
+  const first = atlasTexture(frames[0] ?? WALL_WOOD.base).frame;
+  const boundW = Math.max(1, first.width);
+  const heights = frames.map((frame) => {
+    const rect = atlasTexture(frame).frame;
+    return rect.height * (boundW / Math.max(1, rect.width));
+  });
+  let boundH = 0;
+  for (const h of heights) {
+    boundH += h;
+  }
+  const pad = size * 0.06;
+  const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / Math.max(1, boundH));
+  const dx = (size - boundW * fit) / 2;
+  let y = (size - boundH * fit) / 2 + boundH * fit;
+  for (let i = 0; i < frames.length; i++) {
+    const frame = frames[i];
+    const h = heights[i] ?? 0;
+    const slot = slots[i] ?? 0;
+    if (!frame) {
+      continue;
+    }
+    y -= h * fit;
+    blitAtlas(ctx, frame, dx, y, boundW * fit, h * fit);
+    if (wallArmorOnSlot(level, slot)) {
+      const armor = atlasTexture(WALL_ARMOR).frame;
+      const ah = armor.height * (boundW / Math.max(1, armor.width));
+      blitAtlas(ctx, WALL_ARMOR, dx, y, boundW * fit, ah * fit);
+    }
   }
 }
 
@@ -420,6 +530,90 @@ export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cel
   sprite.alpha = visual.alpha ?? 1;
   sprite.tint = visual.tint ?? 0xffffff;
   sprite.position.set((cellsWide - 1) * (cell / 2), offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
+}
+
+/** Width matches a cell. Base sits on the cell bottom; mids stack up; top on the highest mid. Returns the stack's top Y. */
+export function layoutWallStack(
+  stack: WallStackSprites,
+  level: number,
+  opts?: { width?: number; x?: number; plantY?: number; alpha?: number; tint?: number },
+): number {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const width = opts?.width ?? cell;
+  const x = opts?.x ?? 0;
+  let y = opts?.plantY ?? cell / 2;
+  const alpha = opts?.alpha ?? 1;
+  const tint = opts?.tint ?? 0xffffff;
+  placeWallSegment(stack.base, wallSegmentFrame(level, 0), width, x, y, alpha, tint);
+  placeWallArmor(stack.armors[0], level, 0, stack.base, width, x, alpha, tint);
+  y -= stack.base.height;
+  const mids = wallMidCount(level);
+  for (let i = 0; i < stack.mids.length; i++) {
+    const sprite = stack.mids[i];
+    const armor = stack.armors[i + 1];
+    if (!sprite) {
+      continue;
+    }
+    if (i < mids) {
+      sprite.visible = true;
+      placeWallSegment(sprite, wallSegmentFrame(level, i + 1), width, x, y, alpha, tint);
+      placeWallArmor(armor, level, i + 1, sprite, width, x, alpha, tint);
+      y -= sprite.height;
+    } else {
+      sprite.visible = false;
+      if (armor) {
+        armor.visible = false;
+      }
+    }
+  }
+  stack.top.visible = true;
+  placeWallSegment(stack.top, wallSegmentFrame(level, 4), width, x, y, alpha, tint);
+  return y - stack.top.height;
+}
+
+function placeWallArmor(
+  sprite: Sprite | undefined,
+  level: number,
+  slot: number,
+  host: Sprite,
+  width: number,
+  x: number,
+  alpha: number,
+  tint: number,
+): void {
+  if (!sprite) {
+    return;
+  }
+  if (!wallArmorOnSlot(level, slot)) {
+    sprite.visible = false;
+    return;
+  }
+  sprite.visible = true;
+  sprite.texture = atlasTexture(WALL_ARMOR);
+  sprite.anchor.set(0.5, 0);
+  const texW = Math.max(1, sprite.texture.width);
+  sprite.scale.set(width / texW);
+  sprite.alpha = alpha;
+  sprite.tint = tint;
+  sprite.position.set(x, host.y - host.height);
+}
+
+function placeWallSegment(
+  sprite: Sprite,
+  frame: string,
+  width: number,
+  x: number,
+  bottomY: number,
+  alpha: number,
+  tint: number,
+): void {
+  sprite.texture = atlasTexture(frame);
+  sprite.anchor.set(0.5, 1);
+  const texW = Math.max(1, sprite.texture.width);
+  sprite.scale.set(width / texW);
+  sprite.alpha = alpha;
+  sprite.tint = tint;
+  sprite.position.set(x, bottomY);
 }
 
 export function towerRibbonTexture(): Texture {

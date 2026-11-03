@@ -5,7 +5,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -506,9 +506,52 @@ async function paintLook(
     view.root.destroy();
     return;
   }
+  const dest = canvas.width;
+  if (look.kind === "building" && look.visualId === "wallWood") {
+    const base = new Sprite();
+    const mids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
+    const top = new Sprite();
+    const armors = Array.from({ length: WALL_ARMOR_SLOTS }, () => new Sprite());
+    app.stage.addChild(base);
+    const armor0 = armors[0];
+    if (armor0) {
+      app.stage.addChild(armor0);
+    }
+    for (let i = 0; i < mids.length; i++) {
+      const mid = mids[i];
+      const armor = armors[i + 1];
+      if (mid) {
+        app.stage.addChild(mid);
+      }
+      if (armor) {
+        app.stage.addChild(armor);
+      }
+    }
+    app.stage.addChild(top);
+    layoutWallStack({ base, mids, top, armors }, look.level ?? 1, {
+      width: dest * 0.55,
+      x: dest / 2,
+      plantY: dest - 4,
+    });
+    app.render();
+    const wallCtx = canvas.getContext("2d");
+    if (wallCtx) {
+      wallCtx.clearRect(0, 0, dest, dest);
+      wallCtx.drawImage(app.canvas, 0, 0, dest, dest);
+    }
+    base.destroy();
+    for (const mid of mids) {
+      mid.destroy();
+    }
+    for (const armor of armors) {
+      armor.destroy();
+    }
+    top.destroy();
+    app.stage.removeChildren();
+    return;
+  }
   const sprite = new Sprite();
   sprite.anchor.set(0.5);
-  const dest = canvas.width;
   if (look.kind === "building") {
     const visual = lookupBuildingVisual(look.visualId);
     const texture = atlasTexture(visual.frame);

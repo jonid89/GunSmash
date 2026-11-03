@@ -5,8 +5,11 @@ import {
   layoutBuildingSprite,
   layoutTowerOverlay,
   layoutTowerRibbon,
+  layoutWallStack,
   lookupBuildingVisual,
   towerOverlayKit,
+  WALL_ARMOR_SLOTS,
+  WALL_MID_MAX,
 } from "../visualRegistry";
 
 const BAR_WIDTH = 36;
@@ -28,6 +31,10 @@ export type BuildingView = {
   ribbon?: Sprite;
   shooter?: Sprite;
   weaponBase?: Sprite;
+  wallMids?: Sprite[];
+  wallTop?: Sprite;
+  wallArmors?: Sprite[];
+  hpBg: Graphics;
   hpFill: Graphics;
   upgradeDot?: Graphics;
   barY: number;
@@ -43,8 +50,34 @@ export function createBuildingView(
   const root = new Container();
 
   const body = new Sprite();
-  applyBuildingSprite(body, type, level);
-  root.addChild(body);
+  let wallMids: Sprite[] | undefined;
+  let wallTop: Sprite | undefined;
+  let wallArmors: Sprite[] | undefined;
+  if (type === BuildingType.WALL) {
+    wallMids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
+    wallTop = new Sprite();
+    wallArmors = Array.from({ length: WALL_ARMOR_SLOTS }, () => new Sprite());
+    layoutWallStack({ base: body, mids: wallMids, top: wallTop, armors: wallArmors }, level);
+    root.addChild(body);
+    const armor0 = wallArmors[0];
+    if (armor0) {
+      root.addChild(armor0);
+    }
+    for (let i = 0; i < wallMids.length; i++) {
+      const mid = wallMids[i];
+      const armor = wallArmors[i + 1];
+      if (mid) {
+        root.addChild(mid);
+      }
+      if (armor) {
+        root.addChild(armor);
+      }
+    }
+    root.addChild(wallTop);
+  } else {
+    applyBuildingSprite(body, type, level);
+    root.addChild(body);
+  }
 
   const kit = towerOverlayKit(type);
   let weaponBase: Sprite | undefined;
@@ -67,16 +100,12 @@ export function createBuildingView(
     root.addChild(ribbon);
   }
 
-  const barY = body.y - body.height / 2 - 10;
+  const barY = healthBarY(body, wallTop);
   const hpBg = new Graphics();
-  hpBg.position.x = body.x;
-  hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   root.addChild(hpBg);
 
   const hpFill = new Graphics();
-  hpFill.position.x = body.x;
   root.addChild(hpFill);
-  setBuildingHealthBar(hpFill, type, hp, barY, level);
 
   let upgradeDot: Graphics | undefined;
   if (type === BuildingType.CASTLE) {
@@ -86,9 +115,10 @@ export function createBuildingView(
     layoutUpgradeHalo(upgradeDot);
   }
 
-  return {
+  const view: BuildingView = {
     root,
     body,
+    hpBg,
     hpFill,
     barY,
     lastHp: hp,
@@ -96,8 +126,13 @@ export function createBuildingView(
     ...(ribbon ? { ribbon } : {}),
     ...(shooter ? { shooter } : {}),
     ...(weaponBase ? { weaponBase } : {}),
+    ...(wallMids ? { wallMids } : {}),
+    ...(wallTop ? { wallTop } : {}),
+    ...(wallArmors ? { wallArmors } : {}),
     ...(upgradeDot ? { upgradeDot } : {}),
   };
+  paintBuildingHealth(view, type, hp, level, barY);
+  return view;
 }
 
 export function registerTowerShooter(
@@ -172,8 +207,14 @@ export function setBuildingAppearance(
   type: string,
   level: number,
 ): void {
-  applyBuildingSprite(view.body, type, level);
-  view.hpFill.position.x = view.body.x;
+  if (type === BuildingType.WALL && view.wallMids && view.wallTop && view.wallArmors) {
+    layoutWallStack(
+      { base: view.body, mids: view.wallMids, top: view.wallTop, armors: view.wallArmors },
+      level,
+    );
+  } else {
+    applyBuildingSprite(view.body, type, level);
+  }
   const kit = towerOverlayKit(type);
   if (view.weaponBase && kit?.base) {
     layoutTowerOverlay(view.weaponBase, kit.base, view.body);
@@ -187,6 +228,7 @@ export function setBuildingAppearance(
   if (view.upgradeDot) {
     layoutUpgradeHalo(view.upgradeDot);
   }
+  paintBuildingHealth(view, type, view.lastHp, level, healthBarY(view.body, view.wallTop));
 }
 
 export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void {
@@ -234,6 +276,28 @@ function layoutUpgradeHalo(halo: Graphics): void {
       alpha: castleGlowAlpha * (1 - t) * (1 - t),
     });
   }
+}
+
+function paintBuildingHealth(
+  view: BuildingView,
+  type: string,
+  hp: number,
+  level: number,
+  barY: number,
+): void {
+  view.barY = barY;
+  view.hpBg.position.x = view.body.x;
+  view.hpBg.clear();
+  view.hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
+  view.hpFill.position.x = view.body.x;
+  setBuildingHealthBar(view.hpFill, type, hp, barY, level);
+}
+
+function healthBarY(body: Sprite, wallTop?: Sprite): number {
+  if (wallTop) {
+    return wallTop.y - wallTop.height - 10;
+  }
+  return body.y - body.height / 2 - 10;
 }
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {

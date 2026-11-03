@@ -13,7 +13,16 @@ import { getBuildPreviewCell } from "../input/sample";
 import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
 import { canPreviewPlace, localCastle } from "./buildRules";
 import { PALETTE } from "./palette";
-import { layoutBuildingSprite, layoutTowerOverlay, layoutTowerRibbon, lookupBuildingVisual, towerOverlayKit } from "./visualRegistry";
+import {
+  layoutBuildingSprite,
+  layoutTowerOverlay,
+  layoutTowerRibbon,
+  layoutWallStack,
+  lookupBuildingVisual,
+  towerOverlayKit,
+  WALL_ARMOR_SLOTS,
+  WALL_MID_MAX,
+} from "./visualRegistry";
 
 export function startBuildPreview(world: Container, grid: Graphics, room: Room): () => void {
   const castleRange = new Graphics();
@@ -33,8 +42,26 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
   const ribbon = new Sprite();
   ribbon.anchor.set(0.5);
   ribbon.alpha = 0.5;
+  const wallMids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
+  const wallTop = new Sprite();
+  const wallArmors = Array.from({ length: WALL_ARMOR_SLOTS }, () => new Sprite());
   root.addChild(range);
   root.addChild(ghost);
+  const armor0 = wallArmors[0];
+  if (armor0) {
+    root.addChild(armor0);
+  }
+  for (let i = 0; i < wallMids.length; i++) {
+    const mid = wallMids[i];
+    const armor = wallArmors[i + 1];
+    if (mid) {
+      root.addChild(mid);
+    }
+    if (armor) {
+      root.addChild(armor);
+    }
+  }
+  root.addChild(wallTop);
   root.addChild(shooter);
   root.addChild(weaponBase);
   root.addChild(ribbon);
@@ -54,11 +81,27 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     const visual = lookupBuildingVisual(buildingVisualId(type, 1));
     const castle = localCastle(room);
     const allowed = canPreviewPlace(room, type, cell.x, cell.y, castle);
-    layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
-    ghost.alpha = (allowed ? 0.5 : 0.28) * (visual.alpha ?? 1);
-    ghost.tint = allowed ? (visual.tint ?? 0xffffff) : PALETTE.status.hpBad;
-    const kit = towerOverlayKit(type);
     const overlayAlpha = allowed ? 0.5 : 0.28;
+    const tint = allowed ? (visual.tint ?? 0xffffff) : PALETTE.status.hpBad;
+    if (type === BuildingType.WALL) {
+      layoutWallStack(
+        { base: ghost, mids: wallMids, top: wallTop, armors: wallArmors },
+        1,
+        { alpha: overlayAlpha * (visual.alpha ?? 1), tint },
+      );
+    } else {
+      for (const mid of wallMids) {
+        mid.visible = false;
+      }
+      for (const armor of wallArmors) {
+        armor.visible = false;
+      }
+      wallTop.visible = false;
+      layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
+      ghost.alpha = overlayAlpha * (visual.alpha ?? 1);
+      ghost.tint = tint;
+    }
+    const kit = towerOverlayKit(type);
     if (kit?.base) {
       layoutTowerOverlay(weaponBase, kit.base, ghost);
       weaponBase.alpha = overlayAlpha;

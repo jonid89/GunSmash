@@ -196,7 +196,7 @@ export function startShop(room: Room): () => void {
       owned: armorUnlocked,
       gold,
       gems,
-      iconFrame: "wall01.png",
+      iconFrame: "wall_wood_base.png",
       busy: isShopBusy(),
     });
     const potion = GAME_CONFIG.ITEMS.potion;
