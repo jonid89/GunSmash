@@ -58,8 +58,8 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
   mageTower: { sizeScale: 1, frame: "mageTower_01_tower.png" },
   cannonTower: { sizeScale: 1, frame: "cannonTower_01_tower.png" },
-  door00: { sizeScale: 1, frame: "wall_wood_base.png", alpha: 0.6 },
-  tarPit: { sizeScale: 1, frame: "tar_pit.png" },
+  door00: { sizeScale: 1, frame: "door.png", alpha: 0.6 },
+  tarPit: { sizeScale: 1, frame: "tarPit.png" },
 };
 
 const TOWER_RIBBON_FRAME = "buildings_ribbon.png";
@@ -516,20 +516,18 @@ export function layoutTowerOverlay(sprite: Sprite, frame: string, body: Sprite):
   sprite.position.set(body.x, body.y - body.height / 2 + sprite.height / 2);
 }
 
-/** Width fills `cellsWide` grid cells; height keeps the art ratio. Sprite bottom sits on the cell bottom. */
+/** Width fills `cellsWide` grid cells; uniform scale keeps the art ratio. Sprite bottom sits on the cell bottom. */
 export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cellsWide = 1): void {
   const cell = GAME_CONFIG.WORLD.GRID_SIZE;
   const texture = atlasTexture(visual.frame);
   sprite.texture = texture;
   sprite.anchor.set(0.5);
   const width = cell * cellsWide * visual.sizeScale;
-  const frameW = Math.max(1, texture.frame.width);
-  const frameH = Math.max(1, texture.frame.height);
-  sprite.width = width;
-  sprite.height = width * (frameH / frameW);
+  const texW = Math.max(1, texture.width);
+  sprite.scale.set(width / texW);
   sprite.alpha = visual.alpha ?? 1;
   sprite.tint = visual.tint ?? 0xffffff;
-  sprite.position.set((cellsWide - 1) * (cell / 2), offsetToPlantBottom(sprite.height / 2, 1, cell / 2));
+  sprite.position.set((cellsWide - 1) * (cell / 2), offsetToPlantBottom(texture.height / 2, sprite.scale.y, cell / 2));
 }
 
 /** Width matches a cell. Base sits on the cell bottom; mids stack up; top on the highest mid. Returns the stack's top Y. */
