@@ -1,4 +1,4 @@
-const BUILDING_MAX_LEVEL = 16;
+const BUILDING_MAX_LEVEL = 25;
 
 type BuildingLevelRow = {
   wood: number;
@@ -64,7 +64,7 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
 
 export const BUILDINGS = {
   SELL_REFUND: 0.5,
-  MAX_LEVEL: 16,
+  MAX_LEVEL: 25,
   castle: {
     displayName: "Castle",
     limit: 1,

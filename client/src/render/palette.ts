@@ -77,9 +77,7 @@ export const PALETTE = {
         orange: 0xf3a316,
         green: 0x22c55e,
         blue: 0x2563eb,
-        brown: 0x7c4a1e,
-        black: 0x1f1f1f,
-        gold: 0xda841d,
+        purple: 0x391b6c,
       },
     },
     ui: {

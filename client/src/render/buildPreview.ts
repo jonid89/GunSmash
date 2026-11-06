@@ -14,7 +14,9 @@ import { getHotbarMode, getSelectedBuilding } from "../ui/buildHotbar";
 import { canPreviewPlace, localCastle } from "./buildRules";
 import { PALETTE } from "./palette";
 import {
+  CASTLE_RIBBON_MAX,
   layoutBuildingSprite,
+  layoutCastleStack,
   layoutTowerOverlay,
   layoutTowerRibbon,
   layoutWallStack,
@@ -45,6 +47,9 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
   const wallMids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
   const wallTop = new Sprite();
   const wallArmors = Array.from({ length: WALL_ARMOR_SLOTS }, () => new Sprite());
+  const castleTowers = new Sprite();
+  const castleTowersTops = new Sprite();
+  const castleRibbons = Array.from({ length: CASTLE_RIBBON_MAX }, () => new Sprite());
   root.addChild(range);
   root.addChild(ghost);
   const armor0 = wallArmors[0];
@@ -62,6 +67,11 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     }
   }
   root.addChild(wallTop);
+  root.addChild(castleTowers);
+  root.addChild(castleTowersTops);
+  for (const flag of castleRibbons) {
+    root.addChild(flag);
+  }
   root.addChild(shooter);
   root.addChild(weaponBase);
   root.addChild(ribbon);
@@ -84,8 +94,26 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     const overlayAlpha = allowed ? 0.5 : 0.28;
     const tint = allowed ? (visual.tint ?? 0xffffff) : PALETTE.status.hpBad;
     if (type === BuildingType.WALL) {
+      castleTowers.visible = false;
+      castleTowersTops.visible = false;
+      for (const flag of castleRibbons) {
+        flag.visible = false;
+      }
       layoutWallStack(
         { base: ghost, mids: wallMids, top: wallTop, armors: wallArmors },
+        1,
+        { alpha: overlayAlpha * (visual.alpha ?? 1), tint },
+      );
+    } else if (type === BuildingType.CASTLE) {
+      for (const mid of wallMids) {
+        mid.visible = false;
+      }
+      for (const armor of wallArmors) {
+        armor.visible = false;
+      }
+      wallTop.visible = false;
+      layoutCastleStack(
+        { body: ghost, towers: castleTowers, towersTops: castleTowersTops, ribbons: castleRibbons },
         1,
         { alpha: overlayAlpha * (visual.alpha ?? 1), tint },
       );
@@ -97,6 +125,11 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
         armor.visible = false;
       }
       wallTop.visible = false;
+      castleTowers.visible = false;
+      castleTowersTops.visible = false;
+      for (const flag of castleRibbons) {
+        flag.visible = false;
+      }
       layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
       ghost.alpha = overlayAlpha * (visual.alpha ?? 1);
       ghost.tint = tint;
@@ -116,8 +149,8 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     } else {
       shooter.visible = false;
     }
-    if (isCombatTower(type) || type === BuildingType.CASTLE) {
-      layoutTowerRibbon(ribbon, ghost, 1, type === BuildingType.CASTLE);
+    if (isCombatTower(type)) {
+      layoutTowerRibbon(ribbon, ghost, 1);
       ribbon.alpha = allowed ? 0.5 : 0.28;
       ribbon.visible = true;
     } else {

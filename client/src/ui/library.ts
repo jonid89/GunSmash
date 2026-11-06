@@ -5,7 +5,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, drawAtlasFrame, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawCastleIcon, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -507,6 +507,10 @@ async function paintLook(
     return;
   }
   const dest = canvas.width;
+  if (look.kind === "building" && look.visualId === "stash00") {
+    drawCastleIcon(canvas, dest, look.level ?? 1);
+    return;
+  }
   if (look.kind === "building" && look.visualId === "wallWood") {
     const base = new Sprite();
     const mids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
@@ -594,9 +598,9 @@ async function paintLook(
     app.stage.addChild(base);
     extras.push(base);
   }
-  if (look.kind === "building" && (isCombatTower(look.visualId) || look.visualId === "stash00")) {
+  if (look.kind === "building" && isCombatTower(look.visualId)) {
     const ribbon = new Sprite();
-    layoutTowerRibbon(ribbon, sprite, look.level ?? 1, look.visualId === "stash00");
+    layoutTowerRibbon(ribbon, sprite, look.level ?? 1);
     app.stage.addChild(ribbon);
     extras.push(ribbon);
   }

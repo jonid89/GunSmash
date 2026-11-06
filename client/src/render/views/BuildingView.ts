@@ -2,7 +2,9 @@ import { Container, Graphics, Sprite } from "pixi.js";
 import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
 import {
+  CASTLE_RIBBON_MAX,
   layoutBuildingSprite,
+  layoutCastleStack,
   layoutTowerOverlay,
   layoutTowerRibbon,
   layoutWallStack,
@@ -34,6 +36,9 @@ export type BuildingView = {
   wallMids?: Sprite[];
   wallTop?: Sprite;
   wallArmors?: Sprite[];
+  castleTowers?: Sprite;
+  castleTowersTops?: Sprite;
+  castleRibbons?: Sprite[];
   hpBg: Graphics;
   hpFill: Graphics;
   upgradeDot?: Graphics;
@@ -53,6 +58,10 @@ export function createBuildingView(
   let wallMids: Sprite[] | undefined;
   let wallTop: Sprite | undefined;
   let wallArmors: Sprite[] | undefined;
+  let castleTowers: Sprite | undefined;
+  let castleTowersTops: Sprite | undefined;
+  let castleRibbons: Sprite[] | undefined;
+  let castleTopY: number | undefined;
   if (type === BuildingType.WALL) {
     wallMids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
     wallTop = new Sprite();
@@ -74,6 +83,20 @@ export function createBuildingView(
       }
     }
     root.addChild(wallTop);
+  } else if (type === BuildingType.CASTLE) {
+    castleTowers = new Sprite();
+    castleTowersTops = new Sprite();
+    castleRibbons = Array.from({ length: CASTLE_RIBBON_MAX }, () => new Sprite());
+    castleTopY = layoutCastleStack(
+      { body, towers: castleTowers, towersTops: castleTowersTops, ribbons: castleRibbons },
+      level,
+    );
+    root.addChild(body);
+    root.addChild(castleTowers);
+    root.addChild(castleTowersTops);
+    for (const flag of castleRibbons) {
+      root.addChild(flag);
+    }
   } else {
     applyBuildingSprite(body, type, level);
     root.addChild(body);
@@ -94,13 +117,13 @@ export function createBuildingView(
   }
 
   let ribbon: Sprite | undefined;
-  if (isCombatTower(type) || type === BuildingType.CASTLE) {
+  if (isCombatTower(type)) {
     ribbon = new Sprite();
-    layoutTowerRibbon(ribbon, body, level, type === BuildingType.CASTLE);
+    layoutTowerRibbon(ribbon, body, level);
     root.addChild(ribbon);
   }
 
-  const barY = healthBarY(body, wallTop);
+  const barY = healthBarY(body, wallTop, castleTopY);
   const hpBg = new Graphics();
   root.addChild(hpBg);
 
@@ -129,6 +152,9 @@ export function createBuildingView(
     ...(wallMids ? { wallMids } : {}),
     ...(wallTop ? { wallTop } : {}),
     ...(wallArmors ? { wallArmors } : {}),
+    ...(castleTowers ? { castleTowers } : {}),
+    ...(castleTowersTops ? { castleTowersTops } : {}),
+    ...(castleRibbons ? { castleRibbons } : {}),
     ...(upgradeDot ? { upgradeDot } : {}),
   };
   paintBuildingHealth(view, type, hp, level, barY);
@@ -207,9 +233,20 @@ export function setBuildingAppearance(
   type: string,
   level: number,
 ): void {
+  let castleTopY: number | undefined;
   if (type === BuildingType.WALL && view.wallMids && view.wallTop && view.wallArmors) {
     layoutWallStack(
       { base: view.body, mids: view.wallMids, top: view.wallTop, armors: view.wallArmors },
+      level,
+    );
+  } else if (type === BuildingType.CASTLE && view.castleTowersTops && view.castleRibbons) {
+    castleTopY = layoutCastleStack(
+      {
+        body: view.body,
+        towers: view.castleTowers,
+        towersTops: view.castleTowersTops,
+        ribbons: view.castleRibbons,
+      },
       level,
     );
   } else {
@@ -223,12 +260,12 @@ export function setBuildingAppearance(
     layoutTowerOverlay(view.shooter, kit.shooter, view.body);
   }
   if (view.ribbon) {
-    layoutTowerRibbon(view.ribbon, view.body, level, type === BuildingType.CASTLE);
+    layoutTowerRibbon(view.ribbon, view.body, level);
   }
   if (view.upgradeDot) {
     layoutUpgradeHalo(view.upgradeDot);
   }
-  paintBuildingHealth(view, type, view.lastHp, level, healthBarY(view.body, view.wallTop));
+  paintBuildingHealth(view, type, view.lastHp, level, healthBarY(view.body, view.wallTop, castleTopY));
 }
 
 export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void {
@@ -293,9 +330,12 @@ function paintBuildingHealth(
   setBuildingHealthBar(view.hpFill, type, hp, barY, level);
 }
 
-function healthBarY(body: Sprite, wallTop?: Sprite): number {
+function healthBarY(body: Sprite, wallTop?: Sprite, castleTopY?: number): number {
   if (wallTop) {
     return wallTop.y - wallTop.height - 10;
+  }
+  if (castleTopY !== undefined) {
+    return castleTopY - 10;
   }
   return body.y - body.height / 2 - 10;
 }

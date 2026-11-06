@@ -53,7 +53,7 @@ const PLAYER_VISUAL: PlayerVisual = {
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
-  stash00: { sizeScale: 1, frame: "castle.png" },
+  stash00: { sizeScale: 1, frame: "castle_body.png" },
   wallWood: { sizeScale: 1, frame: "wall_wood_base.png" },
   arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
   mageTower: { sizeScale: 1, frame: "mageTower_01_tower.png" },
@@ -63,6 +63,7 @@ const BUILDING_VISUALS: Record<string, BuildingVisual> = {
 };
 
 const TOWER_RIBBON_FRAME = "buildings_ribbon.png";
+const TOWER_RIBBON_CELL_HEIGHT = 0.42;
 
 export type TowerOverlayKit = {
   shooter?: string;
@@ -89,12 +90,56 @@ export const WALL_ARMOR = "wall_armor.png";
 export const WALL_MID_MAX = 3;
 export const WALL_ARMOR_SLOTS = 4;
 
+export const CASTLE_BODY = "castle_body.png";
+export const CASTLE_TOWERS = "castle_towers.png";
+export const CASTLE_TOWERS_TOPS = "castle_towersTops.png";
+export const CASTLE_TOPS_LIFT = 139;
+export const CASTLE_RIBBON_MAX = 3;
+
+const CASTLE_RIBBON_TINTS = [
+  PALETTE.buildings.ribbon.yellow,
+  PALETTE.buildings.ribbon.orange,
+  PALETTE.buildings.ribbon.green,
+  PALETTE.buildings.ribbon.blue,
+  PALETTE.buildings.ribbon.brown,
+] as const;
+
 export type WallStackSprites = {
   base: Sprite;
   mids: Sprite[];
   top: Sprite;
   armors: Sprite[];
 };
+
+export type CastleStackSprites = {
+  body: Sprite;
+  towers?: Sprite;
+  towersTops: Sprite;
+  ribbons: Sprite[];
+};
+
+export function castleSizeMul(level: number): number {
+  return level <= 5 ? 0.8 : 1;
+}
+
+export function castleTopsLift(level: number): number {
+  if (level >= 16) {
+    return CASTLE_TOPS_LIFT * 2;
+  }
+  if (level >= 11) {
+    return CASTLE_TOPS_LIFT;
+  }
+  return 0;
+}
+
+export function castleRibbonCount(level: number): number {
+  return level >= 21 ? CASTLE_RIBBON_MAX : 1;
+}
+
+export function castleRibbonTint(level: number): number {
+  const index = (Math.max(1, Math.round(level)) - 1) % CASTLE_RIBBON_TINTS.length;
+  return CASTLE_RIBBON_TINTS[index] ?? PALETTE.buildings.ribbon.yellow;
+}
 
 export function wallMidCount(level: number): number {
   return Math.min(WALL_MID_MAX, Math.max(1, Math.round(level)));
@@ -285,6 +330,10 @@ export function drawBuildingIcon(
     drawWallWoodIcon(canvas, size, 1);
     return;
   }
+  if (visualId === "stash00") {
+    drawCastleIcon(canvas, size, 1);
+    return;
+  }
   const kit = towerOverlayKit(visualId);
   const body = atlasTexture(visual.frame);
   const bodyW = Math.max(1, body.frame.width);
@@ -333,6 +382,53 @@ export function drawBuildingIcon(
     }
     first = false;
   }
+}
+
+export function drawCastleIcon(canvas: HTMLCanvasElement, size: number, level: number): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = true;
+  const body = atlasTexture(CASTLE_BODY);
+  const towers = atlasHasFrame(CASTLE_TOWERS) ? atlasTexture(CASTLE_TOWERS) : undefined;
+  const w = Math.max(1, body.frame.width);
+  const h = Math.max(1, body.frame.height);
+  const lift = castleTopsLift(level);
+  const sizeMul = castleSizeMul(level);
+  const ribbon = atlasTexture(TOWER_RIBBON_FRAME);
+  const ribbonH = w * (TOWER_RIBBON_CELL_HEIGHT / 2);
+  const ribbonW = ribbonH * (Math.max(1, ribbon.frame.width) / Math.max(1, ribbon.frame.height));
+  const count = castleRibbonCount(level);
+  const minX = 0;
+  const maxX = w;
+  const minY = Math.min(0, -lift);
+  const maxY = Math.max(h, h - lift, h / 2 + ribbonH);
+  const boundW = Math.max(1, maxX - minX);
+  const boundH = Math.max(1, maxY - minY);
+  const pad = size * 0.06;
+  const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / boundH) * sizeMul;
+  const originX = (size - boundW * fit) / 2 - minX * fit;
+  const originY = (size - boundH * fit) / 2 - minY * fit;
+  blitAtlas(ctx, CASTLE_BODY, originX, originY, w * fit, h * fit);
+  if (towers && towers.frame.width > 1) {
+    blitAtlas(ctx, CASTLE_TOWERS, originX, originY, w * fit, h * fit);
+  }
+  blitAtlas(ctx, CASTLE_TOWERS_TOPS, originX, originY - lift * fit, w * fit, h * fit);
+  const tint = castleRibbonTint(level);
+  const fifths = count === 1 ? [3] : [2, 3, 4];
+  for (const fifth of fifths) {
+    const cx = originX + ((fifth - 0.5) / 5) * w * fit;
+    const cy = originY + (h / 2) * fit;
+    drawTintedAtlas(ctx, TOWER_RIBBON_FRAME, tint, cx - (ribbonW * fit) / 2, cy, ribbonW * fit, ribbonH * fit);
+  }
+}
+
+function atlasHasFrame(frame: string): boolean {
+  return Boolean(atlasSheet?.textures[frame]);
 }
 
 function drawWallWoodIcon(canvas: HTMLCanvasElement, size: number, level: number): void {
@@ -516,6 +612,94 @@ export function layoutTowerOverlay(sprite: Sprite, frame: string, body: Sprite):
   sprite.position.set(body.x, body.y - body.height / 2 + sprite.height / 2);
 }
 
+/** 100% width is two grid cells (or `opts.width`). Uniform scale; bottom on the cell bottom. Returns visual top Y. */
+export function layoutCastleStack(
+  stack: CastleStackSprites,
+  level: number,
+  opts?: { width?: number; x?: number; plantY?: number; alpha?: number; tint?: number },
+): number {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const fullWidth = opts?.width ?? cell * 2;
+  const width = fullWidth * castleSizeMul(level);
+  const x = opts?.x ?? cell / 2;
+  const plantY = opts?.plantY ?? cell / 2;
+  const alpha = opts?.alpha ?? 1;
+  const tint = opts?.tint ?? 0xffffff;
+  placeCastleLayer(stack.body, CASTLE_BODY, width, x, plantY, alpha, tint);
+  if (stack.towers) {
+    if (atlasHasFrame(CASTLE_TOWERS)) {
+      stack.towers.visible = true;
+      copyCastleLayer(stack.towers, CASTLE_TOWERS, stack.body);
+    } else {
+      stack.towers.visible = false;
+    }
+  }
+  copyCastleLayer(stack.towersTops, CASTLE_TOWERS_TOPS, stack.body);
+  stack.towersTops.y -= castleTopsLift(level) * stack.body.scale.y;
+  layoutCastleRibbons(stack.ribbons, stack.body, level);
+  const topY = Math.min(stack.body.y - stack.body.height / 2, stack.towersTops.y - stack.towersTops.height / 2);
+  return topY;
+}
+
+function placeCastleLayer(
+  sprite: Sprite,
+  frame: string,
+  width: number,
+  x: number,
+  plantY: number,
+  alpha: number,
+  tint: number,
+): void {
+  const texture = atlasTexture(frame);
+  sprite.texture = texture;
+  sprite.visible = true;
+  sprite.anchor.set(0.5);
+  const texW = Math.max(1, texture.width);
+  sprite.scale.set(width / texW);
+  sprite.alpha = alpha;
+  sprite.tint = tint;
+  sprite.position.set(x, offsetToPlantBottom(texture.height / 2, sprite.scale.y, plantY));
+}
+
+function copyCastleLayer(sprite: Sprite, frame: string, body: Sprite): void {
+  sprite.texture = atlasTexture(frame);
+  sprite.visible = true;
+  sprite.anchor.set(0.5);
+  sprite.scale.set(body.scale.x, body.scale.y);
+  sprite.alpha = body.alpha;
+  sprite.tint = body.tint;
+  sprite.position.set(body.x, body.y);
+}
+
+function layoutCastleRibbons(ribbons: Sprite[], body: Sprite, level: number): void {
+  const count = castleRibbonCount(level);
+  const texture = towerRibbonTexture();
+  const height = GAME_CONFIG.WORLD.GRID_SIZE * TOWER_RIBBON_CELL_HEIGHT;
+  const frameW = Math.max(1, texture.frame.width);
+  const frameH = Math.max(1, texture.frame.height);
+  const tint = castleRibbonTint(level);
+  const width = body.width;
+  for (let i = 0; i < ribbons.length; i++) {
+    const sprite = ribbons[i];
+    if (!sprite) {
+      continue;
+    }
+    if (i >= count) {
+      sprite.visible = false;
+      continue;
+    }
+    sprite.visible = true;
+    sprite.texture = texture;
+    sprite.anchor.set(0.5, 0);
+    sprite.height = height;
+    sprite.width = height * (frameW / frameH);
+    sprite.tint = tint;
+    sprite.alpha = body.alpha;
+    const fifth = count === 1 ? 3 : i + 2;
+    sprite.position.set(body.x - width / 2 + (fifth - 0.5) * (width / 5), body.y);
+  }
+}
+
 /** Width fills `cellsWide` grid cells; uniform scale keeps the art ratio. Sprite bottom sits on the cell bottom. */
 export function layoutBuildingSprite(sprite: Sprite, visual: BuildingVisual, cellsWide = 1): void {
   const cell = GAME_CONFIG.WORLD.GRID_SIZE;
@@ -636,7 +820,7 @@ export function layoutTowerRibbon(
   ribbon.anchor.set(0.5);
   const frameW = Math.max(1, texture.frame.width);
   const frameH = Math.max(1, texture.frame.height);
-  const height = GAME_CONFIG.WORLD.GRID_SIZE * (onSprite ? 0.55 : 0.42);
+  const height = GAME_CONFIG.WORLD.GRID_SIZE * TOWER_RIBBON_CELL_HEIGHT;
   ribbon.height = height;
   ribbon.width = height * (frameW / frameH);
   if (onSprite) {
