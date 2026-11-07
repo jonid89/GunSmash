@@ -20,6 +20,10 @@ function buildingLevels(make: (level: number) => BuildingLevelRow): Record<numbe
   return levels;
 }
 
+function towerUpgradeDamage(base: number, perLevel: number, level: number): number {
+  return base + perLevel * Math.max(0, Math.min(level, 21) - 2);
+}
+
 function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, BuildingLevelRow> {
   const visualId = kind === "arrow" ? "arrowTower" : kind === "mage" ? "mageTower" : "cannonTower";
   return buildingLevels((level) => {
@@ -28,10 +32,10 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         wood: 15 * level,
         stone: 15 * level,
         gold: (level > 1 ? 20 * (level - 2) : 0),
-        maxHp: 120 + 60 * level,
-        damage: 4 + 4 * level,
-        cooldown: Math.max(200, 850 - 50 * level),
-        range: 180 + (level > 2 ? 6 * (level - 2) : 0),
+        maxHp: 120 + 3 * level,
+        damage: towerUpgradeDamage(4, 3, level),
+        cooldown: Math.max(180, 850 - 50 * level),
+        range: 180 + (level > 2 ? 4 * (level - 2) : 0),
         visualId,
       };
     }
@@ -40,10 +44,10 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
         wood: 20 + 10 * level,
         stone: 20 + 10 * level,
         gold: 30 + 25 * level,
-        maxHp: 100 + 50 * level,
-        damage: 14 + 8 * level,
-        cooldown: Math.max(400, 1100 - 50 * level),
-        range: 150 + (level > 2 ? 3 * (level - 2) : 0),
+        maxHp: 100 + 20 * level,
+        damage: towerUpgradeDamage(14, 7, level),
+        cooldown: Math.max(400, 1100 - 40 * level),
+        range: 145 + (level > 2 ? 3 * (level - 2) : 0),
         visualId,
       };
     }
@@ -51,10 +55,10 @@ function combatTowerLevels(kind: "arrow" | "mage" | "cannon"): Record<number, Bu
       wood: 20 + 5 * level,
       stone: 25 * level,
       gold: 10 + 15 * level,
-      maxHp: 140 + 70 * level,
-      damage: 12 + 6 * level,
-      cooldown: Math.max(500, 1500 - 50 * level),
-      range: 160 + Math.max(0, level - 2) * 4,
+      maxHp: 140 + 30 * level,
+      damage: towerUpgradeDamage(12, 6, level),
+      cooldown: Math.max(500, 1500 - 40 * level),
+      range: 160 + Math.max(0, level - 2) * 2,
       visualId,
       aoeRadius: 65 + 1 * level,
     };
@@ -84,7 +88,7 @@ export const BUILDINGS = {
   },
   wall: {
     displayName: "Wall",
-    limit: 50,
+    limit: 16,
     levels: buildingLevels((level) => ({
       wood: level % 2 === 1 ? 10 * level : 0,
       stone: 5 * level,
@@ -113,7 +117,7 @@ export const BUILDINGS = {
   },
   door: {
     displayName: "Door",
-    limit: 50,
+    limit: 20,
     walkable: true,
     levels: buildingLevels((level) => ({
       wood: level === 1 ? 10 : 6 * level,
