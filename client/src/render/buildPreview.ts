@@ -19,6 +19,7 @@ import {
   layoutCastleStack,
   layoutTowerOverlay,
   layoutTowerRibbon,
+  layoutTowerStack,
   layoutWallStack,
   lookupBuildingVisual,
   towerOverlayKit,
@@ -50,7 +51,10 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
   const castleTowers = new Sprite();
   const castleTowersTops = new Sprite();
   const castleRibbons = Array.from({ length: CASTLE_RIBBON_MAX }, () => new Sprite());
+  const towerPedestal = new Sprite();
+  const towerArmor = new Sprite();
   root.addChild(range);
+  root.addChild(towerPedestal);
   root.addChild(ghost);
   const armor0 = wallArmors[0];
   if (armor0) {
@@ -72,6 +76,7 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
   for (const flag of castleRibbons) {
     root.addChild(flag);
   }
+  root.addChild(towerArmor);
   root.addChild(shooter);
   root.addChild(weaponBase);
   root.addChild(ribbon);
@@ -99,6 +104,8 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
       for (const flag of castleRibbons) {
         flag.visible = false;
       }
+      towerPedestal.visible = false;
+      towerArmor.visible = false;
       layoutWallStack(
         { base: ghost, mids: wallMids, top: wallTop, armors: wallArmors },
         1,
@@ -112,6 +119,8 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
         armor.visible = false;
       }
       wallTop.visible = false;
+      towerPedestal.visible = false;
+      towerArmor.visible = false;
       layoutCastleStack(
         { body: ghost, towers: castleTowers, towersTops: castleTowersTops, ribbons: castleRibbons },
         1,
@@ -130,9 +139,20 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
       for (const flag of castleRibbons) {
         flag.visible = false;
       }
-      layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
-      ghost.alpha = overlayAlpha * (visual.alpha ?? 1);
-      ghost.tint = tint;
+      if (isCombatTower(type)) {
+        layoutTowerStack(
+          { body: ghost, pedestal: towerPedestal, armor: towerArmor },
+          type,
+          1,
+          { alpha: overlayAlpha * (visual.alpha ?? 1), tint },
+        );
+      } else {
+        towerPedestal.visible = false;
+        towerArmor.visible = false;
+        layoutBuildingSprite(ghost, visual, buildingCellsWide(type));
+        ghost.alpha = overlayAlpha * (visual.alpha ?? 1);
+        ghost.tint = tint;
+      }
     }
     const kit = towerOverlayKit(type);
     if (kit?.base) {

@@ -5,7 +5,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { PALETTE, toCss } from "../render/palette";
-import { atlasTexture, drawAtlasFrame, drawCastleIcon, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
+import { atlasTexture, drawAtlasFrame, drawCastleIcon, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutTowerStack, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
@@ -551,6 +551,48 @@ async function paintLook(
       armor.destroy();
     }
     top.destroy();
+    app.stage.removeChildren();
+    return;
+  }
+  if (look.kind === "building" && isCombatTower(look.visualId)) {
+    const body = new Sprite();
+    const pedestal = new Sprite();
+    const armor = new Sprite();
+    app.stage.addChild(pedestal);
+    app.stage.addChild(body);
+    app.stage.addChild(armor);
+    layoutTowerStack({ body, pedestal, armor }, look.visualId, look.level ?? 1, {
+      width: dest * 0.4,
+      x: dest / 2,
+      plantY: dest - 4,
+    });
+    const extras: Sprite[] = [body, pedestal, armor];
+    const kit = towerOverlayKit(look.visualId);
+    if (kit?.shooter) {
+      const shooter = new Sprite();
+      layoutTowerOverlay(shooter, kit.shooter, body);
+      app.stage.addChild(shooter);
+      extras.push(shooter);
+    }
+    if (kit?.base) {
+      const overlay = new Sprite();
+      layoutTowerOverlay(overlay, kit.base, body);
+      app.stage.addChild(overlay);
+      extras.push(overlay);
+    }
+    const ribbon = new Sprite();
+    layoutTowerRibbon(ribbon, body, look.level ?? 1);
+    app.stage.addChild(ribbon);
+    extras.push(ribbon);
+    app.render();
+    const towerCtx = canvas.getContext("2d");
+    if (towerCtx) {
+      towerCtx.clearRect(0, 0, dest, dest);
+      towerCtx.drawImage(app.canvas, 0, 0, dest, dest);
+    }
+    for (const extra of extras) {
+      extra.destroy();
+    }
     app.stage.removeChildren();
     return;
   }

@@ -55,9 +55,9 @@ const PLAYER_VISUAL: PlayerVisual = {
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
   stash00: { sizeScale: 1, frame: "castle_body.png" },
   wallWood: { sizeScale: 1, frame: "wall_wood_base.png" },
-  arrowTower: { sizeScale: 1, frame: "archerTower_01_tower.png" },
-  mageTower: { sizeScale: 1, frame: "mageTower_01_tower.png" },
-  cannonTower: { sizeScale: 1, frame: "cannonTower_01_tower.png" },
+  arrowTower: { sizeScale: 1, frame: "archerTower_tower_wood.png" },
+  mageTower: { sizeScale: 1, frame: "mageTower_tower_wood.png" },
+  cannonTower: { sizeScale: 1, frame: "cannonTower_tower_wood.png" },
   door00: { sizeScale: 1, frame: "door.png", alpha: 0.6 },
   tarPit: { sizeScale: 1, frame: "tarPit.png" },
 };
@@ -96,12 +96,28 @@ export const CASTLE_TOWERS_TOPS = "castle_towersTops.png";
 export const CASTLE_TOPS_LIFT = 139;
 export const CASTLE_RIBBON_MAX = 3;
 
+export const TOWER_PEDESTAL = "towers_base_y327.png";
+export const TOWER_SHAFT_ARMOR = "towers_armor.png";
+export const TOWER_PEDESTAL_ALIGN_Y = 327;
+
+const TOWER_WOOD_FRAMES: Record<string, string> = {
+  arrowTower: "archerTower_tower_wood.png",
+  mageTower: "mageTower_tower_wood.png",
+  cannonTower: "cannonTower_tower_wood.png",
+};
+
+const TOWER_STONE_FRAMES: Record<string, string> = {
+  arrowTower: "archerTower_01_tower_stone.png",
+  mageTower: "mageTower_01_tower_stone.png",
+  cannonTower: "cannonTower_01_tower_stone.png",
+};
+
 const CASTLE_RIBBON_TINTS = [
   PALETTE.buildings.ribbon.yellow,
   PALETTE.buildings.ribbon.orange,
   PALETTE.buildings.ribbon.green,
   PALETTE.buildings.ribbon.blue,
-  PALETTE.buildings.ribbon.brown,
+  PALETTE.buildings.ribbon.purple,
 ] as const;
 
 export type WallStackSprites = {
@@ -113,10 +129,29 @@ export type WallStackSprites = {
 
 export type CastleStackSprites = {
   body: Sprite;
-  towers?: Sprite;
+  towers?: Sprite | undefined;
   towersTops: Sprite;
   ribbons: Sprite[];
 };
+
+export type TowerStackSprites = {
+  body: Sprite;
+  pedestal?: Sprite | undefined;
+  armor?: Sprite | undefined;
+};
+
+export function towerBodyFrame(type: string, level: number): string {
+  const table = level >= 16 ? TOWER_STONE_FRAMES : TOWER_WOOD_FRAMES;
+  return table[type] ?? lookupBuildingVisual(type).frame;
+}
+
+export function towerHasPedestal(level: number): boolean {
+  return level >= 6;
+}
+
+export function towerHasShaftArmor(level: number): boolean {
+  return (level >= 11 && level <= 15) || level >= 21;
+}
 
 export function castleSizeMul(level: number): number {
   return level <= 5 ? 0.8 : 1;
@@ -179,15 +214,6 @@ function wallSegmentFrame(level: number, slot: number): string {
   }
   return stone ? WALL_STONE.mid : WALL_WOOD.mid;
 }
-const TOWER_RIBBON_TINTS = [
-  PALETTE.buildings.ribbon.yellow,
-  PALETTE.buildings.ribbon.orange,
-  PALETTE.buildings.ribbon.green,
-  PALETTE.buildings.ribbon.blue,
-  PALETTE.buildings.ribbon.brown,
-  PALETTE.buildings.ribbon.black,
-  PALETTE.buildings.ribbon.gold,
-] as const;
 
 const ZOMBIE_VISUALS: Record<string, ZombieVisual> = {
   zombieNormal: { size: 52, frame: "zombieNormal_body.png" },
@@ -602,6 +628,57 @@ export function towerOverlayKit(type: string): TowerOverlayKit | undefined {
   return TOWER_OVERLAYS[type];
 }
 
+/** Pedestal behind the shaft; armor in front. Base width fills one cell; tower bottom sits on Y=327 of the base art. */
+export function layoutTowerStack(
+  stack: TowerStackSprites,
+  type: string,
+  level: number,
+  opts?: { width?: number; x?: number; plantY?: number; alpha?: number; tint?: number },
+): void {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const width = opts?.width ?? cell;
+  const x = opts?.x ?? 0;
+  const plantY = opts?.plantY ?? cell / 2;
+  const alpha = opts?.alpha ?? 1;
+  const tint = opts?.tint ?? 0xffffff;
+  let towerPlantY = plantY;
+  if (stack.pedestal) {
+    if (towerHasPedestal(level)) {
+      const texture = atlasTexture(TOWER_PEDESTAL);
+      stack.pedestal.texture = texture;
+      stack.pedestal.visible = true;
+      stack.pedestal.anchor.set(0.5, 1);
+      stack.pedestal.scale.set(width / Math.max(1, texture.width));
+      stack.pedestal.alpha = alpha;
+      stack.pedestal.tint = tint;
+      stack.pedestal.position.set(x, plantY);
+      towerPlantY = plantY - stack.pedestal.height + TOWER_PEDESTAL_ALIGN_Y * stack.pedestal.scale.y;
+    } else {
+      stack.pedestal.visible = false;
+    }
+  }
+  const bodyTex = atlasTexture(towerBodyFrame(type, level));
+  stack.body.texture = bodyTex;
+  stack.body.anchor.set(0.5);
+  stack.body.scale.set(width / Math.max(1, bodyTex.width));
+  stack.body.alpha = alpha;
+  stack.body.tint = tint;
+  stack.body.position.set(x, offsetToPlantBottom(bodyTex.height / 2, stack.body.scale.y, towerPlantY));
+  if (stack.armor) {
+    if (towerHasShaftArmor(level)) {
+      stack.armor.visible = true;
+      stack.armor.texture = atlasTexture(TOWER_SHAFT_ARMOR);
+      stack.armor.anchor.set(0.5);
+      stack.armor.scale.set(stack.body.scale.x, stack.body.scale.y);
+      stack.armor.alpha = alpha;
+      stack.armor.tint = tint;
+      stack.armor.position.set(stack.body.x, stack.body.y);
+    } else {
+      stack.armor.visible = false;
+    }
+  }
+}
+
 /** Same uniform scale as the tower body. Sprite top on tower top; rotates around center. */
 export function layoutTowerOverlay(sprite: Sprite, frame: string, body: Sprite): void {
   sprite.texture = atlasTexture(frame);
@@ -803,9 +880,7 @@ export function towerRibbonTexture(): Texture {
 }
 
 export function towerRibbonTint(level: number): number {
-  const last = TOWER_RIBBON_TINTS.length - 1;
-  const index = Math.min(last, Math.max(0, Math.round(level) - 1));
-  return TOWER_RIBBON_TINTS[index] ?? PALETTE.buildings.ribbon.yellow;
+  return castleRibbonTint(level);
 }
 
 /** Badge sized from its own art. Towers sit on the cell; Castle hangs from the sprite center. */

@@ -7,6 +7,7 @@ import {
   layoutCastleStack,
   layoutTowerOverlay,
   layoutTowerRibbon,
+  layoutTowerStack,
   layoutWallStack,
   lookupBuildingVisual,
   towerOverlayKit,
@@ -39,6 +40,8 @@ export type BuildingView = {
   castleTowers?: Sprite;
   castleTowersTops?: Sprite;
   castleRibbons?: Sprite[];
+  towerPedestal?: Sprite;
+  towerArmor?: Sprite;
   hpBg: Graphics;
   hpFill: Graphics;
   upgradeDot?: Graphics;
@@ -62,6 +65,8 @@ export function createBuildingView(
   let castleTowersTops: Sprite | undefined;
   let castleRibbons: Sprite[] | undefined;
   let castleTopY: number | undefined;
+  let towerPedestal: Sprite | undefined;
+  let towerArmor: Sprite | undefined;
   if (type === BuildingType.WALL) {
     wallMids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
     wallTop = new Sprite();
@@ -97,6 +102,13 @@ export function createBuildingView(
     for (const flag of castleRibbons) {
       root.addChild(flag);
     }
+  } else if (isCombatTower(type)) {
+    towerPedestal = new Sprite();
+    towerArmor = new Sprite();
+    layoutTowerStack({ body, pedestal: towerPedestal, armor: towerArmor }, type, level);
+    root.addChild(towerPedestal);
+    root.addChild(body);
+    root.addChild(towerArmor);
   } else {
     applyBuildingSprite(body, type, level);
     root.addChild(body);
@@ -155,6 +167,8 @@ export function createBuildingView(
     ...(castleTowers ? { castleTowers } : {}),
     ...(castleTowersTops ? { castleTowersTops } : {}),
     ...(castleRibbons ? { castleRibbons } : {}),
+    ...(towerPedestal ? { towerPedestal } : {}),
+    ...(towerArmor ? { towerArmor } : {}),
     ...(upgradeDot ? { upgradeDot } : {}),
   };
   paintBuildingHealth(view, type, hp, level, barY);
@@ -247,6 +261,12 @@ export function setBuildingAppearance(
         towersTops: view.castleTowersTops,
         ribbons: view.castleRibbons,
       },
+      level,
+    );
+  } else if (isCombatTower(type)) {
+    layoutTowerStack(
+      { body: view.body, pedestal: view.towerPedestal, armor: view.towerArmor },
+      type,
       level,
     );
   } else {
