@@ -1,10 +1,10 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange } from "@zombs/shared";
 import { Application, Container, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
-import { PALETTE, toCss } from "../render/palette";
+import { PALETTE, toRgba } from "../render/palette";
 import { atlasTexture, drawAtlasFrame, drawCastleIcon, drawFireballIcon, layoutTowerOverlay, layoutTowerRibbon, layoutTowerStack, layoutWallStack, lookupBuildingVisual, lookupWeaponVisual, towerOverlayKit, WALL_ARMOR_SLOTS, WALL_MID_MAX } from "../render/visualRegistry";
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
@@ -24,8 +24,15 @@ type BuildingLevelRow = {
   aoeRadius?: number;
 };
 
-const PREVIEW = 64;
 const BUILDING_PREVIEW = 72;
+const LOOK_RARITY_ALPHA = 0.18;
+const LOOK_RARITY_TINTS = [
+  PALETTE.buildings.ribbon.yellow,
+  PALETTE.buildings.ribbon.orange,
+  PALETTE.buildings.ribbon.green,
+  PALETTE.buildings.ribbon.blue,
+  PALETTE.buildings.ribbon.purple,
+] as const;
 const WEAPON_ORDER = ["pickaxe", "sword", "bow", "hammer", "spear", "fireball", "staff"] as const;
 const discoveredLevels = new Map<string, number>();
 const discoveredZombies = new Set<number>();
@@ -279,6 +286,7 @@ function addBuildingGroup(
   hint.textContent = `${entries.length} level${entries.length === 1 ? "" : "s"}`;
   meta.append(title, hint);
 
+  paintLookRarity(canvas, 1);
   header.append(chevron, canvas, meta);
   header.addEventListener("click", () => {
     const next = !group.classList.contains("expanded");
@@ -393,6 +401,7 @@ function renderWeapons(content: HTMLElement): void {
     addCard(content, `${titleCase(id)}  L${level}`, lines, {
       kind: "weapon",
       visualId: def.visualId,
+      level,
     });
   }
   const potion = GAME_CONFIG.ITEMS.potion;
@@ -433,7 +442,11 @@ function renderEnemies(content: HTMLElement): void {
         `Spawn weight ${entry.spawnWeight}`,
         ...(entry.bossCost ? [`Boss cost ${entry.bossCost}`] : [`Min wave ${entry.minWave ?? 0}`]),
       ],
-      { kind: "zombie", visualId: entry.visualId },
+      {
+        kind: "zombie",
+        visualId: entry.visualId,
+        level: zombieRarityLevel(entry.bossCost ?? entry.minWave ?? 0),
+      },
     );
   }
   if (shown === 0) {
@@ -453,7 +466,7 @@ function addCard(
   name: string,
   lines: string[],
   look?: LibraryLook,
-  preview = PREVIEW,
+  preview = BUILDING_PREVIEW,
 ): void {
   const card = document.createElement("div");
   card.className = "library-card";
@@ -462,6 +475,7 @@ function addCard(
   canvas.className = "library-look";
   canvas.width = preview;
   canvas.height = preview;
+  paintLookRarity(canvas, look?.level ?? 1);
   card.appendChild(canvas);
 
   const meta = document.createElement("div");
@@ -492,18 +506,21 @@ async function paintLook(
   const app = await getPreviewApp();
   clearStage(app);
   if (look.kind === "zombie") {
+    const dest = canvas.width;
     const type = listZombieTypes().find((entry) => entry.visualId === look.visualId)?.type ?? 0;
     const view = createZombieView(type, false);
-    view.root.position.set(PREVIEW / 2, PREVIEW / 2 + 10);
-    view.root.scale.set(type === ZombieType.TANK || type === ZombieType.BOOMER ? 1.12 : 1.42);
-    app.stage.addChild(view.root);
+    const wrap = new Container();
+    wrap.addChild(view.root);
+    app.stage.addChild(wrap);
+    framePreview(wrap, dest);
     app.render();
     const ctx = canvas.getContext("2d");
     if (ctx) {
-      ctx.clearRect(0, 0, PREVIEW, PREVIEW);
-      ctx.drawImage(app.canvas, 0, 0, PREVIEW, PREVIEW);
+      ctx.clearRect(0, 0, dest, dest);
+      ctx.drawImage(app.canvas, 0, 0, dest, dest);
     }
     view.root.destroy();
+    wrap.destroy();
     return;
   }
   const dest = canvas.width;
@@ -625,11 +642,11 @@ async function paintLook(
   } else {
     sprite.destroy();
     if (look.visualId === "fireball00") {
-      drawFireballIcon(canvas, PREVIEW);
+      drawFireballIcon(canvas, dest);
       return;
     }
     const visual = lookupWeaponVisual(look.visualId);
-    drawAtlasFrame(canvas, visual.frame, PREVIEW);
+    drawAtlasFrame(canvas, visual.frame, dest);
     return;
   }
   sprite.position.set(dest / 2, dest / 2);
@@ -676,7 +693,7 @@ function getPreviewApp(): Promise<Application> {
     await app.init({
       width: BUILDING_PREVIEW,
       height: BUILDING_PREVIEW,
-      background: toCss(PALETTE.ui.bg),
+      backgroundAlpha: 0,
       antialias: true,
       autoStart: false,
     });
@@ -684,6 +701,26 @@ function getPreviewApp(): Promise<Application> {
     return app;
   })();
   return previewInit;
+}
+
+function zombieRarityLevel(minWave: number): number {
+  const band = Math.min(
+    LOOK_RARITY_TINTS.length - 1,
+    Math.max(0, Math.floor(minWave / 10)),
+  );
+  return band * 5 + 1;
+}
+
+function lookRarityTint(level = 1): number {
+  const band = Math.min(
+    LOOK_RARITY_TINTS.length - 1,
+    Math.max(0, Math.floor((Math.max(1, Math.round(level)) - 1) / 5)),
+  );
+  return LOOK_RARITY_TINTS[band] ?? PALETTE.buildings.ribbon.yellow;
+}
+
+function paintLookRarity(canvas: HTMLCanvasElement, level = 1): void {
+  canvas.style.background = toRgba(lookRarityTint(level), LOOK_RARITY_ALPHA);
 }
 
 function framePreview(root: Container, dest: number): void {
