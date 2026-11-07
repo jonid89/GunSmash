@@ -1,6 +1,6 @@
 import type { Room } from "@colyseus/sdk";
 import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange, ZombieType } from "@zombs/shared";
-import { Application, Sprite } from "pixi.js";
+import { Application, Container, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
@@ -516,27 +516,30 @@ async function paintLook(
     const mids = Array.from({ length: WALL_MID_MAX }, () => new Sprite());
     const top = new Sprite();
     const armors = Array.from({ length: WALL_ARMOR_SLOTS }, () => new Sprite());
-    app.stage.addChild(base);
     const armor0 = armors[0];
+    const wallRoot = new Container();
+    app.stage.addChild(wallRoot);
+    wallRoot.addChild(base);
     if (armor0) {
-      app.stage.addChild(armor0);
+      wallRoot.addChild(armor0);
     }
     for (let i = 0; i < mids.length; i++) {
       const mid = mids[i];
       const armor = armors[i + 1];
       if (mid) {
-        app.stage.addChild(mid);
+        wallRoot.addChild(mid);
       }
       if (armor) {
-        app.stage.addChild(armor);
+        wallRoot.addChild(armor);
       }
     }
-    app.stage.addChild(top);
+    wallRoot.addChild(top);
     layoutWallStack({ base, mids, top, armors }, look.level ?? 1, {
-      width: dest * 0.55,
-      x: dest / 2,
-      plantY: dest - 4,
+      width: dest,
+      x: 0,
+      plantY: 0,
     });
+    framePreview(wallRoot, dest);
     app.render();
     const wallCtx = canvas.getContext("2d");
     if (wallCtx) {
@@ -551,6 +554,7 @@ async function paintLook(
       armor.destroy();
     }
     top.destroy();
+    wallRoot.destroy();
     app.stage.removeChildren();
     return;
   }
@@ -558,32 +562,35 @@ async function paintLook(
     const body = new Sprite();
     const pedestal = new Sprite();
     const armor = new Sprite();
-    app.stage.addChild(pedestal);
-    app.stage.addChild(body);
-    app.stage.addChild(armor);
+    const towerRoot = new Container();
+    app.stage.addChild(towerRoot);
+    towerRoot.addChild(pedestal);
+    towerRoot.addChild(body);
+    towerRoot.addChild(armor);
     layoutTowerStack({ body, pedestal, armor }, look.visualId, look.level ?? 1, {
-      width: dest * 0.4,
-      x: dest / 2,
-      plantY: dest - 4,
+      width: dest,
+      x: 0,
+      plantY: 0,
     });
     const extras: Sprite[] = [body, pedestal, armor];
     const kit = towerOverlayKit(look.visualId);
     if (kit?.shooter) {
       const shooter = new Sprite();
       layoutTowerOverlay(shooter, kit.shooter, body);
-      app.stage.addChild(shooter);
+      towerRoot.addChild(shooter);
       extras.push(shooter);
     }
     if (kit?.base) {
       const overlay = new Sprite();
       layoutTowerOverlay(overlay, kit.base, body);
-      app.stage.addChild(overlay);
+      towerRoot.addChild(overlay);
       extras.push(overlay);
     }
     const ribbon = new Sprite();
     layoutTowerRibbon(ribbon, body, look.level ?? 1);
-    app.stage.addChild(ribbon);
+    towerRoot.addChild(ribbon);
     extras.push(ribbon);
+    framePreview(towerRoot, dest);
     app.render();
     const towerCtx = canvas.getContext("2d");
     if (towerCtx) {
@@ -593,6 +600,7 @@ async function paintLook(
     for (const extra of extras) {
       extra.destroy();
     }
+    towerRoot.destroy();
     app.stage.removeChildren();
     return;
   }
@@ -601,7 +609,7 @@ async function paintLook(
   if (look.kind === "building") {
     const visual = lookupBuildingVisual(look.visualId);
     const texture = atlasTexture(visual.frame);
-    const max = Math.round(dest * 0.82);
+    const max = Math.round(dest * 0.92);
     const frameW = Math.max(1, texture.frame.width);
     const frameH = Math.max(1, texture.frame.height);
     sprite.texture = texture;
@@ -676,6 +684,20 @@ function getPreviewApp(): Promise<Application> {
     return app;
   })();
   return previewInit;
+}
+
+function framePreview(root: Container, dest: number): void {
+  const bounds = root.getLocalBounds();
+  const pad = dest * 0.04;
+  const fit = Math.min(
+    (dest - pad * 2) / Math.max(1, bounds.width),
+    (dest - pad * 2) / Math.max(1, bounds.height),
+  );
+  root.scale.set(fit);
+  root.position.set(
+    dest / 2 - (bounds.x + bounds.width / 2) * fit,
+    dest / 2 - (bounds.y + bounds.height / 2) * fit,
+  );
 }
 
 function clearStage(app: Application): void {

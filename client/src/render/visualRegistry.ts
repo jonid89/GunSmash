@@ -424,7 +424,6 @@ export function drawCastleIcon(canvas: HTMLCanvasElement, size: number, level: n
   const w = Math.max(1, body.frame.width);
   const h = Math.max(1, body.frame.height);
   const lift = castleTopsLift(level);
-  const sizeMul = castleSizeMul(level);
   const ribbon = atlasTexture(TOWER_RIBBON_FRAME);
   const ribbonH = w * (TOWER_RIBBON_CELL_HEIGHT / 2);
   const ribbonW = ribbonH * (Math.max(1, ribbon.frame.width) / Math.max(1, ribbon.frame.height));
@@ -435,8 +434,8 @@ export function drawCastleIcon(canvas: HTMLCanvasElement, size: number, level: n
   const maxY = Math.max(h, h - lift, h / 2 + ribbonH);
   const boundW = Math.max(1, maxX - minX);
   const boundH = Math.max(1, maxY - minY);
-  const pad = size * 0.06;
-  const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / boundH) * sizeMul;
+  const pad = size * 0.04;
+  const fit = Math.min((size - pad * 2) / boundW, (size - pad * 2) / boundH);
   const originX = (size - boundW * fit) / 2 - minX * fit;
   const originY = (size - boundH * fit) / 2 - minY * fit;
   blitAtlas(ctx, CASTLE_BODY, originX, originY, w * fit, h * fit);
