@@ -226,6 +226,7 @@ export function predictLocalCombat(
   const player = room.state.players.get(room.sessionId) as
     | {
         hp?: number;
+        maxHp?: number;
         isDead?: boolean;
         bowUnlocked?: boolean;
         fireballUnlocked?: boolean;
@@ -268,7 +269,8 @@ export function predictLocalCombat(
     return;
   }
   if (input.isUsingPotion) {
-    if ((player.potions ?? 0) <= 0) {
+    const maxHp = player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP;
+    if ((player.potions ?? 0) <= 0 || (player.hp ?? 0) >= maxHp) {
       return;
     }
     nextPredictAt = now + GAME_CONFIG.ITEMS.potion.cooldown;
@@ -277,6 +279,7 @@ export function predictLocalCombat(
     if (view) {
       playPlayerHeal(view);
     }
+    playPlayerSwingAt(x, y, input.aim, coneFromWeapon("potion"), 0, room.sessionId);
     playLocal(SFX.drink);
     return;
   }

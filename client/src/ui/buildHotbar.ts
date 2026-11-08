@@ -128,6 +128,9 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "STAFF") {
     return;
   }
+  if (tool === "POTION" && potionCount <= 0) {
+    return;
+  }
   if (tool === activeTool) {
     return;
   }
@@ -223,6 +226,10 @@ export function setStaffUnlocked(unlocked: boolean): void {
 
 export function setPotionCount(count: number): void {
   potionCount = Math.max(0, Math.round(count));
+  if (potionCount <= 0 && activeTool === "POTION") {
+    setActiveTool("PICKAXE");
+    return;
+  }
   syncHotbarChrome();
 }
 
@@ -455,7 +462,7 @@ function syncHotbarChrome(): void {
         count.textContent = `${potionCount}/${maxStack}`;
       }
       button.classList.toggle("locked", potionCount <= 0);
-      button.disabled = false;
+      button.disabled = potionCount <= 0;
     }
     const levelBadge = button.querySelector(".hotbar-level");
     if (levelBadge && tool && isWeaponType(tool)) {

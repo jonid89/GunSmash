@@ -16,9 +16,9 @@ export const WEAPONS = {
     amount: 3,
     repair: 5,
     visualId: "pickaxe00",
-    heldScale: 2,
+    heldScale: 1.5,
     idleAngleOffsetDeg: 0,
-    perLevel: { damage: 2, range: 2, cooldown: -15, amount: 1, repair: 1 },
+    perLevel: { damage: 2, range: 1, cooldown: -15, amount: 1, repair: 1 },
   },
   bow: {
     damage: 10,
@@ -26,7 +26,7 @@ export const WEAPONS = {
     cooldown: 800,
     cone: 1,
     visualId: "bow00",
-    heldScale: 0.8,
+    heldScale: 0.95,
     idleAngleOffsetDeg: 0,
     perLevel: { damage: 4, range: 22, cooldown: -30 },
   },
@@ -36,7 +36,7 @@ export const WEAPONS = {
     cooldown: 650,
     cone: 60,
     visualId: "sword00",
-    heldScale: 1,
+    heldScale: 0.7,
     idleAngleOffsetDeg: 0,
     perLevel: { damage: 5, range: 2, cooldown: -15 },
   },
@@ -47,7 +47,7 @@ export const WEAPONS = {
     cone: 80,
     knockback: 80,
     visualId: "hammer00",
-    heldScale: 1.45,
+    heldScale: 1.55,
     idleAngleOffsetDeg: 20,
     perLevel: { damage: 6, range: 2, cooldown: -15, knockback: 10 },
   },
@@ -68,8 +68,8 @@ export const WEAPONS = {
     cooldown: 520,
     cone: 30,
     visualId: "spear00",
-    heldScale: 0.6,
-    idleAngleOffsetDeg: -30,
+    heldScale: 0.8,
+    idleAngleOffsetDeg: -20,
     perLevel: { damage: 4, range: 8, cooldown: -15 },
   },
   staff: {
@@ -87,5 +87,11 @@ export const WEAPONS = {
 } as const;
 
 export const ITEMS = {
-  potion: { heal: 40, maxStack: 10, cooldown: 1000, visualId: "potion00", heldScale: 1, idleAngleOffsetDeg: 0 },
+  potion: { 
+    heal: 40, 
+    maxStack: 10, 
+    cooldown: 1000, 
+    visualId: "potion00", 
+    heldScale: 1.1, 
+    idleAngleOffsetDeg: 0 },
 } as const;

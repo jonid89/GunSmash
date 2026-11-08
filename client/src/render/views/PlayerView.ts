@@ -125,7 +125,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
 
   const weaponMount = new Container();
   weaponMount.position.set(0, bodyTop);
-  const weapon = partSprite("sword00.png", 19);
+  const weapon = partSprite("sword.png", 19);
   const reach = Math.hypot(body.width / 2, body.height / 2) * WEAPON_REACH;
   weapon.anchor.set(0.5);
   weapon.position.set(reach + WEAPON_NUDGE_X, WEAPON_NUDGE_Y);
