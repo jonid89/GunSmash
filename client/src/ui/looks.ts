@@ -19,7 +19,7 @@ import {
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_LOOKS_FIELDS } from "../net/schemaMaps";
 import { drawAtlasFrame } from "../render/visualRegistry";
-import { hideNeedsLogin, refreshAuth, showNeedsLoginNear } from "./auth";
+import { hideNeedsLogin, refreshAuth } from "./auth";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 type LooksPlayer = {
@@ -36,6 +36,9 @@ const ARMOR_LABELS: Record<ArmorStyleId, string> = {
   leather: "Leather",
   basicMetal: "Metal",
 };
+const TIP_LOGIN = "Needs log in";
+const TIP_ARMOR = "Needs unlocking Armor";
+const TIP_CLICK_MS = 2200;
 
 export function startLooks(room: Room): () => void {
   const toggle = document.getElementById("looks-toggle");
@@ -65,17 +68,14 @@ export function startLooks(room: Room): () => void {
     }
     lastKey = key;
     hideNeedsLogin();
+    hideLooksTip();
     content.replaceChildren();
     content.append(
       looksSection("Face", "skin", listFreeSkinColors(), listPremiumSkinColors(), player?.skinColor, authenticated, skinTint),
       looksSection("Shirt", "shirt", listFreeShirtColors(), listPremiumShirtColors(), player?.shirtColor, authenticated, shirtTint),
+      armorSection("Helmet", "helmet", player?.helmetArmor, armorUnlocked, authenticated),
+      armorSection("Body", "body", player?.bodyArmor, armorUnlocked, authenticated),
     );
-    if (armorUnlocked) {
-      content.append(
-        armorSection("Helmet", "helmet", player?.helmetArmor),
-        armorSection("Body", "body", player?.bodyArmor),
-      );
-    }
   };
 
   const setOpen = (next: boolean): void => {
@@ -86,6 +86,9 @@ export function startLooks(room: Room): () => void {
     panel.classList.toggle("open", next);
     toggle.setAttribute("aria-expanded", String(next));
     syncDockButtons();
+    if (!next) {
+      hideLooksTip();
+    }
     if (next) {
       lastKey = "";
       render();
@@ -117,7 +120,8 @@ export function startLooks(room: Room): () => void {
     const helmet = button.dataset.looksHelmet;
     const body = button.dataset.looksBody;
     if (button.classList.contains("locked")) {
-      showNeedsLoginNear(button);
+      showLooksTip(button, true);
+      return;
     }
     if (skin) {
       room.send(MESSAGE.SET_LOOKS, { skin });
@@ -141,14 +145,43 @@ export function startLooks(room: Room): () => void {
   toggle.addEventListener("click", onToggle);
   close?.addEventListener("click", onClose);
   content.addEventListener("click", onPick);
+  content.addEventListener("pointerover", onTipOver);
+  content.addEventListener("pointerout", onTipOut);
   window.addEventListener("keydown", onKey);
 
   return () => {
     toggle.removeEventListener("click", onToggle);
     close?.addEventListener("click", onClose);
     content.removeEventListener("click", onPick);
+    content.removeEventListener("pointerover", onTipOver);
+    content.removeEventListener("pointerout", onTipOut);
     window.removeEventListener("keydown", onKey);
+    hideLooksTip();
   };
+}
+
+function onTipOver(event: Event): void {
+  const button = swatchFrom(event.target);
+  if (button?.classList.contains("locked")) {
+    showLooksTip(button, false);
+  }
+}
+
+function onTipOut(event: Event): void {
+  const button = swatchFrom(event.target);
+  const next = event instanceof PointerEvent ? event.relatedTarget : null;
+  if (button && next instanceof Node && button.contains(next)) {
+    return;
+  }
+  hideLooksTip(false);
+}
+
+function swatchFrom(target: EventTarget | null): HTMLButtonElement | undefined {
+  if (!(target instanceof HTMLElement)) {
+    return undefined;
+  }
+  const button = target.closest(".looks-swatch");
+  return button instanceof HTMLButtonElement ? button : undefined;
 }
 
 function looksSection(
@@ -205,11 +238,21 @@ function looksSwatch(
   button.classList.toggle("selected", id === current);
   button.classList.toggle("premium", premium);
   button.classList.toggle("locked", locked);
+  if (locked) {
+    button.dataset.lock = "login";
+    button.dataset.tip = TIP_LOGIN;
+  }
   button.style.backgroundColor = cssHex(tintOf(id));
   return button;
 }
 
-function armorSection(title: string, kind: "helmet" | "body", selected: string | undefined): HTMLElement {
+function armorSection(
+  title: string,
+  kind: "helmet" | "body",
+  selected: string | undefined,
+  armorUnlocked: boolean,
+  authenticated: boolean,
+): HTMLElement {
   const section = document.createElement("section");
   section.className = "looks-section";
   const heading = document.createElement("h3");
@@ -218,7 +261,7 @@ function armorSection(title: string, kind: "helmet" | "body", selected: string |
   row.className = "looks-swatches";
   const current = selected && listArmorStyles().includes(selected as ArmorStyleId) ? selected : DEFAULT_BODY_ARMOR;
   for (const id of listArmorStyles()) {
-    row.append(armorSwatch(title, kind, id, current));
+    row.append(armorSwatch(title, kind, id, current, armorUnlocked, authenticated));
   }
   section.append(heading, row);
   return section;
@@ -229,13 +272,34 @@ function armorSwatch(
   kind: "helmet" | "body",
   id: ArmorStyleId,
   current: string,
+  armorUnlocked: boolean,
+  authenticated: boolean,
 ): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "looks-swatch looks-armor-swatch";
   button.dataset[kind === "helmet" ? "looksHelmet" : "looksBody"] = id;
-  button.setAttribute("aria-label", `${title} ${ARMOR_LABELS[id]}`);
-  button.classList.toggle("selected", id === current);
+  const needsArmor = id !== "none" && !armorUnlocked;
+  const needsLogin = id === "basicMetal" && !authenticated;
+  const locked = needsArmor || needsLogin;
+  button.setAttribute(
+    "aria-label",
+    needsArmor
+      ? `${title} ${ARMOR_LABELS[id]} (needs unlocking Armor)`
+      : needsLogin
+        ? `${title} ${ARMOR_LABELS[id]} (needs log-in)`
+        : `${title} ${ARMOR_LABELS[id]}`,
+  );
+  if (needsArmor) {
+    button.dataset.lock = "armor";
+    button.dataset.tip = TIP_ARMOR;
+  } else if (needsLogin) {
+    button.dataset.lock = "login";
+    button.dataset.tip = TIP_LOGIN;
+  }
+  button.classList.toggle("selected", id === current && !locked);
+  button.classList.toggle("premium", id === "basicMetal");
+  button.classList.toggle("locked", locked);
   const frame = kind === "helmet" ? helmetArmorFrame(id) : bodyArmorFrame(id);
   if (frame) {
     const look = document.createElement("canvas");
@@ -252,4 +316,43 @@ function armorSwatch(
 
 function cssHex(tint: number): string {
   return `#${tint.toString(16).padStart(6, "0")}`;
+}
+
+let looksTipHold = false;
+let looksTipTimer = 0;
+
+function showLooksTip(anchor: HTMLElement, hold: boolean): void {
+  const tip = document.getElementById("looks-tip");
+  const text = anchor.dataset.tip;
+  if (!(tip instanceof HTMLElement) || !text) {
+    return;
+  }
+  tip.textContent = text;
+  tip.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  tip.style.left = `${rect.left + rect.width / 2}px`;
+  tip.style.top = `${rect.bottom + 6}px`;
+  window.clearTimeout(looksTipTimer);
+  if (hold) {
+    looksTipHold = true;
+    looksTipTimer = window.setTimeout(() => {
+      looksTipHold = false;
+      tip.hidden = true;
+    }, TIP_CLICK_MS);
+    return;
+  }
+  looksTipHold = false;
+}
+
+function hideLooksTip(force = true): void {
+  if (!force && looksTipHold) {
+    return;
+  }
+  const tip = document.getElementById("looks-tip");
+  if (!(tip instanceof HTMLElement)) {
+    return;
+  }
+  looksTipHold = false;
+  window.clearTimeout(looksTipTimer);
+  tip.hidden = true;
 }

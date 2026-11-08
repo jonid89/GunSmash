@@ -494,6 +494,9 @@
   font-size: 0.583rem;
   text-shadow: 0 1px 2px #000;
 }
+.looks-armor-swatch.locked::after {
+  font-size: 1.05rem;
+}
 .looks-armor-swatch {
   width: 2.25rem;
   height: 2.25rem;
@@ -506,11 +509,46 @@
   height: 100%;
 }
 .looks-armor-none {
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.08),
-    rgba(255, 255, 255, 0.08) 5px,
-    transparent 5px,
-    transparent 10px
-  );
+  position: relative;
+  background: rgba(15, 15, 18, 0.55);
+}
+.looks-armor-none::before {
+  content: "";
+  position: absolute;
+  left: -25%;
+  top: 50%;
+  width: 150%;
+  height: 2px;
+  background: #ef4444;
+  transform: rotate(-45deg);
+}
+#looks-tip {
+  position: fixed;
+  z-index: 60;
+  padding: 3px 7px;
+  transform: translateX(-50%);
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 4px;
+  background: rgba(15, 15, 18, 0.96);
+  color: var(--ui-text, #e8e8ed);
+  font-size: 0.6875em;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+#looks-tip::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateX(-50%) rotate(45deg);
+  border-top: 1px solid var(--ui-border, #3f3f46);
+  border-left: 1px solid var(--ui-border, #3f3f46);
+  background: rgba(15, 15, 18, 0.96);
+}
+#looks-tip[hidden] {
+  display: none;
 }

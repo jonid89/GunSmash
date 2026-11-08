@@ -1,8 +1,11 @@
 import {
   ARMOR_LEATHER,
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   isArmorStyleId,
+  isPremiumArmorStyle,
   isPremiumShirtColor,
   isPremiumSkinColor,
   isShirtColorId,
@@ -30,7 +33,9 @@ export function applyLooks(state: GameState, sessionId: string, payload: unknown
   }
   const wantsPremium =
     (next.skin !== undefined && isPremiumSkinColor(next.skin)) ||
-    (next.shirt !== undefined && isPremiumShirtColor(next.shirt));
+    (next.shirt !== undefined && isPremiumShirtColor(next.shirt)) ||
+    isPremiumArmorStyle(next.helmet) ||
+    isPremiumArmorStyle(next.body);
   if (wantsPremium && !player.isAuthenticated) {
     return "needs_login";
   }
@@ -62,6 +67,12 @@ export function stripPremiumLooks(player: Player): void {
   }
   if (isPremiumShirtColor(player.shirtColor)) {
     player.shirtColor = DEFAULT_SHIRT_COLOR;
+  }
+  if (isPremiumArmorStyle(player.helmetArmor)) {
+    player.helmetArmor = player.armorUnlocked ? ARMOR_LEATHER : DEFAULT_HELMET_ARMOR;
+  }
+  if (isPremiumArmorStyle(player.bodyArmor)) {
+    player.bodyArmor = player.armorUnlocked ? ARMOR_LEATHER : DEFAULT_BODY_ARMOR;
   }
 }
 

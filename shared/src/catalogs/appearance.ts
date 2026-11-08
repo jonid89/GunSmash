@@ -70,6 +70,10 @@ export function shirtTint(id: string | undefined): number {
   return palette[index] ?? palette[0] ?? 0x60594d;
 }
 
+export function isPremiumArmorStyle(id: string | undefined): boolean {
+  return id === "basicMetal";
+}
+
 export function isArmorStyleId(value: string): value is ArmorStyleId {
   return ARMOR_STYLES.includes(value as ArmorStyleId);
 }

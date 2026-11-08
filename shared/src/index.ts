@@ -60,6 +60,7 @@ export {
   bodyArmorFrame,
   helmetArmorFrame,
   isArmorStyleId,
+  isPremiumArmorStyle,
   isPremiumLooksChoice,
   isPremiumShirtColor,
   isPremiumSkinColor,
