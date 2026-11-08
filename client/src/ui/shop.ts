@@ -219,7 +219,6 @@ export function startShop(room: Room): () => void {
       gold,
       gems,
       iconFrame: "tree.png",
-      iconTint: PALETTE.resource.wood,
       busy: isShopBusy(),
     });
     addItem(content, {

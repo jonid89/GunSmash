@@ -916,9 +916,9 @@ export function lookupWeaponVisual(visualId: string): WeaponVisual {
 export function lookupResourceVisual(type: string): ResourceVisual {
   if (type === ResourceType.WOOD) {
     return {
-      width: 62,
-      height: 62,
-      tint: PALETTE.resource.wood,
+      width: GAME_CONFIG.WORLD.GRID_SIZE,
+      height: GAME_CONFIG.WORLD.GRID_SIZE,
+      tint: 0xffffff,
       frame: "tree.png",
     };
   }
