@@ -1,4 +1,4 @@
-import { BuildingType, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@zombs/shared";
+import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, helmetArmorFrame, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@zombs/shared";
 import { PALETTE, toCss } from "../render/palette";
 import { drawHeroFace } from "../render/visualRegistry";
 
@@ -51,9 +51,10 @@ export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP
 
 let lastPortraitKey = "";
 
-export function setHpPortrait(skinId?: string, _shirtId?: string): void {
+export function setHpPortrait(skinId?: string, _shirtId?: string, helmetId?: string): void {
   const skin = skinId && skinId.length > 0 ? skinId : DEFAULT_SKIN_COLOR;
-  const key = skin;
+  const helmet = helmetId && helmetId.length > 0 ? helmetId : DEFAULT_HELMET_ARMOR;
+  const key = `${skin}|${helmet}`;
   if (key === lastPortraitKey) {
     return;
   }
@@ -62,7 +63,7 @@ export function setHpPortrait(skinId?: string, _shirtId?: string): void {
     return;
   }
   lastPortraitKey = key;
-  drawHeroFace(portrait, 36, skinTint(skin));
+  drawHeroFace(portrait, 36, skinTint(skin), helmetArmorFrame(helmet));
 }
 
 export function setZombieCounts(counts: Record<string, number>): void {

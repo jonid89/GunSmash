@@ -1,4 +1,15 @@
-import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, playerExtent, shirtTint, skinTint } from "@zombs/shared";
+import {
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
+  DEFAULT_SHIRT_COLOR,
+  DEFAULT_SKIN_COLOR,
+  GAME_CONFIG,
+  bodyArmorFrame,
+  helmetArmorFrame,
+  playerExtent,
+  shirtTint,
+  skinTint,
+} from "@zombs/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
@@ -41,7 +52,9 @@ export type PlayerView = {
   living: Container;
   figure: Container;
   body: Sprite;
+  bodyArmor: Sprite;
   head: Sprite;
+  helmet: Sprite;
   leftLeg: Sprite;
   rightLeg: Sprite;
   weaponMount: Container;
@@ -76,6 +89,8 @@ export type PlayerView = {
   heldVisualId: string;
   skinTint: number;
   shirtTint: number;
+  bodyArmorId: string;
+  helmetArmorId: string;
   leftLegRest: { x: number; y: number };
   rightLegRest: { x: number; y: number };
   hurtGen: number;
@@ -115,6 +130,11 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   head.anchor.set(0.5);
   head.tint = skinTint(DEFAULT_SKIN_COLOR);
 
+  const bodyArmor = new Sprite();
+  bodyArmor.visible = false;
+  const helmet = new Sprite();
+  helmet.visible = false;
+
   const bodyTop = -body.height / 2;
   const bodyBottom = body.height / 2;
   head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
@@ -132,7 +152,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   weaponMount.rotation = REST_WEAPON;
   weaponMount.addChild(weapon);
 
-  figure.addChild(leftLeg, rightLeg, body, head, weaponMount);
+  figure.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount);
   const footLocal = Math.max(leftLeg.y + leftLeg.height, rightLeg.y + rightLeg.height);
   figure.position.set(0, offsetToPlantBottom(footLocal, HERO_SCALE, PLAYER_RADIUS));
   living.addChild(makeGroundShadow(body.width * HERO_SCALE, PLAYER_RADIUS), figure);
@@ -209,7 +229,9 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     living,
     figure,
     body,
+    bodyArmor,
     head,
+    helmet,
     leftLeg,
     rightLeg,
     weaponMount,
@@ -244,6 +266,8 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     heldVisualId: "sword00",
     skinTint: skinTint(DEFAULT_SKIN_COLOR),
     shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
+    bodyArmorId: DEFAULT_BODY_ARMOR,
+    helmetArmorId: DEFAULT_HELMET_ARMOR,
     leftLegRest,
     rightLegRest,
     hurtGen: 0,
@@ -377,14 +401,20 @@ export function applyPlayerLooks(
   view: PlayerView,
   skinId: string | undefined,
   shirtId: string | undefined,
+  bodyArmorId: string | undefined = DEFAULT_BODY_ARMOR,
+  helmetArmorId: string | undefined = DEFAULT_HELMET_ARMOR,
 ): void {
   view.skinTint = skinTint(skinId);
   view.shirtTint = shirtTint(shirtId);
+  view.bodyArmorId = bodyArmorId;
+  view.helmetArmorId = helmetArmorId;
   if (view.head.destroyed || view.body.destroyed) {
     return;
   }
   view.head.tint = view.skinTint;
   view.body.tint = view.shirtTint;
+  layoutBodyArmor(view.bodyArmor, view.body, bodyArmorFrame(bodyArmorId));
+  layoutHelmet(view.helmet, view.head, helmetArmorFrame(helmetArmorId));
 }
 
 export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {
@@ -404,12 +434,16 @@ function flashPlayerTint(view: PlayerView, color: number): void {
   const gen = view.hurtGen;
   view.body.tint = mixRgb(view.shirtTint, color, HURT_TINT_MIX);
   view.head.tint = mixRgb(view.skinTint, color, HURT_TINT_MIX);
+  view.bodyArmor.tint = mixRgb(0xffffff, color, HURT_TINT_MIX);
+  view.helmet.tint = mixRgb(0xffffff, color, HURT_TINT_MIX);
   window.setTimeout(() => {
     if (view.body.destroyed || view.hurtGen !== gen) {
       return;
     }
     view.body.tint = view.shirtTint;
     view.head.tint = view.skinTint;
+    view.bodyArmor.tint = 0xffffff;
+    view.helmet.tint = 0xffffff;
   }, 160);
 }
 
@@ -745,6 +779,36 @@ export function setPlayerHealthBar(
   hpFill
     .rect(-BAR_WIDTH / 2, y, BAR_WIDTH * ratio, BAR_HEIGHT)
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
+}
+
+function layoutBodyArmor(armor: Sprite, body: Sprite, frame: string | undefined): void {
+  if (!frame) {
+    armor.visible = false;
+    return;
+  }
+  armor.visible = true;
+  armor.texture = atlasTexture(frame);
+  armor.anchor.set(0.5, 0);
+  const texW = Math.max(1, armor.texture.width);
+  const texH = Math.max(1, armor.texture.height);
+  armor.width = body.width;
+  armor.height = body.width * (texH / texW);
+  armor.position.set(body.x, body.y - body.height / 2);
+}
+
+function layoutHelmet(helmet: Sprite, head: Sprite, frame: string | undefined): void {
+  if (!frame) {
+    helmet.visible = false;
+    return;
+  }
+  helmet.visible = true;
+  helmet.texture = atlasTexture(frame);
+  helmet.anchor.set(0.5, 1);
+  const texW = Math.max(1, helmet.texture.width);
+  const texH = Math.max(1, helmet.texture.height);
+  helmet.width = head.width;
+  helmet.height = head.width * (texH / texW);
+  helmet.position.set(head.x, head.y + head.height / 2);
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {

@@ -178,6 +178,8 @@ export type UpgradeWeaponPayload = {
 export type SetLooksPayload = {
   skin?: string;
   shirt?: string;
+  helmet?: string;
+  body?: string;
 };
 
 export type AuthenticatePayload = {

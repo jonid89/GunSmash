@@ -1,24 +1,40 @@
 import type { Room } from "@colyseus/sdk";
 import {
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   MESSAGE,
+  bodyArmorFrame,
+  helmetArmorFrame,
+  listArmorStyles,
   listFreeShirtColors,
   listFreeSkinColors,
   listPremiumShirtColors,
   listPremiumSkinColors,
   shirtTint,
   skinTint,
+  type ArmorStyleId,
 } from "@zombs/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_LOOKS_FIELDS } from "../net/schemaMaps";
+import { drawAtlasFrame } from "../render/visualRegistry";
 import { hideNeedsLogin, refreshAuth, showNeedsLoginNear } from "./auth";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 type LooksPlayer = {
   skinColor?: string;
   shirtColor?: string;
+  bodyArmor?: string;
+  helmetArmor?: string;
+  armorUnlocked?: boolean;
   isAuthenticated?: boolean;
+};
+
+const ARMOR_LABELS: Record<ArmorStyleId, string> = {
+  none: "None",
+  leather: "Leather",
+  basicMetal: "Metal",
 };
 
 export function startLooks(room: Room): () => void {
@@ -42,7 +58,8 @@ export function startLooks(room: Room): () => void {
       return;
     }
     const authenticated = Boolean(player?.isAuthenticated);
-    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}|${authenticated}`;
+    const armorUnlocked = Boolean(player?.armorUnlocked);
+    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}|${player?.bodyArmor ?? DEFAULT_BODY_ARMOR}|${player?.helmetArmor ?? DEFAULT_HELMET_ARMOR}|${authenticated}|${armorUnlocked}`;
     if (key === lastKey) {
       return;
     }
@@ -53,6 +70,12 @@ export function startLooks(room: Room): () => void {
       looksSection("Face", "skin", listFreeSkinColors(), listPremiumSkinColors(), player?.skinColor, authenticated, skinTint),
       looksSection("Shirt", "shirt", listFreeShirtColors(), listPremiumShirtColors(), player?.shirtColor, authenticated, shirtTint),
     );
+    if (armorUnlocked) {
+      content.append(
+        armorSection("Helmet", "helmet", player?.helmetArmor),
+        armorSection("Body", "body", player?.bodyArmor),
+      );
+    }
   };
 
   const setOpen = (next: boolean): void => {
@@ -91,6 +114,8 @@ export function startLooks(room: Room): () => void {
     }
     const skin = button.dataset.looksSkin;
     const shirt = button.dataset.looksShirt;
+    const helmet = button.dataset.looksHelmet;
+    const body = button.dataset.looksBody;
     if (button.classList.contains("locked")) {
       showNeedsLoginNear(button);
     }
@@ -99,6 +124,12 @@ export function startLooks(room: Room): () => void {
     }
     if (shirt) {
       room.send(MESSAGE.SET_LOOKS, { shirt });
+    }
+    if (helmet) {
+      room.send(MESSAGE.SET_LOOKS, { helmet });
+    }
+    if (body) {
+      room.send(MESSAGE.SET_LOOKS, { body });
     }
   };
 
@@ -175,6 +206,47 @@ function looksSwatch(
   button.classList.toggle("premium", premium);
   button.classList.toggle("locked", locked);
   button.style.backgroundColor = cssHex(tintOf(id));
+  return button;
+}
+
+function armorSection(title: string, kind: "helmet" | "body", selected: string | undefined): HTMLElement {
+  const section = document.createElement("section");
+  section.className = "looks-section";
+  const heading = document.createElement("h3");
+  heading.textContent = title;
+  const row = document.createElement("div");
+  row.className = "looks-swatches";
+  const current = selected && listArmorStyles().includes(selected as ArmorStyleId) ? selected : DEFAULT_BODY_ARMOR;
+  for (const id of listArmorStyles()) {
+    row.append(armorSwatch(title, kind, id, current));
+  }
+  section.append(heading, row);
+  return section;
+}
+
+function armorSwatch(
+  title: string,
+  kind: "helmet" | "body",
+  id: ArmorStyleId,
+  current: string,
+): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "looks-swatch looks-armor-swatch";
+  button.dataset[kind === "helmet" ? "looksHelmet" : "looksBody"] = id;
+  button.setAttribute("aria-label", `${title} ${ARMOR_LABELS[id]}`);
+  button.classList.toggle("selected", id === current);
+  const frame = kind === "helmet" ? helmetArmorFrame(id) : bodyArmorFrame(id);
+  if (frame) {
+    const look = document.createElement("canvas");
+    look.width = 36;
+    look.height = 36;
+    look.setAttribute("aria-hidden", "true");
+    drawAtlasFrame(look, frame, 36);
+    button.append(look);
+  } else {
+    button.classList.add("looks-armor-none");
+  }
   return button;
 }
 

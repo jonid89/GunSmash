@@ -53,6 +53,8 @@ export type PlayerLike = PosLike & {
   staffLevel?: number;
   skinColor?: string;
   shirtColor?: string;
+  bodyArmor?: string;
+  helmetArmor?: string;
   isAuthenticated?: boolean;
   isAdmin?: boolean;
   isDead?: boolean;
@@ -80,8 +82,8 @@ export function iterateMap<T>(
 
 export const PLAYER_POSE_FIELDS = ["x", "y", "aim"] as const;
 export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead", "isConnected"] as const;
-export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor"] as const;
-export const PLAYER_LOOKS_FIELDS = [...PLAYER_APPEARANCE_FIELDS, "isAuthenticated"] as const;
+export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor", "bodyArmor", "helmetArmor"] as const;
+export const PLAYER_LOOKS_FIELDS = [...PLAYER_APPEARANCE_FIELDS, "isAuthenticated", "armorUnlocked"] as const;
 export const PLAYER_WALLET_FIELDS = ["wood", "stone", "gold", "gems"] as const;
 export const PLAYER_UNLOCK_FIELDS = [
   "swordUnlocked",
@@ -139,7 +141,7 @@ export const PLAYER_QUEST_FIELDS = [
   "partyQuestUpgradeTowers",
   "partyQuestReachWave",
 ] as const;
-export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "shirtColor", "partyId", "zombiesKilled"] as const;
+export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "shirtColor", "bodyArmor", "helmetArmor", "partyId", "zombiesKilled"] as const;
 export const PLAYER_BUILD_MENU_FIELDS = ["x", "y", "wood", "stone", "gold"] as const;
 export const BUILDING_POSE_FIELDS = ["x", "y"] as const;
 export const BUILDING_STATS_FIELDS = ["hp", "level"] as const;

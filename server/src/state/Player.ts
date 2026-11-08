@@ -55,6 +55,8 @@ export const Player = schema(
     staffLevel: t.uint8(),
     skinColor: t.string(),
     shirtColor: t.string(),
+    bodyArmor: t.string(),
+    helmetArmor: t.string(),
     isAuthenticated: t.boolean(),
     isAdmin: t.boolean().view(),
     isDead: t.boolean(),

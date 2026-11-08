@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, type ArmorStyleId } from "@zombs/shared";
 import type { Player } from "../state/Player.js";
 import { clerkClientFor } from "./clerkClient.js";
 
@@ -15,6 +15,8 @@ type SavedProgress = {
   spearUnlocked: boolean;
   staffUnlocked: boolean;
   armorUnlocked: boolean;
+  bodyArmor?: ArmorStyleId;
+  helmetArmor?: ArmorStyleId;
 };
 
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -37,6 +39,20 @@ export function applySavedProgress(player: Player, raw: unknown): void {
     player.armorUnlocked = true;
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
+  }
+  if (saved.armorUnlocked) {
+    player.armorUnlocked = true;
+    if (saved.bodyArmor !== undefined || saved.helmetArmor !== undefined) {
+      if (saved.bodyArmor !== undefined) {
+        player.bodyArmor = saved.bodyArmor;
+      }
+      if (saved.helmetArmor !== undefined) {
+        player.helmetArmor = saved.helmetArmor;
+      }
+    } else {
+      player.bodyArmor = ARMOR_LEATHER;
+      player.helmetArmor = ARMOR_LEATHER;
+    }
   }
 }
 
@@ -121,6 +137,8 @@ function snapshotProgress(player: Player): SavedProgress {
     spearUnlocked: Boolean(player.spearUnlocked),
     staffUnlocked: Boolean(player.staffUnlocked),
     armorUnlocked: Boolean(player.armorUnlocked),
+    bodyArmor: isArmorStyleId(player.bodyArmor) ? player.bodyArmor : DEFAULT_BODY_ARMOR,
+    helmetArmor: isArmorStyleId(player.helmetArmor) ? player.helmetArmor : DEFAULT_HELMET_ARMOR,
   };
 }
 
@@ -138,6 +156,8 @@ function parseProgress(raw: unknown): SavedProgress | undefined {
     spearUnlocked: Boolean(data.spearUnlocked),
     staffUnlocked: Boolean(data.staffUnlocked),
     armorUnlocked: Boolean(data.armorUnlocked),
+    ...(typeof data.bodyArmor === "string" && isArmorStyleId(data.bodyArmor) ? { bodyArmor: data.bodyArmor } : {}),
+    ...(typeof data.helmetArmor === "string" && isArmorStyleId(data.helmetArmor) ? { helmetArmor: data.helmetArmor } : {}),
   };
 }
 

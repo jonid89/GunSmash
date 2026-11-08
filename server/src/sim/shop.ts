@@ -13,6 +13,7 @@ import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { clerkUserIdFor } from "./auth.js";
 import { ownerCastleLevel } from "./buildings.js";
+import { equipStarterArmor } from "./looks.js";
 import { queueSaveAccountProgress } from "./progressPersist.js";
 
 const UINT32_MAX = 0xffffffff;
@@ -116,6 +117,7 @@ function applyItem(player: Player, item: ShopItemId): void {
     player.armorUnlocked = true;
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
+    equipStarterArmor(player);
     return;
   }
   if (item === "potion") {

@@ -3,9 +3,14 @@ import { GAME_CONFIG } from "../GameConfig.js";
 export type SkinColorId = string;
 export type ShirtColorId = string;
 export type AppearanceSlot = "skin" | "shirt";
+export type ArmorStyleId = "none" | "leather" | "basicMetal";
 
 export const DEFAULT_SKIN_COLOR = "0";
 export const DEFAULT_SHIRT_COLOR = "0";
+export const DEFAULT_BODY_ARMOR: ArmorStyleId = "none";
+export const DEFAULT_HELMET_ARMOR: ArmorStyleId = "none";
+export const ARMOR_LEATHER: ArmorStyleId = "leather";
+export const ARMOR_STYLES: readonly ArmorStyleId[] = ["none", "leather", "basicMetal"];
 
 export function isSkinColorId(value: string): value is SkinColorId {
   return colorIndex(value, skinPalette().length) !== undefined;
@@ -63,6 +68,34 @@ export function shirtTint(id: string | undefined): number {
   const palette = shirtPalette();
   const index = colorIndex(id, palette.length) ?? 0;
   return palette[index] ?? palette[0] ?? 0x60594d;
+}
+
+export function isArmorStyleId(value: string): value is ArmorStyleId {
+  return ARMOR_STYLES.includes(value as ArmorStyleId);
+}
+
+export function listArmorStyles(): ArmorStyleId[] {
+  return [...ARMOR_STYLES];
+}
+
+export function bodyArmorFrame(id: string | undefined): string | undefined {
+  if (id === "leather") {
+    return "armor_leather_body.png";
+  }
+  if (id === "basicMetal") {
+    return "armor_basicMetal_body.png";
+  }
+  return undefined;
+}
+
+export function helmetArmorFrame(id: string | undefined): string | undefined {
+  if (id === "leather") {
+    return "armor_leather_helmet.png";
+  }
+  if (id === "basicMetal") {
+    return "armor_basicMetal_helmet.png";
+  }
+  return undefined;
 }
 
 function skinPalette(): readonly number[] {

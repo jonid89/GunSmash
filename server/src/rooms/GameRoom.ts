@@ -3,6 +3,8 @@ import { Room, ServerError } from "@colyseus/core";
 import type { Client } from "@colyseus/core";
 import { StateView } from "@colyseus/schema";
 import {
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   CLOSE_KICKED,
@@ -289,6 +291,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.staffLevel = 1;
     player.skinColor = DEFAULT_SKIN_COLOR;
     player.shirtColor = DEFAULT_SHIRT_COLOR;
+    player.bodyArmor = DEFAULT_BODY_ARMOR;
+    player.helmetArmor = DEFAULT_HELMET_ARMOR;
     player.isAuthenticated = false;
     player.isAdmin = false;
     player.isDead = false;

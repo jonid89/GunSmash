@@ -51,13 +51,21 @@ export {
 } from "./catalogs/shop.js";
 export { listGrassPatches, type GrassPatch } from "./catalogs/decorations.js";
 export {
+  ARMOR_LEATHER,
+  ARMOR_STYLES,
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
+  bodyArmorFrame,
+  helmetArmorFrame,
+  isArmorStyleId,
   isPremiumLooksChoice,
   isPremiumShirtColor,
   isPremiumSkinColor,
   isShirtColorId,
   isSkinColorId,
+  listArmorStyles,
   listFreeShirtColors,
   listFreeSkinColors,
   listPremiumShirtColors,
@@ -67,6 +75,7 @@ export {
   shirtTint,
   skinTint,
   type AppearanceSlot,
+  type ArmorStyleId,
   type ShirtColorId,
   type SkinColorId,
 } from "./catalogs/appearance.js";

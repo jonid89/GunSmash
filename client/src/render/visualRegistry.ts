@@ -277,7 +277,12 @@ export function atlasTexture(frame: string): Texture {
   return atlasSheet?.textures[frame] ?? Texture.EMPTY;
 }
 
-export function drawHeroFace(canvas: HTMLCanvasElement, size: number, skin: number): void {
+export function drawHeroFace(
+  canvas: HTMLCanvasElement,
+  size: number,
+  skin: number,
+  helmetFrame?: string,
+): void {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
@@ -293,7 +298,10 @@ export function drawHeroFace(canvas: HTMLCanvasElement, size: number, skin: numb
   const scale = Math.min((size - pad * 2) / head.width, (size - pad * 2) / head.height);
   const dw = head.width * scale;
   const dh = head.height * scale;
-  drawTintedAtlas(ctx, HERO_AVATAR.head, skin, (size - dw) / 2, (size - dh) / 2, dw, dh);
+  const dx = (size - dw) / 2;
+  const dy = (size - dh) / 2;
+  drawTintedAtlas(ctx, HERO_AVATAR.head, skin, dx, dy, dw, dh);
+  drawHelmetOverlay(ctx, helmetFrame, dx, dy, dw, dh);
 }
 
 export function drawHeroAvatar(
@@ -301,6 +309,8 @@ export function drawHeroAvatar(
   size: number,
   skin: number,
   shirt: number,
+  bodyFrame?: string,
+  helmetFrame?: string,
 ): void {
   canvas.width = size;
   canvas.height = size;
@@ -341,7 +351,9 @@ export function drawHeroAvatar(
   drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.18, legsY, lW, lH);
   drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.82 - lW, legsY, lW, lH);
   drawTintedAtlas(ctx, HERO_AVATAR.body, shirt, bodyX, bodyY, bW, bH);
+  drawBodyArmorOverlay(ctx, bodyFrame, bodyX, bodyY, bW);
   drawTintedAtlas(ctx, HERO_AVATAR.head, skin, headX, headY, hW, hH);
+  drawHelmetOverlay(ctx, helmetFrame, headX, headY, hW, hH);
 }
 
 /** Tower body plus weapon / crystal / weapon base. No ribbon. Fits in `size`. */
@@ -574,6 +586,60 @@ export function drawFireballIcon(canvas: HTMLCanvasElement, size = 36): void {
   const originY = size / 2;
   drawTintedAtlas(ctx, "fireball_fire.png", PALETTE.fx.fireballFire, originX - fireW, originY - fireH / 2, fireW, fireH);
   drawTintedAtlas(ctx, "fireball_ball.png", PALETTE.fx.fireballBall, originX - ballW, originY - ballH / 2, ballW, ballH);
+}
+
+function drawBodyArmorOverlay(
+  ctx: CanvasRenderingContext2D,
+  frame: string | undefined,
+  bodyX: number,
+  bodyY: number,
+  bodyW: number,
+): void {
+  if (!frame) {
+    return;
+  }
+  const armor = atlasTexture(frame).frame;
+  if (armor.width <= 0) {
+    return;
+  }
+  const ah = bodyW * (armor.height / armor.width);
+  drawAtlasRect(ctx, frame, bodyX, bodyY, bodyW, ah);
+}
+
+function drawHelmetOverlay(
+  ctx: CanvasRenderingContext2D,
+  frame: string | undefined,
+  headX: number,
+  headY: number,
+  headW: number,
+  headH: number,
+): void {
+  if (!frame) {
+    return;
+  }
+  const helmet = atlasTexture(frame).frame;
+  if (helmet.width <= 0) {
+    return;
+  }
+  const hh = headW * (helmet.height / helmet.width);
+  drawAtlasRect(ctx, frame, headX, headY + headH - hh, headW, hh);
+}
+
+function drawAtlasRect(
+  ctx: CanvasRenderingContext2D,
+  frame: string,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+): void {
+  const texture = atlasTexture(frame);
+  const rect = texture.frame;
+  const src = texture.source.resource;
+  if (rect.width <= 0 || rect.height <= 0 || !isDrawSource(src)) {
+    return;
+  }
+  ctx.drawImage(src, rect.x, rect.y, rect.width, rect.height, dx, dy, dw, dh);
 }
 
 function drawTintedAtlas(

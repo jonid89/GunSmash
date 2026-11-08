@@ -123,7 +123,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   if (view.local) {
     setPlayerServerPose(view, player.x, player.y);
   }
-  applyPlayerLooks(view, player.skinColor, player.shirtColor);
+  applyPlayerLooks(view, player.skinColor, player.shirtColor, player.bodyArmor, player.helmetArmor);
   setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
   setPlayerNameTag(view, player.name);
   setPlayerHeldVisual(view, heldVisualId(player.weapon));
@@ -142,6 +142,8 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   let lastPotions = player.potions ?? 0;
   let lastSkin = player.skinColor ?? DEFAULT_SKIN_COLOR;
   let lastShirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
+  let lastBodyArmor = player.bodyArmor ?? "";
+  let lastHelmetArmor = player.helmetArmor ?? "";
   events.onPlayerJoin(player, sessionId);
   layers.entities.addChild(view.root);
   world.playerViews.set(sessionId, view);
@@ -196,12 +198,16 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   listenFields(bind, player, PLAYER_APPEARANCE_FIELDS, () => {
     const skin = player.skinColor ?? DEFAULT_SKIN_COLOR;
     const shirt = player.shirtColor ?? DEFAULT_SHIRT_COLOR;
-    if (skin === lastSkin && shirt === lastShirt) {
+    const bodyArmor = player.bodyArmor ?? "";
+    const helmetArmor = player.helmetArmor ?? "";
+    if (skin === lastSkin && shirt === lastShirt && bodyArmor === lastBodyArmor && helmetArmor === lastHelmetArmor) {
       return;
     }
     lastSkin = skin;
     lastShirt = shirt;
-    applyPlayerLooks(view, skin, shirt);
+    lastBodyArmor = bodyArmor;
+    lastHelmetArmor = helmetArmor;
+    applyPlayerLooks(view, skin, shirt, bodyArmor, helmetArmor);
     if (sessionId === room.sessionId) {
       events.onLocalPlayerHud(player, player.hp ?? 0);
     }

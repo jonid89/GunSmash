@@ -1,5 +1,15 @@
 import type { Room } from "@colyseus/sdk";
-import { DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, shirtTint, skinTint } from "@zombs/shared";
+import {
+  DEFAULT_BODY_ARMOR,
+  DEFAULT_HELMET_ARMOR,
+  DEFAULT_SHIRT_COLOR,
+  DEFAULT_SKIN_COLOR,
+  GAME_CONFIG,
+  bodyArmorFrame,
+  helmetArmorFrame,
+  shirtTint,
+  skinTint,
+} from "@zombs/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { forEachMap, listenFields, PLAYER_TEAM_FIELDS, type PlayerLike } from "../net/schemaMaps";
 import { PALETTE, toCss } from "../render/palette";
@@ -12,6 +22,8 @@ type TeamMember = {
   maxHp: number;
   skin: string;
   shirt: string;
+  bodyArmor: string;
+  helmetArmor: string;
   kills: number;
 };
 
@@ -80,10 +92,17 @@ export function startTeamHud(room: Room): void {
         fill.style.width = `${ratio}%`;
         fill.style.background = toCss(ratio > 35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
       }
-      const lookKey = `${member.skin}|${member.shirt}`;
+      const lookKey = `${member.skin}|${member.shirt}|${member.bodyArmor}|${member.helmetArmor}`;
       if (face instanceof HTMLCanvasElement && face.dataset.look !== lookKey) {
         face.dataset.look = lookKey;
-        drawHeroAvatar(face, 20, skinTint(member.skin), shirtTint(member.shirt));
+        drawHeroAvatar(
+          face,
+          20,
+          skinTint(member.skin),
+          shirtTint(member.shirt),
+          bodyArmorFrame(member.bodyArmor),
+          helmetArmorFrame(member.helmetArmor),
+        );
       }
     }
     for (const row of [...root.querySelectorAll<HTMLElement>("[data-team-id]")]) {
@@ -119,6 +138,8 @@ function listParty(room: Room): TeamMember[] {
       maxHp: player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP,
       skin: player.skinColor && player.skinColor.length > 0 ? player.skinColor : DEFAULT_SKIN_COLOR,
       shirt: player.shirtColor && player.shirtColor.length > 0 ? player.shirtColor : DEFAULT_SHIRT_COLOR,
+      bodyArmor: player.bodyArmor && player.bodyArmor.length > 0 ? player.bodyArmor : DEFAULT_BODY_ARMOR,
+      helmetArmor: player.helmetArmor && player.helmetArmor.length > 0 ? player.helmetArmor : DEFAULT_HELMET_ARMOR,
       kills: Math.max(0, Math.round(player.zombiesKilled ?? 0)),
     });
   });
