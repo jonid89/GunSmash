@@ -21,8 +21,6 @@ import {
   closeBuildingContext,
   consumeSellIntent,
   consumeUpgradeIntent,
-  openBuildingContext,
-  ownedBuildingAt,
   queueSellAt,
   queueUpgradeAt,
 } from "../ui/buildingContext";
@@ -33,7 +31,6 @@ import { findPlayerView } from "../render/views/PlayerView";
 import { predictLocalCombat } from "../render/shotVfx";
 
 const pressed = new Set<string>();
-const RIGHT_BUTTON = 2;
 const GRID_SIZE = GAME_CONFIG.WORLD.GRID_SIZE;
 let previewCell = { x: 0, y: 0 };
 let pointerX = window.innerWidth / 2;
@@ -159,6 +156,9 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
     if (event.code === "KeyQ") {
       toggleHotbarMode();
+      if (getHotbarMode() === "BUILDINGS") {
+        noteTutorialAction("build");
+      }
     }
     if (event.code === "Digit1") {
       if (getHotbarMode() === "WEAPONS") {
@@ -235,7 +235,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     pointerX = event.clientX;
     pointerY = event.clientY;
     pointerCell();
-    if (!isPainting || (event.buttons & RIGHT_BUTTON) === 0) {
+    if (!isPainting || (event.buttons & 1) === 0) {
       return;
     }
     paintFromPointer(true);
@@ -245,41 +245,32 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
       return;
     }
     if (event.button === 0) {
+      if (getHotbarMode() === "BUILDINGS") {
+        lastPaintCell = undefined;
+        closeBuildingContext();
+        const cell = pointerCell();
+        if (!canPlaceBuildingAt(room, getSelectedBuilding(), cell.x, cell.y)) {
+          playLocal(SFX.buildingCannotPlace);
+          return;
+        }
+        if (getSelectedBuilding() === BuildingType.CASTLE) {
+          isPainting = false;
+          paintFromPointer(false);
+        } else {
+          isPainting = true;
+          paintFromPointer(true);
+        }
+        return;
+      }
       toolHeld = true;
       noteTutorialAction("gather");
       flushInput(true);
       return;
     }
-    if (event.button === RIGHT_BUTTON) {
-      event.preventDefault();
-      lastPaintCell = undefined;
-      const cell = pointerCell();
-      const owned = ownedBuildingAt(room, cell.x, cell.y);
-      if (owned) {
-        isPainting = false;
-        openBuildingContext(room, owned, event.clientX, event.clientY);
-        return;
-      }
-      closeBuildingContext();
-      noteTutorialAction("build");
-      if (!canPlaceBuildingAt(room, getSelectedBuilding(), cell.x, cell.y)) {
-        playLocal(SFX.buildingCannotPlace);
-        return;
-      }
-      if (getSelectedBuilding() === BuildingType.CASTLE) {
-        isPainting = false;
-        paintFromPointer(false);
-      } else {
-        isPainting = true;
-        paintFromPointer(true);
-      }
-    }
   };
   const onPointerUp = (event: PointerEvent) => {
     if (event.button === 0) {
       toolHeld = false;
-    }
-    if (event.button === RIGHT_BUTTON) {
       isPainting = false;
       lastPaintCell = undefined;
     }

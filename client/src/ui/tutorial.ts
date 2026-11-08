@@ -14,7 +14,7 @@ const done: Record<Step, boolean> = {
 const STEPS: { id: Step; text: string }[] = [
   { id: "move", text: "Press WASD to move" },
   { id: "gather", text: "Left click to gather resources" },
-  { id: "build", text: "Right click to build" },
+  { id: "build", text: "Press Q to activate building mode" },
 ];
 
 let hint: HTMLElement | undefined;

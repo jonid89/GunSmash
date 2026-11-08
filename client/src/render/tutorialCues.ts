@@ -1,4 +1,4 @@
-import { Assets, Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Assets, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { PLAYER_RADIUS, findPlayerView } from "./views/PlayerView";
 import { PALETTE } from "./palette";
 
@@ -34,8 +34,10 @@ export function showTutorialCue(kind: CueKind): void {
       makeArrow(-ARROW_OFFSET, 0, -Math.PI / 2),
       makeArrow(ARROW_OFFSET, 0, Math.PI / 2),
     );
+  } else if (kind === "build") {
+    root.addChild(makeKeyCap());
   } else {
-    void attachClickSprite(root, kind === "gather");
+    void attachClickSprite(root, true);
   }
   view.root.addChild(root);
   cues = root;
@@ -63,6 +65,27 @@ export function tickTutorialCues(now: number): void {
   }
   const pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((now / PULSE_MS) * Math.PI * 2));
   cues.alpha = pulse;
+}
+
+function makeKeyCap(): Container {
+  const root = new Container();
+  const size = 22;
+  const box = new Graphics();
+  box.roundRect(-size / 2, -size / 2, size, size, 3).stroke({ width: 2, color: 0xffffff, alpha: 1 });
+  const label = new Text({
+    text: "Q",
+    style: {
+      fontFamily: "Arial",
+      fontSize: 13,
+      fontWeight: "700",
+      fill: 0xffffff,
+      align: "center",
+    },
+  });
+  label.anchor.set(0.5);
+  root.addChild(box, label);
+  root.position.set(CLICK_OFFSET, 0);
+  return root;
 }
 
 function makeArrow(x: number, y: number, rotation: number): Graphics {
