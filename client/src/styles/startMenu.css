@@ -140,7 +140,19 @@
   bottom: 14px;
   left: 0;
   z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem 0.85rem;
+  padding: 0 16px;
   text-align: center;
+}
+#art-credit {
+  color: rgba(248, 250, 252, 0.45);
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }
 #impressum-open {
   padding: 0;
@@ -225,6 +237,7 @@ body:not(.in-session) #controls-hint,
 body:not(.in-session) #spawn-banner,
 body:not(.in-session) #tutorial-hint,
 body:not(.in-session) #keep-unlocks-hint,
+body:not(.in-session) #invite-friend-hint,
 body:not(.in-session) .build-fail-toast,
 body:not(.in-session) #auth-needed,
 body:not(.in-session) #top-right,

@@ -316,6 +316,34 @@ export function setWaveHud(
   const phaseName = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? "Night" : "Day";
   const seconds = Math.max(0, Math.ceil(phaseTimeRemaining / 1000));
   el.textContent = `Wave ${waveIndex} - ${phaseName} - ${seconds}`;
+  maybeShowInviteHint(waveIndex, wavePhase);
+}
+
+const INVITE_HINT_MS = 7000;
+let inviteHintShown = false;
+
+function maybeShowInviteHint(waveIndex: number, wavePhase: number): void {
+  if (inviteHintShown || waveIndex !== 3 || wavePhase !== GAME_CONFIG.WAVES.PHASE_DAY) {
+    return;
+  }
+  const el = document.getElementById("invite-friend-hint");
+  if (!(el instanceof HTMLElement)) {
+    return;
+  }
+  inviteHintShown = true;
+  el.hidden = false;
+  const invite = document.getElementById("invite-copy");
+  if (invite instanceof HTMLElement) {
+    invite.classList.remove("invite-flash");
+    void invite.offsetWidth;
+    invite.classList.add("invite-flash");
+    window.setTimeout(() => {
+      invite.classList.remove("invite-flash");
+    }, 2200);
+  }
+  window.setTimeout(() => {
+    el.hidden = true;
+  }, INVITE_HINT_MS);
 }
 
 type WaveParty = { waveIndex?: number };

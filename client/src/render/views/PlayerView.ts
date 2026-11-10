@@ -95,6 +95,7 @@ export type PlayerView = {
   hurtGen: number;
   serverX: number;
   serverY: number;
+  serverPoseReady: boolean;
   slideFromX: number;
   slideFromY: number;
   slideToX: number;
@@ -268,6 +269,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     hurtGen: 0,
     serverX: 0,
     serverY: 0,
+    serverPoseReady: false,
     slideFromX: 0,
     slideFromY: 0,
     slideToX: 0,
@@ -551,9 +553,25 @@ export function playPlayerKnockDust(view: PlayerView, toX: number, toY: number, 
   spawnKnockDust(fx, view.x, view.y, dx / dist, dy / dist);
 }
 
-export function setPlayerServerPose(view: PlayerView, x: number, y: number): void {
+export function setPlayerServerPose(view: PlayerView, x: number, y: number, fx?: Container): void {
+  const dx = x - view.serverX;
+  const dy = y - view.serverY;
+  const jump = Math.hypot(dx, dy);
+  if (view.serverPoseReady && fx && jump > KNOCK_DIST && jump < 180) {
+    const now = performance.now();
+    if (now - view.knockFxAt > 280) {
+      view.knockFxAt = now;
+      const fromX = view.x;
+      const fromY = view.y;
+      const ox = x - fromX;
+      const oy = y - fromY;
+      const len = Math.hypot(ox, oy) || jump;
+      spawnKnockDust(fx, fromX, fromY, ox / len, oy / len);
+    }
+  }
   view.serverX = x;
   view.serverY = y;
+  view.serverPoseReady = true;
 }
 
 function snapPlayerPose(view: PlayerView, x: number, y: number): void {

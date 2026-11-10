@@ -6,7 +6,6 @@ import {
   aabbFromCenter,
   aabbsOverlap,
   capsuleOverlapsAabb,
-  circleOverlapsAabb,
   type Capsule,
 } from "./collision.js";
 
@@ -36,13 +35,11 @@ export function resourceOccupiesCell(
   node: { x: number; y: number; type?: string },
 ): boolean {
   const cell = buildCellAabb(cellX, cellY);
-  if (node.type === ResourceType.WOOD) {
-    return circleOverlapsAabb(
-      { x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS },
-      cell,
-    );
-  }
-  return aabbsOverlap(cell, aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
+  const size =
+    node.type === ResourceType.WOOD
+      ? GAME_CONFIG.RESOURCES.TREE_SIZE
+      : GAME_CONFIG.RESOURCES.ROCK_SIZE;
+  return aabbsOverlap(cell, aabbFromCenter(node.x, node.y, size));
 }
 
 export function actorOccupiesCell(cellX: number, cellY: number, capsule: Capsule): boolean {

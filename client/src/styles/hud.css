@@ -576,7 +576,8 @@
   cursor: pointer;
 }
 #tutorial-hint,
-#keep-unlocks-hint {
+#keep-unlocks-hint,
+#invite-friend-hint {
   position: fixed;
   top: 8%;
   left: 50%;
@@ -595,8 +596,32 @@
 #keep-unlocks-hint {
   top: 18%;
 }
+#invite-friend-hint {
+  top: 16%;
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: 16px 22px;
+  font-size: 1.45em;
+  line-height: 1.35;
+}
+#invite-copy.invite-flash {
+  animation: invite-gold-flash 0.5s ease-in-out 4;
+}
+@keyframes invite-gold-flash {
+  0%,
+  100% {
+    border-color: var(--ui-border, #3f3f46);
+    box-shadow: none;
+    color: var(--ui-text, #e8e8ed);
+  }
+  50% {
+    border-color: var(--accent-gold, #facc15);
+    box-shadow: 0 0 10px 2px var(--ui-notify-glow, rgba(250, 204, 21, 0.55));
+    color: var(--accent-gold, #facc15);
+  }
+}
 #tutorial-hint[hidden],
-#keep-unlocks-hint[hidden] {
+#keep-unlocks-hint[hidden],
+#invite-friend-hint[hidden] {
   display: none;
 }
 .build-fail-toast {

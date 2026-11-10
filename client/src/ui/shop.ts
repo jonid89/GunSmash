@@ -545,7 +545,7 @@ function addItem(
   content.appendChild(card);
 }
 
-const WEAPON_SHOP_ITEMS: ShopItemId[] = ["sword", "bow", "hammer", "spear", "fireball", "staff"];
+const UNLOCK_SHOP_ITEMS: ShopItemId[] = ["sword", "bow", "hammer", "spear", "fireball", "staff", "armor"];
 
 function weaponOwned(player: ShopPlayer | undefined, item: ShopItemId): boolean {
   if (item === "bow") {
@@ -566,6 +566,9 @@ function weaponOwned(player: ShopPlayer | undefined, item: ShopItemId): boolean 
   if (item === "staff") {
     return Boolean(player?.staffUnlocked);
   }
+  if (item === "armor") {
+    return Boolean(player?.armorUnlocked);
+  }
   return false;
 }
 
@@ -573,10 +576,10 @@ function canAffordWeapon(player: ShopPlayer | undefined, item: ShopItemId): bool
   return (player?.gold ?? 0) >= shopGoldCost(item) && (player?.gems ?? 0) >= shopGemsCost(item);
 }
 
-function hasAffordableWeapon(player: ShopPlayer | undefined, stashLevel: number): boolean {
-  return WEAPON_SHOP_ITEMS.some(
+function hasAffordableUnlock(player: ShopPlayer | undefined, stashLevel: number): boolean {
+  return UNLOCK_SHOP_ITEMS.some(
     (item) =>
-      item !== "staff" &&
+      shopGemsCost(item) > 0 &&
       !weaponOwned(player, item) &&
       stashLevel >= shopUnlockMinStash(item) &&
       canAffordWeapon(player, item),
@@ -597,5 +600,5 @@ export function flashShopWeapon(type: string): void {
 }
 
 function syncShopBadge(toggle: HTMLElement, player: ShopPlayer | undefined, stashLevel: number): void {
-  toggle.classList.toggle("dock-notify", hasAffordableWeapon(player, stashLevel));
+  toggle.classList.toggle("dock-notify", hasAffordableUnlock(player, stashLevel));
 }

@@ -150,7 +150,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
 
   listenFields(bind, player, PLAYER_POSE_FIELDS, () => {
     if (view.local) {
-      setPlayerServerPose(view, player.x, player.y);
+      setPlayerServerPose(view, player.x, player.y, world.layers.fx);
       return;
     }
     syncPlayerRig(view, player.x, player.y, player.aim ?? 0, true, world.layers.fx);

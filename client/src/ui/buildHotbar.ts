@@ -158,7 +158,7 @@ export function setCastleOwned(owned: boolean): void {
     selectBuildingType(selectedType);
   }
   if (owned && selectedType === BuildingType.CASTLE) {
-    selectedType = BuildingType.WALL;
+    selectedType = BuildingType.ARROW_TOWER;
     selectBuildingType(selectedType);
   }
   syncHotbarChrome();
@@ -489,7 +489,7 @@ function syncHotbarChrome(): void {
   }
 
   if (selectedType === BuildingType.TAR_PIT) {
-    selectedType = castleOwned ? BuildingType.WALL : BuildingType.CASTLE;
+    selectedType = castleOwned ? BuildingType.ARROW_TOWER : BuildingType.CASTLE;
     selectBuildingType(selectedType);
   }
 

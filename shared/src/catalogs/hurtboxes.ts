@@ -79,12 +79,12 @@ export function hurtboxExtent(type: number): number {
 
 export function resourceHashExtent(type: string): number {
   return type === ResourceType.WOOD
-    ? GAME_CONFIG.RESOURCES.TREE_RADIUS
+    ? GAME_CONFIG.RESOURCES.TREE_SIZE / 2
     : GAME_CONFIG.RESOURCES.ROCK_SIZE / 2;
 }
 
 export const MAX_RESOURCE_EXTENT = Math.max(
-  GAME_CONFIG.RESOURCES.TREE_RADIUS,
+  GAME_CONFIG.RESOURCES.TREE_SIZE / 2,
   GAME_CONFIG.RESOURCES.ROCK_SIZE / 2,
 );
 

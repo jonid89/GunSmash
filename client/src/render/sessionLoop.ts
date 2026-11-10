@@ -5,10 +5,9 @@ import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
 import { tickTowerShooters } from "./views/BuildingView";
-import { findPlayerView, playPlayerKnockDust, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
+import { findPlayerView, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
 import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
-import { KNOCK_DIST } from "./knockVfx";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
 import { playLocal, setListenerPosition, SFX } from "../audio";
@@ -49,7 +48,7 @@ export function startSessionLoop(
       | undefined;
     const view = findPlayerView(room.sessionId);
     if (local && view) {
-      tickLocalPrediction(room, world, view, local, app.ticker.deltaMS, fx);
+      tickLocalPrediction(room, world, view, local, app.ticker.deltaMS);
       followLocalPlayer(app, world, view.x, view.y);
       setListenerPosition(view.x, view.y);
       setZombieAnimFocus(view.x, view.y);
@@ -95,7 +94,6 @@ function tickLocalPrediction(
   view: PlayerView,
   local: { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number },
   deltaMS: number,
-  fx: Container,
 ): void {
   const aim = getPointerAim(room, world);
   if (local.isDead || local.isConnected === false || (local.hp ?? 1) <= 0) {
@@ -112,9 +110,6 @@ function tickLocalPrediction(
   const errX = view.serverX - x;
   const errY = view.serverY - y;
   const err = Math.hypot(errX, errY);
-  if (err > KNOCK_DIST) {
-    playPlayerKnockDust(view, view.serverX, view.serverY, fx);
-  }
   if (err > 120) {
     x = view.serverX;
     y = view.serverY;

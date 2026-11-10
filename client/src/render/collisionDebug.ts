@@ -56,11 +56,11 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     if (typeof node.x !== "number" || typeof node.y !== "number") {
       return;
     }
-    if (node.type === ResourceType.WOOD) {
-      drawCircle(gfx, node.x, node.y, GAME_CONFIG.RESOURCES.TREE_RADIUS, 0x22c55e);
-      return;
-    }
-    drawBox(gfx, aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE), 0xf472b6, 2);
+    const size =
+      node.type === ResourceType.WOOD
+        ? GAME_CONFIG.RESOURCES.TREE_SIZE
+        : GAME_CONFIG.RESOURCES.ROCK_SIZE;
+    drawBox(gfx, aabbFromCenter(node.x, node.y, size), node.type === ResourceType.WOOD ? 0x22c55e : 0xf472b6, 2);
   });
 
   forEachMap(room.state.players, (player: { x?: number; y?: number }) => {
@@ -88,10 +88,6 @@ function drawBox(gfx: Graphics, box: Aabb, color: number, strokeWidth = 1): void
     .rect(box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY)
     .fill({ color, alpha: FILL })
     .stroke({ width: strokeWidth, color, alpha: STROKE });
-}
-
-function drawCircle(gfx: Graphics, x: number, y: number, radius: number, color: number): void {
-  gfx.circle(x, y, radius).fill({ color, alpha: FILL }).stroke({ width: 1, color, alpha: STROKE });
 }
 
 function drawCapsule(

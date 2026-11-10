@@ -142,11 +142,11 @@ function appendResourceSolids(
     if (!node) {
       continue;
     }
-    if (node.type === ResourceType.WOOD) {
-      capsules.push({ x: node.x, y: node.y, radius: GAME_CONFIG.RESOURCES.TREE_RADIUS, halfLen: 0 });
-      continue;
-    }
-    boxes.push(aabbFromCenter(node.x, node.y, GAME_CONFIG.RESOURCES.ROCK_SIZE));
+    const size =
+      node.type === ResourceType.WOOD
+        ? GAME_CONFIG.RESOURCES.TREE_SIZE
+        : GAME_CONFIG.RESOURCES.ROCK_SIZE;
+    boxes.push(aabbFromCenter(node.x, node.y, size));
   }
 }
 

@@ -25,7 +25,7 @@ export const VIEW = {
 export const RESOURCES = {
   TREE_COUNT: 50,
   ROCK_COUNT: 40,
-  TREE_RADIUS: 18,
+  TREE_SIZE: 35,
   ROCK_SIZE: 35,
 } as const;
 
