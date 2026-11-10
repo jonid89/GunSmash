@@ -77,9 +77,9 @@ export function startBuildPreview(world: Container, grid: Graphics, room: Room):
     root.addChild(flag);
   }
   root.addChild(towerArmor);
+  root.addChild(ribbon);
   root.addChild(shooter);
   root.addChild(weaponBase);
-  root.addChild(ribbon);
   world.addChild(root);
 
   return () => {

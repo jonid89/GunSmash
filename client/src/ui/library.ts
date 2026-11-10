@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, weaponMaxLevel, weaponStats, zombieAttackRange } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, shopItemComingSoon, weaponMaxLevel, weaponStats, zombieAttackRange } from "@zombs/shared";
 import { Application, Container, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";
@@ -62,7 +62,6 @@ let getBowUnlocked = (): boolean => false;
 let getHammerUnlocked = (): boolean => false;
 let getFireballUnlocked = (): boolean => false;
 let getSpearUnlocked = (): boolean => false;
-let getStaffUnlocked = (): boolean => false;
 let libraryRoom: Room | undefined;
 
 export function startLibrary(room: Room): () => void {
@@ -103,11 +102,6 @@ export function startLibrary(room: Room): () => void {
     const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
     return Boolean(player?.spearUnlocked);
   };
-  getStaffUnlocked = () => {
-    const player = room.state.players?.get(room.sessionId) as PlayerUnlocks | undefined;
-    return Boolean(player?.staffUnlocked);
-  };
-
   const noteBuilding = (building: { type?: string; ownerId?: string; partyId?: string; level?: number }): void => {
     if (!isLocalPartyBuilding(room, building) || !building.type || !isBuildingType(building.type)) {
       return;
@@ -365,7 +359,7 @@ function renderWeapons(content: HTMLElement): void {
     if (id === "spear" && !getSpearUnlocked()) {
       continue;
     }
-    if (id === "staff" && !getStaffUnlocked()) {
+    if (shopItemComingSoon(id)) {
       continue;
     }
     shown += 1;
@@ -590,6 +584,10 @@ async function paintLook(
       plantY: 0,
     });
     const extras: Sprite[] = [body, pedestal, armor];
+    const ribbon = new Sprite();
+    layoutTowerRibbon(ribbon, body, look.level ?? 1);
+    towerRoot.addChild(ribbon);
+    extras.push(ribbon);
     const kit = towerOverlayKit(look.visualId);
     if (kit?.shooter) {
       const shooter = new Sprite();
@@ -603,10 +601,6 @@ async function paintLook(
       towerRoot.addChild(overlay);
       extras.push(overlay);
     }
-    const ribbon = new Sprite();
-    layoutTowerRibbon(ribbon, body, look.level ?? 1);
-    towerRoot.addChild(ribbon);
-    extras.push(ribbon);
     framePreview(towerRoot, dest);
     app.render();
     const towerCtx = canvas.getContext("2d");
@@ -653,6 +647,12 @@ async function paintLook(
   app.stage.addChild(sprite);
   const extras: Sprite[] = [];
   const kit = look.kind === "building" ? towerOverlayKit(look.visualId) : undefined;
+  if (look.kind === "building" && isCombatTower(look.visualId)) {
+    const ribbon = new Sprite();
+    layoutTowerRibbon(ribbon, sprite, look.level ?? 1);
+    app.stage.addChild(ribbon);
+    extras.push(ribbon);
+  }
   if (kit?.shooter) {
     const shooter = new Sprite();
     layoutTowerOverlay(shooter, kit.shooter, sprite);
@@ -664,12 +664,6 @@ async function paintLook(
     layoutTowerOverlay(base, kit.base, sprite);
     app.stage.addChild(base);
     extras.push(base);
-  }
-  if (look.kind === "building" && isCombatTower(look.visualId)) {
-    const ribbon = new Sprite();
-    layoutTowerRibbon(ribbon, sprite, look.level ?? 1);
-    app.stage.addChild(ribbon);
-    extras.push(ribbon);
   }
   app.render();
   const ctx = canvas.getContext("2d");

@@ -8,6 +8,7 @@ import {
   shopGemsCost,
   shopGoldCost,
   shopGrants,
+  shopItemComingSoon,
   shopUnlockMinStash,
   weaponMaxLevel,
   weaponStats,
@@ -424,7 +425,7 @@ function addWeaponCard(
     lookWrap.appendChild(badge);
   }
   left.appendChild(lookWrap);
-  if (item.type === "staff") {
+  if (shopItemComingSoon(item.type)) {
     const buy = document.createElement("button");
     buy.type = "button";
     buy.className = "shop-buy";
@@ -454,7 +455,7 @@ function addWeaponCard(
     }
     left.appendChild(buy);
   }
-  if (item.owned && item.type !== "staff") {
+  if (item.owned && !shopItemComingSoon(item.type)) {
     const upgrade = document.createElement("button");
     upgrade.type = "button";
     upgrade.className = "shop-upgrade";
@@ -577,13 +578,23 @@ function canAffordWeapon(player: ShopPlayer | undefined, item: ShopItemId): bool
 }
 
 function hasAffordableUnlock(player: ShopPlayer | undefined, stashLevel: number): boolean {
-  return UNLOCK_SHOP_ITEMS.some(
-    (item) =>
-      shopGemsCost(item) > 0 &&
-      !weaponOwned(player, item) &&
-      stashLevel >= shopUnlockMinStash(item) &&
-      canAffordWeapon(player, item),
-  );
+  return UNLOCK_SHOP_ITEMS.some((item) => canBuyUnlock(player, stashLevel, item));
+}
+
+function canBuyUnlock(player: ShopPlayer | undefined, stashLevel: number, item: ShopItemId): boolean {
+  if (shopItemComingSoon(item)) {
+    return false;
+  }
+  if (weaponOwned(player, item)) {
+    return false;
+  }
+  if (shopGoldCost(item) <= 0 && shopGemsCost(item) <= 0) {
+    return false;
+  }
+  if (stashLevel < shopUnlockMinStash(item)) {
+    return false;
+  }
+  return canAffordWeapon(player, item);
 }
 
 export function flashShopWeapon(type: string): void {

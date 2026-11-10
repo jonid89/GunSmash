@@ -8,6 +8,7 @@ type ShopListing = {
   minStash?: number;
   maxHp?: number;
   grants?: { wood?: number; stone?: number; gold?: number };
+  comingSoon?: boolean;
 };
 
 export function isShopItemId(value: string): value is ShopItemId {
@@ -33,6 +34,10 @@ export function shopGrants(item: ShopItemId): { wood: number; stone: number; gol
     stone: grants?.stone ?? 0,
     gold: grants?.gold ?? 0,
   };
+}
+
+export function shopItemComingSoon(item: string): boolean {
+  return isShopItemId(item) && shopListing(item).comingSoon === true;
 }
 
 export function shopUnlockMinStash(item: ShopItemId): number {

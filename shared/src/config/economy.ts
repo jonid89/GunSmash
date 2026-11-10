@@ -4,7 +4,7 @@ export const SHOP = {
   hammer: { gems: 500, minStash: 2  },
   fireball: { gems: 700, minStash: 2  },
   spear: { gems: 300, minStash: 2  },
-  staff: { gems: 700 },
+  staff: { gems: 700, comingSoon: true },
   armor: { gems: 200, maxHp: 50, minStash: 2  },
   potion: { gold: 100 },
   woodbundle: { gems: 50, grants: { wood: 500 } },

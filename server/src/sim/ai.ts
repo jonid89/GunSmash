@@ -113,6 +113,21 @@ export function chaseNearestPlayer(
       continue;
     }
 
+    tryAttackOverlappingPlayer(
+      state,
+      hash,
+      zombie.x,
+      zombie.y,
+      id,
+      zombie.type,
+      def,
+      attackCooldowns,
+      godMode,
+      regen,
+      special,
+      partyId,
+    );
+
     if (target.kind === "player" && inRange) {
       tryAttackPlayer(state, hash, zombie.x, zombie.y, target.player, attackCooldowns, id, godMode, zombie.type, regen, special);
       continue;
@@ -166,6 +181,20 @@ export function chaseNearestPlayer(
     zombie.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     zombie.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
     hash.upsertZombie(id, zombie.x, zombie.y, zombieQueryExtent(zombie.type), partyId);
+    tryAttackOverlappingPlayer(
+      state,
+      hash,
+      zombie.x,
+      zombie.y,
+      id,
+      zombie.type,
+      def,
+      attackCooldowns,
+      godMode,
+      regen,
+      special,
+      partyId,
+    );
     tryAttackContact(state, hash, zombie.x, zombie.y, id, zombie.type, def, attackCooldowns, buildings, boomerFuses, special, stashOwners, partyId);
   }
 
@@ -312,6 +341,55 @@ function startBoomerFuse(
   const fuseMs = def.fuseMs ?? 800;
   boomerFuses.set(id, fuseMs / 1000);
   special.boomerFuses.push({ id, x, y });
+}
+
+function tryAttackOverlappingPlayer(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  zombieId: string,
+  zombieType: number,
+  def: ReturnType<typeof zombieDef>,
+  attackCooldowns: Map<string, number>,
+  godMode: Set<string>,
+  regen: RegenContext,
+  special: SpecialZombieEvents,
+  partyId: string,
+): void {
+  if (def.ranged || def.explodes) {
+    return;
+  }
+  const player = contactingPlayer(state, hash, x, y, zombieType, partyId);
+  if (!player) {
+    return;
+  }
+  tryAttackPlayer(state, hash, x, y, player, attackCooldowns, zombieId, godMode, zombieType, regen, special);
+}
+
+function contactingPlayer(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  zombieType: number,
+  partyId: string,
+): Player | undefined {
+  const reach = zombieQueryExtent(zombieType) + playerExtent();
+  let best: Player | undefined;
+  let bestDist = MELEE_CONTACT_EPS;
+  for (const id of hash.nearbyPlayerIds(x, y, reach, partyId)) {
+    const player = state.players.get(id);
+    if (!player || !player.isConnected || player.hp <= 0) {
+      continue;
+    }
+    const dist = playerCapsuleGap(x, y, zombieType, player.x, player.y);
+    if (dist <= bestDist) {
+      bestDist = dist;
+      best = player;
+    }
+  }
+  return best;
 }
 
 function tryAttackContact(

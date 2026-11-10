@@ -149,13 +149,10 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (
-      event.target instanceof HTMLInputElement ||
-      event.target instanceof HTMLTextAreaElement ||
-      event.target instanceof HTMLButtonElement
-    ) {
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) {
       return;
     }
+    releaseUiFocus();
     if (event.code === "KeyW" || event.code === "KeyA" || event.code === "KeyS" || event.code === "KeyD") {
       noteTutorialAction("move");
     }
@@ -265,6 +262,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     if (isUiTarget(event.target)) {
       return;
     }
+    releaseUiFocus();
     if (event.button === 2) {
       const cell = pointerCell();
       const building = ownedBuildingAt(room, cell.x, cell.y);
@@ -377,6 +375,19 @@ function notifyPlaceFail(room: Room, type: string, cell: { x: number; y: number 
   playLocal(SFX.buildingCannotPlace);
   showBuildFail(reason);
   return true;
+}
+
+function releaseUiFocus(): void {
+  const el = document.activeElement;
+  if (
+    !(el instanceof HTMLElement) ||
+    el === document.body ||
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement
+  ) {
+    return;
+  }
+  el.blur();
 }
 
 function isUiTarget(target: EventTarget | null): boolean {

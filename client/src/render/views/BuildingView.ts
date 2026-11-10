@@ -116,6 +116,13 @@ export function createBuildingView(
     root.addChild(body);
   }
 
+  let ribbon: Sprite | undefined;
+  if (isCombatTower(type)) {
+    ribbon = new Sprite();
+    layoutTowerRibbon(ribbon, body, level);
+    root.addChild(ribbon);
+  }
+
   const kit = towerOverlayKit(type);
   let weaponBase: Sprite | undefined;
   let shooter: Sprite | undefined;
@@ -128,13 +135,6 @@ export function createBuildingView(
     weaponBase = new Sprite();
     layoutTowerOverlay(weaponBase, kit.base, body);
     root.addChild(weaponBase);
-  }
-
-  let ribbon: Sprite | undefined;
-  if (isCombatTower(type)) {
-    ribbon = new Sprite();
-    layoutTowerRibbon(ribbon, body, level);
-    root.addChild(ribbon);
   }
 
   const barY = healthBarY(body, wallTop, castleTopY);

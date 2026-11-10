@@ -5,6 +5,7 @@ import {
   shopGemsCost,
   shopGoldCost,
   shopGrants,
+  shopItemComingSoon,
   shopUnlockMinStash,
   type BuyItemPayload,
   type ShopItemId,
@@ -55,6 +56,9 @@ function canAfford(player: Player, item: ShopItemId): boolean {
 }
 
 function canReceive(player: Player, item: ShopItemId): boolean {
+  if (shopItemComingSoon(item)) {
+    return false;
+  }
   if (item === "bow") {
     return !player.bowUnlocked;
   }
@@ -71,7 +75,7 @@ function canReceive(player: Player, item: ShopItemId): boolean {
     return !player.spearUnlocked;
   }
   if (item === "staff") {
-    return false;
+    return !player.staffUnlocked;
   }
   if (item === "armor") {
     return !player.armorUnlocked;

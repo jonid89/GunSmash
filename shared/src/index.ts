@@ -45,6 +45,7 @@ export {
   shopGemsCost,
   shopGoldCost,
   shopGrants,
+  shopItemComingSoon,
   shopListing,
   shopUnlockMinStash,
   type ShopItemId,

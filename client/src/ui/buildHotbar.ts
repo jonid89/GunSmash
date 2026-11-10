@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, weaponVisualId } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, shopItemComingSoon, weaponVisualId } from "@zombs/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
 import { playLocal, SFX } from "../audio";
@@ -125,7 +125,7 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "SPEAR" && !spearUnlocked()) {
     return;
   }
-  if (tool === "STAFF") {
+  if (toolComingSoon(tool.toLowerCase())) {
     return;
   }
   if (tool === "POTION" && potionCount <= 0) {
@@ -428,32 +428,31 @@ function syncHotbarChrome(): void {
   const hammer = hammerUnlocked();
   const fireball = fireballUnlocked();
   const spear = spearUnlocked();
+  const staff = staffUnlocked();
   const toolButtons = document.querySelectorAll<HTMLButtonElement>("#hotbar [data-tool]");
   for (const button of toolButtons) {
     const tool = button.dataset.tool;
-    if (tool === "bow") {
-      button.classList.toggle("locked", !bow);
-      button.disabled = !bow;
-    }
-    if (tool === "sword") {
-      button.classList.toggle("locked", !sword);
-      button.disabled = !sword;
-    }
-    if (tool === "hammer") {
-      button.classList.toggle("locked", !hammer);
-      button.disabled = !hammer;
-    }
-    if (tool === "fireball") {
-      button.classList.toggle("locked", !fireball);
-      button.disabled = !fireball;
-    }
-    if (tool === "spear") {
-      button.classList.toggle("locked", !spear);
-      button.disabled = !spear;
-    }
-    if (tool === "staff") {
+    if (tool && toolComingSoon(tool)) {
       button.classList.toggle("locked", true);
       button.disabled = true;
+    } else if (tool === "bow") {
+      button.classList.toggle("locked", !bow);
+      button.disabled = !bow;
+    } else if (tool === "sword") {
+      button.classList.toggle("locked", !sword);
+      button.disabled = !sword;
+    } else if (tool === "hammer") {
+      button.classList.toggle("locked", !hammer);
+      button.disabled = !hammer;
+    } else if (tool === "fireball") {
+      button.classList.toggle("locked", !fireball);
+      button.disabled = !fireball;
+    } else if (tool === "spear") {
+      button.classList.toggle("locked", !spear);
+      button.disabled = !spear;
+    } else if (tool === "staff") {
+      button.classList.toggle("locked", !staff);
+      button.disabled = !staff;
     }
     if (tool === "potion") {
       const maxStack = GAME_CONFIG.ITEMS.potion.maxStack;
@@ -473,7 +472,7 @@ function syncHotbarChrome(): void {
         (tool === "hammer" && hammer) ||
         (tool === "fireball" && fireball) ||
         (tool === "spear" && spear) ||
-        (tool === "staff" && false);
+        (tool === "staff" && staff && !toolComingSoon("staff"));
       levelBadge.textContent = owned ? `Lvl: ${weaponLevels[tool] ?? 1}` : "";
     }
     const selected =
@@ -510,6 +509,10 @@ function syncHotbarChrome(): void {
     }
     button.classList.toggle("selected", type === selectedType);
   }
+}
+
+function toolComingSoon(tool: string): boolean {
+  return shopItemComingSoon(tool);
 }
 
 function flashWeaponGain(tool: string): void {
