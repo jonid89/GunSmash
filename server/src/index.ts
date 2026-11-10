@@ -54,5 +54,6 @@ const gameServer = new Server({
 gameServer.define("game", GameRoom);
 
 await gameServer.listen(port);
+process.send?.("ready");
 console.log(`Colyseus listening on ws://0.0.0.0:${port}`);
 console.log(`auth, clerk secret: ${process.env.CLERK_SECRET_KEY?.trim() ? "set" : "missing"}`);

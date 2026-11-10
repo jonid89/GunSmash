@@ -1,10 +1,11 @@
 import { GAME_CONFIG } from "@zombs/shared";
-import { consumeKickedNotice, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
+import { consumeKickedNotice, hasMultipleRegions, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
 import { addErrorLog, addLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
 const PLAY_LABEL = "Play";
 const WAKING_LABEL = "Waking Server... (This may take a minute)";
+const CONNECTING_LABEL = "Connecting...";
 
 export type PlayMode = "party" | "public";
 export type ServerStatus = "waking" | "ready";
@@ -36,7 +37,11 @@ export function startMenu(
   const render = (): void => {
     const waking = serverStatus === "waking";
     button.disabled = waking || joining;
-    button.textContent = waking ? WAKING_LABEL : PLAY_LABEL;
+    button.textContent = waking
+      ? hasMultipleRegions()
+        ? CONNECTING_LABEL
+        : WAKING_LABEL
+      : PLAY_LABEL;
     if (publicButton instanceof HTMLButtonElement) {
       publicButton.disabled = waking || joining;
     }

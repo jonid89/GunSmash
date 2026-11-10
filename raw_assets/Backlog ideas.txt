@@ -1,8 +1,8 @@
 
+Walls and doors shouldn't have shadows.
 
 
-Entré a configuraciones para ver eso y después el muñequito no se movía
-
+Adaptar para Celu.
 
 UI enhancement
 The upgrade popup uses a plain text arrow -> to separate stats. Replace this with a graphical arrow icon and align.

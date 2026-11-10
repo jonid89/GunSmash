@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.colyseus-cloud.json
 *.tsbuildinfo
 .DS_Store
 .env

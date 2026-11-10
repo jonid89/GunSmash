@@ -6,7 +6,7 @@ import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
 import {
   clearInviteFromUrl,
   colyseusHost,
-  colyseusUrl,
+  colyseusRegions,
   connectGameRoom,
   inviteFromUrl,
   inviteLinkForRoom,
@@ -43,7 +43,7 @@ void loadClerk();
 startMenu(bootSession, resumeSession);
 
 async function resumeSession(): Promise<void> {
-  addLog(`server, ${colyseusUrl()}`);
+  addLog(`server, ${colyseusRegions().map((region) => `${region.id} ${region.url}`).join(" | ")}`);
   const room = await tryReconnect();
   if (!room) {
     setStartMenuReconnecting(false);
@@ -56,7 +56,7 @@ async function resumeSession(): Promise<void> {
 
 async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
   const invite = mode === "party" ? inviteFromUrl() : undefined;
-  addLog(`server, ${colyseusUrl()}`);
+  addLog(`server, ${colyseusRegions().map((region) => `${region.id} ${region.url}`).join(" | ")}`);
   addLog(
     `play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, roomParam: ${rawRoomParam() ?? "none"}, partyParam: ${rawPartyParam() ?? "none"}`,
   );

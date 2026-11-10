@@ -1,22 +1,53 @@
-import { Client, MatchMakeError, getStateCallbacks, type Room } from "@colyseus/sdk";
+import { Client, MatchMakeError, getStateCallbacks, type EndpointSettings, type Room } from "@colyseus/sdk";
 import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizePartyId } from "@zombs/shared";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
 const ROOM_PARAM = "room";
 const PARTY_PARAM = "party";
+const REGION_PARAM = "region";
+
+export type RegionId = "eu" | "us";
+
+export type RegionEndpoint = {
+  id: RegionId;
+  url: string;
+};
 
 export type InviteJoin = {
   roomId: string;
   partyId?: string;
+  region?: RegionId;
 };
 
-export function colyseusUrl(): string {
-  return import.meta.env.VITE_SERVER_URL || DEFAULT_COLYSEUS_URL;
+let activeUrl = "";
+
+export function colyseusRegions(): RegionEndpoint[] {
+  const eu = readEnv("VITE_SERVER_URL_EU");
+  const us = readEnv("VITE_SERVER_URL_US");
+  const listed: RegionEndpoint[] = [];
+  if (eu) {
+    listed.push({ id: "eu", url: normalizeWs(eu) });
+  }
+  if (us) {
+    listed.push({ id: "us", url: normalizeWs(us) });
+  }
+  if (listed.length > 0) {
+    return listed;
+  }
+  return [{ id: "eu", url: normalizeWs(readEnv("VITE_SERVER_URL") || DEFAULT_COLYSEUS_URL) }];
 }
 
-export function colyseusHttpUrl(): string {
-  return colyseusUrl().replace(/^ws/i, "http").replace(/\/$/, "");
+export function hasMultipleRegions(): boolean {
+  return colyseusRegions().length > 1;
+}
+
+export function colyseusUrl(): string {
+  return activeUrl || colyseusRegions()[0]?.url || DEFAULT_COLYSEUS_URL;
+}
+
+export function colyseusHttpUrl(wsUrl = colyseusUrl()): string {
+  return wsUrl.replace(/^ws/i, "http").replace(/\/$/, "");
 }
 
 export function colyseusHost(): string {
@@ -28,21 +59,19 @@ export function colyseusHost(): string {
 }
 
 const WAKE_INTERVAL_MS = 2000;
-const WAKE_TIMEOUT_MS = 90_000;
+const WAKE_TIMEOUT_SINGLE_MS = 90_000;
+const WAKE_TIMEOUT_MULTI_MS = 8_000;
 
 export async function wakeGameServer(): Promise<void> {
-  const url = `${colyseusHttpUrl()}/health`;
-  addLog(`server, wake, ${url}`);
-  const deadline = Date.now() + WAKE_TIMEOUT_MS;
+  const regions = colyseusRegions();
+  const deadline = Date.now() + (regions.length > 1 ? WAKE_TIMEOUT_MULTI_MS : WAKE_TIMEOUT_SINGLE_MS);
+  addLog(`server, wake, ${regions.map((region) => `${region.id} ${healthUrl(region.url)}`).join(" | ")}`);
   while (Date.now() <= deadline) {
-    try {
-      const response = await fetch(url, { method: "GET", cache: "no-store" });
-      if (response.ok) {
-        addLog("server, ready");
-        return;
-      }
-    } catch {
-      /* Render is still spinning up */
+    const results = await Promise.all(regions.map((region) => probeHealth(region.url)));
+    const ready = regions.filter((_, index) => results[index]);
+    if (ready.length > 0) {
+      addLog(`server, ready, ${ready.map((region) => region.id).join(", ")}`);
+      return;
     }
     await new Promise((resolve) => {
       window.setTimeout(resolve, WAKE_INTERVAL_MS);
@@ -62,33 +91,48 @@ export function rawPartyParam(search = window.location.search): string | null {
 export function inviteFromUrl(search = window.location.search): InviteJoin | undefined {
   const roomRaw = rawRoomParam(search);
   const partyRaw = rawPartyParam(search);
+  const region = parseRegionId(new URLSearchParams(search).get(REGION_PARAM));
   if (roomRaw !== null) {
     const roomId = sanitizePartyId(roomRaw);
     if (!roomId) {
       return undefined;
     }
     const partyId = sanitizePartyId(partyRaw);
-    return partyId ? { roomId, partyId } : { roomId };
+    return {
+      roomId,
+      ...(partyId ? { partyId } : {}),
+      ...(region ? { region } : {}),
+    };
   }
   const legacyRoom = sanitizePartyId(partyRaw);
-  return legacyRoom ? { roomId: legacyRoom } : undefined;
+  return legacyRoom ? { roomId: legacyRoom, ...(region ? { region } : {}) } : undefined;
 }
 
-export function inviteLinkForRoom(roomId: string, partyId: string): string {
+export function inviteLinkForRoom(roomId: string, partyId: string, region = activeRegionId()): string {
   const url = new URL(window.location.href);
   url.searchParams.set(ROOM_PARAM, roomId);
   url.searchParams.set(PARTY_PARAM, partyId);
+  if (region) {
+    url.searchParams.set(REGION_PARAM, region);
+  } else {
+    url.searchParams.delete(REGION_PARAM);
+  }
   url.hash = "";
   return url.toString();
 }
 
 export function clearInviteFromUrl(): void {
   const url = new URL(window.location.href);
-  if (!url.searchParams.has(ROOM_PARAM) && !url.searchParams.has(PARTY_PARAM)) {
+  if (
+    !url.searchParams.has(ROOM_PARAM) &&
+    !url.searchParams.has(PARTY_PARAM) &&
+    !url.searchParams.has(REGION_PARAM)
+  ) {
     return;
   }
   url.searchParams.delete(ROOM_PARAM);
   url.searchParams.delete(PARTY_PARAM);
+  url.searchParams.delete(REGION_PARAM);
   window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
@@ -101,6 +145,7 @@ export function setInviteInUrl(roomId: string, partyId: string): void {
 
 const TOKEN_KEY = "reconnectionToken";
 const TOKEN_ROOM_KEY = "reconnectionRoomId";
+const TOKEN_ENDPOINT_KEY = "reconnectionEndpoint";
 const KICKED_KEY = "kickedFromRoom";
 
 export function consumeKickedNotice(): boolean {
@@ -134,12 +179,13 @@ export async function tryReconnect(): Promise<Room | undefined> {
   if (!saved) {
     return undefined;
   }
-  addLog(`connect, method: reconnect, room: ${saved.roomId}`);
+  addLog(`connect, method: reconnect, room: ${saved.roomId}, server: ${saved.endpoint}`);
   try {
-    const client = new Client(colyseusUrl());
+    rememberActive(saved.endpoint);
+    const client = new Client(saved.endpoint);
     const room = await client.reconnect(saved.token);
     bindRoomConnectionLogs(room, "reconnect");
-    saveReconnection(room);
+    saveReconnection(room, saved.endpoint);
     return room;
   } catch (error) {
     addErrorLog(`connect, fail, method: reconnect, room: ${saved.roomId}, ${formatConnectError(error)}`);
@@ -156,19 +202,20 @@ export async function connectGameRoom(
   if (resumed) {
     return { room: resumed, resumed: true };
   }
-  const client = new Client(colyseusUrl());
+  const picked = invite ? clientForInvite(invite) : await clientForPublicPlay();
+  rememberActive(picked.url, picked.id);
   const options: { name: string; partyId?: string } = { name: playerName };
   if (invite?.partyId) {
     options.partyId = invite.partyId;
   }
   const method = invite ? "joinById" : "joinOrCreate";
-  addLog(`connect, method: ${method}${formatInviteLog(invite)}`);
+  addLog(`connect, method: ${method}, region: ${picked.id}${formatInviteLog(invite)}`);
   try {
     const room = invite
-      ? await client.joinById(invite.roomId, options)
-      : await client.joinOrCreate(ROOM_NAME, options);
+      ? await picked.client.joinById(invite.roomId, options)
+      : await picked.client.joinOrCreate(ROOM_NAME, options);
     bindRoomConnectionLogs(room, method);
-    saveReconnection(room);
+    saveReconnection(room, picked.url);
     return { room, resumed: false };
   } catch (error) {
     addErrorLog(`connect, fail, method: ${method}${formatInviteLog(invite)}, ${formatConnectError(error)}`);
@@ -195,20 +242,21 @@ export function bindRoomConnectionLogs(room: Room, method: string): void {
   });
 }
 
-function loadReconnection(): { token: string; roomId: string } | undefined {
+function loadReconnection(): { token: string; roomId: string; endpoint: string } | undefined {
   try {
     const token = window.localStorage.getItem(TOKEN_KEY)?.trim() ?? "";
     const roomId = window.localStorage.getItem(TOKEN_ROOM_KEY)?.trim() ?? "";
+    const endpoint = window.localStorage.getItem(TOKEN_ENDPOINT_KEY)?.trim() || colyseusUrl();
     if (!token || !roomId) {
       return undefined;
     }
-    return { token, roomId };
+    return { token, roomId, endpoint: normalizeWs(endpoint) };
   } catch {
     return undefined;
   }
 }
 
-function saveReconnection(room: Room): void {
+function saveReconnection(room: Room, endpoint = colyseusUrl()): void {
   const token = room.reconnectionToken?.trim() ?? "";
   if (!token) {
     return;
@@ -216,7 +264,8 @@ function saveReconnection(room: Room): void {
   try {
     window.localStorage.setItem(TOKEN_KEY, token);
     window.localStorage.setItem(TOKEN_ROOM_KEY, room.roomId);
-    addLog(`reconnect, saved, room: ${room.roomId}`);
+    window.localStorage.setItem(TOKEN_ENDPOINT_KEY, normalizeWs(endpoint));
+    addLog(`reconnect, saved, room: ${room.roomId}, server: ${endpoint}`);
   } catch {
     /* ignore quota / private mode */
   }
@@ -226,6 +275,7 @@ function clearReconnection(): void {
   try {
     window.localStorage.removeItem(TOKEN_KEY);
     window.localStorage.removeItem(TOKEN_ROOM_KEY);
+    window.localStorage.removeItem(TOKEN_ENDPOINT_KEY);
   } catch {
     /* ignore */
   }
@@ -248,12 +298,101 @@ export function waitForInitialState(room: Room): Promise<void> {
   });
 }
 
+function clientForInvite(invite: InviteJoin): { id: RegionId; url: string; client: Client } {
+  const regions = colyseusRegions();
+  const match = invite.region ? regions.find((region) => region.id === invite.region) : undefined;
+  const picked = match ?? (regions.length === 1 ? regions[0] : undefined);
+  if (!picked) {
+    throw new Error("That party is gone. Join a public game instead.");
+  }
+  return { ...picked, client: new Client(picked.url) };
+}
+
+async function clientForPublicPlay(): Promise<{ id: RegionId; url: string; client: Client }> {
+  const regions = colyseusRegions();
+  const first = regions[0];
+  if (!first) {
+    throw new Error("Could not join a room. No game server is configured.");
+  }
+  if (regions.length === 1) {
+    return { ...first, client: new Client(first.url) };
+  }
+  addLog(`server, latency pick, ${regions.map((region) => region.id).join(", ")}`);
+  const client = await Client.selectByLatency(regions.map((region) => region.url));
+  const url = endpointUrl(client.settings);
+  const id = regions.find((region) => urlsMatch(region.url, url))?.id ?? first.id;
+  addLog(`server, latency pick, chose ${id} ${url}`);
+  return { id, url, client };
+}
+
+function rememberActive(url: string, region?: RegionId): void {
+  activeUrl = normalizeWs(url);
+  try {
+    if (region) {
+      window.sessionStorage.setItem("colyseusRegion", region);
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function activeRegionId(): RegionId | undefined {
+  const fromList = colyseusRegions().find((region) => urlsMatch(region.url, colyseusUrl()))?.id;
+  if (fromList) {
+    return fromList;
+  }
+  try {
+    return parseRegionId(window.sessionStorage.getItem("colyseusRegion"));
+  } catch {
+    return undefined;
+  }
+}
+
+function parseRegionId(raw: string | null | undefined): RegionId | undefined {
+  const id = raw?.trim().toLowerCase();
+  return id === "eu" || id === "us" ? id : undefined;
+}
+
+function readEnv(key: string): string {
+  const value = (import.meta.env as Record<string, string | undefined>)[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeWs(url: string): string {
+  return url.trim().replace(/\/$/, "");
+}
+
+function healthUrl(wsUrl: string): string {
+  return `${colyseusHttpUrl(wsUrl)}/health`;
+}
+
+async function probeHealth(wsUrl: string): Promise<boolean> {
+  try {
+    const response = await fetch(healthUrl(wsUrl), { method: "GET", cache: "no-store" });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+function endpointUrl(settings: EndpointSettings): string {
+  const proto = settings.secure ? "wss" : "ws";
+  const port = settings.port != null ? `:${settings.port}` : "";
+  const path = settings.pathname ?? "";
+  return normalizeWs(`${proto}://${settings.hostname}${port}${path}`);
+}
+
+function urlsMatch(a: string, b: string): boolean {
+  return normalizeWs(a).toLowerCase() === normalizeWs(b).toLowerCase();
+}
+
 function formatInviteLog(invite?: InviteJoin): string {
   if (!invite) {
     return "";
   }
   const party = invite.partyId ? `, party: ${invite.partyId}` : ", party: none";
-  return `, room: ${invite.roomId}${party}`;
+  const region = invite.region ? `, region: ${invite.region}` : "";
+  return `, room: ${invite.roomId}${party}${region}`;
 }
 
 function formatConnectError(error: unknown): string {
