@@ -88,7 +88,7 @@ export const BUILDINGS = {
   },
   wall: {
     displayName: "Wall",
-    limit: 16,
+    limit: 40,
     levels: buildingLevels((level) => ({
       wood: level % 2 === 1 ? 10 * level : 0,
       stone: 5 * level,
