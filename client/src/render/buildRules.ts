@@ -1,7 +1,10 @@
 import {
   BuildingType,
   buildingCells,
+  buildingLevelAt,
+  buildingLimit,
   buildingOccupiesCell,
+  isBuildingType,
   isInsideBuildableMap,
   isInsideCastleBuildArea,
   playerOccupiesCell,
@@ -14,6 +17,61 @@ import { forEachMap } from "../net/schemaMaps";
 
 export function canPlaceBuildingAt(room: Room, type: string, x: number, y: number): boolean {
   return canPreviewPlace(room, type, x, y, localCastle(room));
+}
+
+export function placeFailReason(room: Room, type: string, x: number, y: number): string | undefined {
+  if (!isBuildingType(type) || type === BuildingType.TAR_PIT) {
+    return "Can't place here";
+  }
+  const footprint = buildingCells(type, x, y);
+  if (footprint.some((cell) => !isInsideBuildableMap(cell.x, cell.y))) {
+    return "Can't place here";
+  }
+  const castle = localCastle(room);
+  if (type === BuildingType.CASTLE && castle) {
+    return "Castle already built";
+  }
+  if (type !== BuildingType.CASTLE && !castle) {
+    return "Need castle";
+  }
+  if (type !== BuildingType.CASTLE && castle && !isInsideCastleBuildArea(x, y, castle.x, castle.y)) {
+    return "Too far from castle";
+  }
+  if (footprint.some((cell) => insideOtherPartyCastle(room, cell.x, cell.y))) {
+    return "Can't place here";
+  }
+  if (footprint.some((cell) => previewCellOccupied(room, cell.x, cell.y))) {
+    return "Can't place here";
+  }
+  if (countLocalBuildings(room, type) >= buildingLimit(type)) {
+    return "Limit reached";
+  }
+  const stats = buildingLevelAt(type, 1);
+  const player = room.state.players.get(room.sessionId) as
+    | { wood?: number; stone?: number; gold?: number }
+    | undefined;
+  if (
+    !stats ||
+    (player?.wood ?? 0) < stats.wood ||
+    (player?.stone ?? 0) < stats.stone ||
+    (player?.gold ?? 0) < stats.gold
+  ) {
+    return "Not enough resources";
+  }
+  return undefined;
+}
+
+function countLocalBuildings(room: Room, type: string): number {
+  let count = 0;
+  forEachMap(
+    room.state.buildings,
+    (building: { type?: string; partyId?: string; ownerId?: string }) => {
+      if (building.type === type && isLocalPartyBuilding(room, building)) {
+        count += 1;
+      }
+    },
+  );
+  return count;
 }
 
 export function canPreviewPlace(

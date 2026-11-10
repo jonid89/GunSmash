@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite } from "pixi.js";
 import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
 import { PALETTE } from "../palette";
+import { makeGroundShadow, paintGroundShadow, SHADOW_WIDTH_SCALE } from "../groundShadow";
 import {
   CASTLE_RIBBON_MAX,
   layoutBuildingSprite,
@@ -30,6 +31,7 @@ const towerShooters = new Map<string, TowerShooter>();
 
 export type BuildingView = {
   root: Container;
+  shadow: Graphics;
   body: Sprite;
   ribbon?: Sprite;
   shooter?: Sprite;
@@ -142,16 +144,21 @@ export function createBuildingView(
   const hpFill = new Graphics();
   root.addChild(hpFill);
 
+  root.sortableChildren = true;
+  const shadow = makeGroundShadow(1, 0);
+  root.addChild(shadow);
+
   let upgradeDot: Graphics | undefined;
   if (type === BuildingType.CASTLE) {
     upgradeDot = new Graphics();
     upgradeDot.visible = false;
-    root.addChildAt(upgradeDot, 0);
+    root.addChildAt(upgradeDot, 1);
     layoutUpgradeHalo(upgradeDot);
   }
 
   const view: BuildingView = {
     root,
+    shadow,
     body,
     hpBg,
     hpFill,
@@ -172,6 +179,7 @@ export function createBuildingView(
     ...(upgradeDot ? { upgradeDot } : {}),
   };
   paintBuildingHealth(view, type, hp, level, barY);
+  layoutBuildingShadow(view, type);
   return view;
 }
 
@@ -286,6 +294,7 @@ export function setBuildingAppearance(
     layoutUpgradeHalo(view.upgradeDot);
   }
   paintBuildingHealth(view, type, view.lastHp, level, healthBarY(view.body, view.wallTop, castleTopY));
+  layoutBuildingShadow(view, type);
 }
 
 export function setCastleUpgradeDot(view: BuildingView, visible: boolean): void {
@@ -358,6 +367,24 @@ function healthBarY(body: Sprite, wallTop?: Sprite, castleTopY?: number): number
     return castleTopY - 10;
   }
   return body.y - body.height / 2 - 10;
+}
+
+function layoutBuildingShadow(view: BuildingView, type: string): void {
+  const cell = GAME_CONFIG.WORLD.GRID_SIZE;
+  const wide = buildingCellsWide(type);
+  const y = -cell / 2 + cell * 0.75;
+  paintGroundShadow(view.shadow, buildingSpriteWidth(view) * SHADOW_WIDTH_SCALE, y);
+  view.shadow.position.x = (wide - 1) * (cell / 2);
+}
+
+function buildingSpriteWidth(view: BuildingView): number {
+  let width = view.body.width;
+  for (const sprite of [view.towerPedestal, view.wallTop, view.castleTowers]) {
+    if (sprite && sprite.visible && sprite.width > width) {
+      width = sprite.width;
+    }
+  }
+  return width;
 }
 
 function applyBuildingSprite(body: Sprite, type: string, level: number): void {

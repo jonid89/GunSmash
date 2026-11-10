@@ -21,7 +21,6 @@ export const PLAYER_RADIUS = playerExtent();
 
 const BAR_WIDTH = 36;
 const BAR_HEIGHT = 5;
-const HIGHLIGHT_RADIUS = PLAYER_RADIUS + 6;
 const HEAD_OVERLAP = 5;
 const BODY_WIDTH = 36;
 const HEAD_WIDTH = 42;
@@ -110,10 +109,6 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const living = new Container();
   const figure = new Container();
   figure.scale.set(HERO_SCALE);
-
-  const highlight = new Graphics();
-  highlight.circle(0, 0, HIGHLIGHT_RADIUS).fill({ color: colorFromId(sessionId), alpha: 0.4 });
-  living.addChild(highlight);
 
   const leftLeg = partSprite(HERO_AVATAR.leg, LEG_WIDTH);
   const rightLeg = partSprite(HERO_AVATAR.leg, LEG_WIDTH);
@@ -820,42 +815,3 @@ function partSprite(frame: string, displayWidth: number): Sprite {
   return sprite;
 }
 
-function colorFromId(id: string): number {
-  let hash = 0;
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash * 31 + id.charCodeAt(i)) | 0;
-  }
-  const hue = Math.abs(hash) % 360;
-  return hslToHex(hue, 0.65, 0.55);
-}
-
-function hslToHex(h: number, s: number, l: number): number {
-  const c = (1 - Math.abs(2 * l - 1)) * s;
-  const hp = h / 60;
-  const x = c * (1 - Math.abs((hp % 2) - 1));
-  let r = 0;
-  let g = 0;
-  let b = 0;
-  if (hp < 1) {
-    r = c;
-    g = x;
-  } else if (hp < 2) {
-    r = x;
-    g = c;
-  } else if (hp < 3) {
-    g = c;
-    b = x;
-  } else if (hp < 4) {
-    g = x;
-    b = c;
-  } else if (hp < 5) {
-    r = x;
-    b = c;
-  } else {
-    r = c;
-    b = x;
-  }
-  const m = l - c / 2;
-  const toByte = (v: number) => Math.round((v + m) * 255);
-  return (toByte(r) << 16) | (toByte(g) << 8) | toByte(b);
-}

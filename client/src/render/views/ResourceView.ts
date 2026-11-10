@@ -1,8 +1,9 @@
-import { Sprite, Texture } from "pixi.js";
+import { Container, Sprite, Texture } from "pixi.js";
 import { ResourceType } from "@zombs/shared";
 import { atlasTexture, lookupDecorationVisual, lookupResourceVisual } from "../visualRegistry";
+import { makeGroundShadow, SHADOW_WIDTH_SCALE } from "../groundShadow";
 
-export function createResourceView(type: string): Sprite {
+export function createResourceView(type: string): Container {
   const visual = lookupResourceVisual(type);
   const sprite = new Sprite(visual.frame ? atlasTexture(visual.frame) : Texture.WHITE);
   sprite.anchor.set(0.5);
@@ -14,7 +15,19 @@ export function createResourceView(type: string): Sprite {
     sprite.width = visual.width;
     sprite.height = visual.height;
   }
-  return sprite;
+  const root = new Container();
+  root.sortableChildren = true;
+  root.addChild(makeGroundShadow(sprite.width * SHADOW_WIDTH_SCALE, sprite.height / 2), sprite);
+  return root;
+}
+
+export function resourceSpriteSize(view: Container): { width: number; height: number } {
+  for (const child of view.children) {
+    if (child instanceof Sprite) {
+      return { width: child.width, height: child.height };
+    }
+  }
+  return { width: 0, height: 0 };
 }
 
 export function createDecorationView(visualId: string): Sprite {

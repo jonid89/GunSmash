@@ -17,6 +17,7 @@ import { BUILDING_STATS_FIELDS, listenFields, PLAYER_BUILD_MENU_FIELDS } from ".
 import { isLocalPartyBuilding } from "../net/party";
 import { hideBuildingRange, initRangeOverlay, showBuildingRange } from "../render/rangeOverlay";
 import { paintCostButton } from "./costIcons";
+import { showBuildFail } from "./buildFail";
 
 let pendingSell: SellIntent | undefined;
 let pendingUpgrade: UpgradeIntent | undefined;
@@ -42,6 +43,31 @@ export function queueSellAt(x: number, y: number): void {
 
 export function queueUpgradeAt(x: number, y: number): void {
   pendingUpgrade = { x, y };
+}
+
+export function upgradeFailReason(room: Room, building: BuildingRecord): string | undefined {
+  const type = building.type ?? "";
+  if (!isBuildingType(type)) {
+    return "Can't place here";
+  }
+  const next = nextBuildingLevel(type, building.level ?? 1);
+  if (!next) {
+    return "Max level";
+  }
+  if (type !== BuildingType.CASTLE && next.level > localCastleLevel(room)) {
+    return "Need castle upgrade";
+  }
+  const player = room.state.players?.get(room.sessionId) as
+    | { wood?: number; stone?: number; gold?: number }
+    | undefined;
+  if (
+    (player?.wood ?? 0) < next.stats.wood ||
+    (player?.stone ?? 0) < next.stats.stone ||
+    (player?.gold ?? 0) < next.stats.gold
+  ) {
+    return "Not enough resources";
+  }
+  return undefined;
 }
 
 export function consumeSellIntent(): SellIntent | undefined {
@@ -244,13 +270,23 @@ function renderContext(): void {
       );
     }
     upgrade.disabled = gated || unaffordable;
-    upgrade.addEventListener("click", () => {
+    const wrap = document.createElement("div");
+    wrap.appendChild(upgrade);
+    wrap.addEventListener("click", () => {
       if (typeof live.x !== "number" || typeof live.y !== "number") {
+        return;
+      }
+      if (gated) {
+        showBuildFail("Need castle upgrade");
+        return;
+      }
+      if (unaffordable) {
+        showBuildFail("Not enough resources");
         return;
       }
       queueUpgradeAt(live.x, live.y);
     });
-    nextEl.appendChild(upgrade);
+    nextEl.appendChild(wrap);
   }
 
   if (!(sell instanceof HTMLButtonElement)) {

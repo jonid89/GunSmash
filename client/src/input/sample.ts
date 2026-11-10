@@ -21,12 +21,16 @@ import {
   closeBuildingContext,
   consumeSellIntent,
   consumeUpgradeIntent,
+  openBuildingContext,
+  ownedBuildingAt,
   queueSellAt,
   queueUpgradeAt,
+  upgradeFailReason,
 } from "../ui/buildingContext";
+import { showBuildFail } from "../ui/buildFail";
 import { noteTutorialAction } from "../ui/tutorial";
 import { playLocal, SFX } from "../audio";
-import { canPlaceBuildingAt } from "../render/buildRules";
+import { canPlaceBuildingAt, placeFailReason } from "../render/buildRules";
 import { findPlayerView } from "../render/views/PlayerView";
 import { predictLocalCombat } from "../render/shotVfx";
 
@@ -82,7 +86,11 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     if (last && last.x === cell.x && last.y === cell.y && last.type === type) {
       return;
     }
-    if (!canPlaceBuildingAt(room, type, cell.x, cell.y)) {
+    const blocked = placeFailReason(room, type, cell.x, cell.y);
+    if (blocked || !canPlaceBuildingAt(room, type, cell.x, cell.y)) {
+      if (blocked) {
+        showBuildFail(blocked);
+      }
       return;
     }
     paintQueue.push({ type, x: cell.x, y: cell.y });
@@ -214,6 +222,10 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
     if (event.code === "KeyB") {
       lastPaintCell = undefined;
+      const cell = pointerCell();
+      if (notifyPlaceFail(room, getSelectedBuilding(), cell)) {
+        return;
+      }
       paintFromPointer(false);
     }
     if (event.code === "KeyT") {
@@ -221,6 +233,15 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
     if (event.code === "KeyU") {
       const cell = pointerCell();
+      const building = ownedBuildingAt(room, cell.x, cell.y);
+      if (!building) {
+        return;
+      }
+      const reason = upgradeFailReason(room, building);
+      if (reason) {
+        showBuildFail(reason);
+        return;
+      }
       queueUpgradeAt(cell.x, cell.y);
     }
     pressed.add(event.code);
@@ -244,13 +265,20 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     if (isUiTarget(event.target)) {
       return;
     }
+    if (event.button === 2) {
+      const cell = pointerCell();
+      const building = ownedBuildingAt(room, cell.x, cell.y);
+      if (building) {
+        openBuildingContext(room, building, event.clientX, event.clientY);
+      }
+      return;
+    }
     if (event.button === 0) {
       if (getHotbarMode() === "BUILDINGS") {
         lastPaintCell = undefined;
         closeBuildingContext();
         const cell = pointerCell();
-        if (!canPlaceBuildingAt(room, getSelectedBuilding(), cell.x, cell.y)) {
-          playLocal(SFX.buildingCannotPlace);
+        if (notifyPlaceFail(room, getSelectedBuilding(), cell)) {
           return;
         }
         if (getSelectedBuilding() === BuildingType.CASTLE) {
@@ -339,6 +367,16 @@ function cellsAlongGrid(
     cells.push(cell);
   }
   return cells;
+}
+
+function notifyPlaceFail(room: Room, type: string, cell: { x: number; y: number }): boolean {
+  const reason = placeFailReason(room, type, cell.x, cell.y);
+  if (!reason) {
+    return false;
+  }
+  playLocal(SFX.buildingCannotPlace);
+  showBuildFail(reason);
+  return true;
 }
 
 function isUiTarget(target: EventTarget | null): boolean {

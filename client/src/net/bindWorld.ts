@@ -23,7 +23,7 @@ import { applyPlayerLooks, createPlayerView, destroyPlayerView, playPlayerHurt, 
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
-import { createResourceView, createDecorationView } from "../render/views/ResourceView";
+import { createDecorationView, createResourceView, resourceSpriteSize } from "../render/views/ResourceView";
 
 type WorldLayers = { entities: Container; decorations: Container; fx: Container };
 
@@ -40,7 +40,7 @@ type WorldBind = {
   events: WorldEvents;
   playerViews: Map<string, PlayerView>;
   zombieViews: Map<string, ZombieView>;
-  resourceViews: Map<string, Sprite>;
+  resourceViews: Map<string, Container>;
   buildingViews: Map<string, BuildingView>;
   decorationViews: Map<string, Sprite>;
   buildingsReady: { value: boolean };
@@ -339,12 +339,13 @@ function addResource(world: WorldBind, node: { type: string; x: number; y: numbe
     return;
   }
   const view = createResourceView(node.type);
+  const { height } = resourceSpriteSize(view);
   if (node.type === ResourceType.WOOD) {
     view.position.set(node.x, node.y);
-    setPlantDepth(view, node.y + view.height / 2);
+    setPlantDepth(view, node.y + height / 2);
   } else {
     const ground = GAME_CONFIG.RESOURCES.ROCK_SIZE / 2;
-    view.position.set(node.x, node.y + ground - view.height / 2);
+    view.position.set(node.x, node.y + ground - height / 2);
     setPlantDepth(view, node.y + ground);
   }
   world.layers.entities.addChild(view);

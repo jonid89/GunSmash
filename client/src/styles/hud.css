@@ -599,6 +599,32 @@
 #keep-unlocks-hint[hidden] {
   display: none;
 }
+.build-fail-toast {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  z-index: 26;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(15, 15, 18, 0.88);
+  color: #f87171;
+  font-size: 0.875em;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+  animation: build-fail-up 3s ease-out forwards;
+}
+@keyframes build-fail-up {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -40px);
+  }
+}
 #building-context-name {
   padding-right: 22px;
   font-size: 0.9em;
@@ -700,4 +726,5 @@
 #building-context-sell:disabled {
   opacity: 0.55;
   cursor: default;
+  pointer-events: none;
 }

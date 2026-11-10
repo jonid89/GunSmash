@@ -2,7 +2,7 @@ import { Assets, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { PLAYER_RADIUS, findPlayerView } from "./views/PlayerView";
 import { PALETTE } from "./palette";
 
-type CueKind = "move" | "gather" | "build";
+type CueKind = "move" | "gather" | "build" | "upgrade";
 
 const CLICK_URL = "right_click.png";
 const ARROW_OFFSET = PLAYER_RADIUS + 10;
@@ -36,6 +36,8 @@ export function showTutorialCue(kind: CueKind): void {
     );
   } else if (kind === "build") {
     root.addChild(makeKeyCap());
+  } else if (kind === "upgrade") {
+    void attachClickSprite(root, false);
   } else {
     void attachClickSprite(root, true);
   }

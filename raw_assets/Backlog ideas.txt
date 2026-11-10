@@ -1,8 +1,7 @@
 
 
-Towers: basic -> taller &bigger? -> reinforced -> stone -> reinforced
 
-
+Entré a configuraciones para ver eso y después el muñequito no se movía
 
 
 UI enhancement

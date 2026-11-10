@@ -1,7 +1,9 @@
 import type { Room } from "@colyseus/sdk";
+import { GAME_CONFIG } from "@zombs/shared";
 import type { Ticker } from "pixi.js";
 
 const PING_MS = 2000;
+let lastPingMs: number = GAME_CONFIG.WORLD.TICK_MS;
 
 export function startDebugOverlay(
   room: Room,
@@ -28,6 +30,7 @@ export function startDebugOverlay(
 
   const ping = (): void => {
     room.ping((ms: number) => {
+      lastPingMs = ms;
       if (pingEl) {
         pingEl.textContent = `${ms} ms`;
       }
@@ -40,4 +43,8 @@ export function startDebugOverlay(
     ticker.remove(onTick);
     window.clearInterval(pingTimer);
   };
+}
+
+export function lastRoomPingMs(): number {
+  return lastPingMs;
 }
