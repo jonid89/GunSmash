@@ -19,6 +19,7 @@
     "@clerk/backend": "^3.23.1",
     "@colyseus/core": "^0.18.11",
     "@colyseus/schema": "^5.0.27",
+    "@colyseus/tools": "~0.18.11",
     "@colyseus/ws-transport": "^0.18.2",
     "@zombs/shared": "workspace:*",
     "express": "^5.2.1"
