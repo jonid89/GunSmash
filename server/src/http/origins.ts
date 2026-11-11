@@ -12,6 +12,9 @@ export function isOriginAllowed(origin: string): boolean {
   if (!origin) {
     return false;
   }
+  if (extraOrigins().has(origin)) {
+    return true;
+  }
   let host: string;
   try {
     const url = new URL(origin);
@@ -22,10 +25,7 @@ export function isOriginAllowed(origin: string): boolean {
   } catch {
     return false;
   }
-  if (PRODUCTION_HOSTS.has(host) || PREVIEW_HOST.test(host)) {
-    return true;
-  }
-  return extraOrigins().has(origin);
+  return PRODUCTION_HOSTS.has(host) || PREVIEW_HOST.test(host);
 }
 
 function extraOrigins(): Set<string> {
