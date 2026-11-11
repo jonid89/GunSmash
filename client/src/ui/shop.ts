@@ -240,7 +240,7 @@ export function startShop(room: Room): () => void {
       owned: false,
       gold,
       gems,
-      iconFrame: "castle_body.png",
+      iconUrl: "/gold_icon.png",
       busy: isShopBusy(),
     });
     fitShopActionButtons(content);
@@ -494,6 +494,7 @@ function addItem(
     gems: number;
     visualId?: string;
     iconFrame?: string;
+    iconUrl?: string;
     iconTint?: number;
     busy: boolean;
   },
@@ -502,7 +503,8 @@ function addItem(
   const gemsCost = shopGemsCost(item.id);
   const card = document.createElement("div");
   const iconFrame = item.iconFrame ?? (item.visualId ? lookupWeaponVisual(item.visualId).frame : undefined);
-  card.className = iconFrame || isWeaponType(item.id) ? "shop-card shop-weapon" : "shop-card";
+  const iconUrl = item.iconUrl;
+  card.className = iconFrame || iconUrl || isWeaponType(item.id) ? "shop-card shop-weapon" : "shop-card";
   const title = document.createElement("div");
   title.className = "shop-name";
   title.textContent = item.name;
@@ -524,17 +526,25 @@ function addItem(
     paintCostButton(buy, "Buy", { gold: goldCost, gems: gemsCost });
     buy.disabled = item.busy || item.gold < goldCost || item.gems < gemsCost;
   }
-  if (iconFrame) {
+  if (iconFrame || iconUrl) {
     const left = document.createElement("div");
     left.className = "shop-card-left";
     const lookWrap = document.createElement("div");
     lookWrap.className = "shop-look-wrap";
-    const look = document.createElement("canvas");
-    look.className = "shop-look";
-    look.width = 72;
-    look.height = 72;
-    drawAtlasFrame(look, iconFrame, 72, item.iconTint);
-    lookWrap.appendChild(look);
+    if (iconUrl) {
+      const look = document.createElement("img");
+      look.className = "shop-look";
+      look.src = iconUrl;
+      look.alt = "";
+      lookWrap.appendChild(look);
+    } else if (iconFrame) {
+      const look = document.createElement("canvas");
+      look.className = "shop-look";
+      look.width = 72;
+      look.height = 72;
+      drawAtlasFrame(look, iconFrame, 72, item.iconTint);
+      lookWrap.appendChild(look);
+    }
     left.append(lookWrap, buy);
     const right = document.createElement("div");
     right.className = "shop-card-right";

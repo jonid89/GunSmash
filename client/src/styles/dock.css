@@ -282,6 +282,7 @@
   height: 3rem;
   border-radius: 6px;
   background: var(--ui-bg, #18181b);
+  object-fit: contain;
 }
 .shop-level {
   position: absolute;

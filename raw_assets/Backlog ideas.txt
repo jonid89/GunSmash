@@ -1,7 +1,7 @@
 
-Cap gold that castle gives.
-Update Gold icon on Shop.
-Walls and doors shouldn't have shadows.
+
+
+- Make doors and walls align vertically.
 
 
 Adaptar para Celu.

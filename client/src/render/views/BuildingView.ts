@@ -152,7 +152,8 @@ export function createBuildingView(
   if (type === BuildingType.CASTLE) {
     upgradeDot = new Graphics();
     upgradeDot.visible = false;
-    root.addChildAt(upgradeDot, 1);
+    upgradeDot.zIndex = 0;
+    root.addChildAt(upgradeDot, 0);
     layoutUpgradeHalo(upgradeDot);
   }
 
