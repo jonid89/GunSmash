@@ -127,7 +127,7 @@ export function startMenu(
     .then(() => {
       serverStatus = "ready";
       render();
-      if (!onResume || !hasReconnection()) {
+      if (!onResume || !hasReconnection() || inviteFromUrl()) {
         return;
       }
       setStartMenuReconnecting(true);

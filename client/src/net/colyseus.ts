@@ -112,7 +112,7 @@ export function inviteLinkForRoom(roomId: string, partyId: string, region = acti
   const url = new URL(window.location.href);
   url.searchParams.set(ROOM_PARAM, roomId);
   url.searchParams.set(PARTY_PARAM, partyId);
-  if (region) {
+  if (region && hasMultipleRegions()) {
     url.searchParams.set(REGION_PARAM, region);
   } else {
     url.searchParams.delete(REGION_PARAM);
@@ -198,9 +198,13 @@ export async function connectGameRoom(
   playerName: string,
   invite?: InviteJoin,
 ): Promise<{ room: Room; resumed: boolean }> {
-  const resumed = await tryReconnect();
-  if (resumed) {
-    return { room: resumed, resumed: true };
+  if (!invite || loadReconnection()?.roomId === invite.roomId) {
+    const resumed = await tryReconnect();
+    if (resumed) {
+      return { room: resumed, resumed: true };
+    }
+  } else {
+    clearReconnection();
   }
   const picked = invite ? clientForInvite(invite) : await clientForPublicPlay();
   rememberActive(picked.url, picked.id);
