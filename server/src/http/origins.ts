@@ -3,6 +3,10 @@ const PRODUCTION_HOSTS = new Set([
   "www.nomadfort.com",
   "nomad-defense.vercel.app",
 ]);
+const LOCAL_DEV_ORIGINS = new Set([
+  "http://localhost:5173",
+  "http://127.0.0.1:5173",
+]);
 const PREVIEW_HOST = /^nomad-defense([.-].+)?\.vercel\.app$/i;
 
 export function isOriginAllowed(origin: string): boolean {
@@ -12,7 +16,7 @@ export function isOriginAllowed(origin: string): boolean {
   if (!origin) {
     return false;
   }
-  if (extraOrigins().has(origin)) {
+  if (LOCAL_DEV_ORIGINS.has(origin) || extraOrigins().has(origin)) {
     return true;
   }
   let host: string;
