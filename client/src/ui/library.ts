@@ -518,7 +518,7 @@ async function paintLook(
     return;
   }
   const dest = canvas.width;
-  if (look.kind === "building" && look.visualId === "stash00") {
+  if (look.kind === "building" && (look.visualId === "castle" || look.visualId === "stash00")) {
     drawCastleIcon(canvas, dest, look.level ?? 1);
     return;
   }

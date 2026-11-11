@@ -112,7 +112,9 @@ export function buildingMaxLevel(type?: string): number {
 }
 
 export function castleGoldPerSecond(level = 1): number {
-  return GAME_CONFIG.BUILDINGS.castle.goldPerSecond * Math.max(1, level);
+  const castle = GAME_CONFIG.BUILDINGS.castle;
+  const capped = Math.min(Math.max(1, level), castle.goldPerSecondMaxLevel);
+  return castle.goldPerSecond * capped;
 }
 
 export function castleBuildRadius(): number {

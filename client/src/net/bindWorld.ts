@@ -97,9 +97,14 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
 }
 
 function bindPlayers(world: WorldBind, players: SchemaCollection<PlayerLike>): void {
-  players.onAdd((player, sessionId) => {
+  const onAdd = (player: PlayerLike, sessionId: string): void => {
     addPlayer(world, player, sessionId);
-  });
+  };
+  players.onAdd(onAdd);
+  const raw = world.room.state.players as SchemaCollection<PlayerLike> | undefined;
+  if (raw && raw !== players) {
+    raw.onAdd?.(onAdd);
+  }
   players.onRemove((player, sessionId) => {
     addLog(
       `leave, Name: ${(player as PlayerLike).name ?? "Survivor"}, PlayerId: ${sessionId}, Local: ${sessionId === world.room.sessionId}, Room: ${world.room.roomId}`,

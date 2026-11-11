@@ -370,6 +370,11 @@ function healthBarY(body: Sprite, wallTop?: Sprite, castleTopY?: number): number
 }
 
 function layoutBuildingShadow(view: BuildingView, type: string): void {
+  if (type === BuildingType.WALL || type === BuildingType.DOOR) {
+    view.shadow.visible = false;
+    return;
+  }
+  view.shadow.visible = true;
   const cell = GAME_CONFIG.WORLD.GRID_SIZE;
   const wide = buildingCellsWide(type);
   const y = -cell / 2 + cell * 0.75;

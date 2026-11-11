@@ -53,6 +53,7 @@ const PLAYER_VISUAL: PlayerVisual = {
 };
 
 const BUILDING_VISUALS: Record<string, BuildingVisual> = {
+  castle: { sizeScale: 1, frame: "castle_body.png" },
   stash00: { sizeScale: 1, frame: "castle_body.png" },
   wallWood: { sizeScale: 1, frame: "wall_wood_base.png" },
   arrowTower: { sizeScale: 1, frame: "archerTower_tower_wood.png" },
@@ -368,7 +369,7 @@ export function drawBuildingIcon(
     drawWallWoodIcon(canvas, size, 1);
     return;
   }
-  if (visualId === "stash00") {
+  if (visualId === "castle" || visualId === "stash00") {
     drawCastleIcon(canvas, size, 1);
     return;
   }

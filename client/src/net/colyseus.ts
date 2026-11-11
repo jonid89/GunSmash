@@ -250,11 +250,15 @@ function loadReconnection(): { token: string; roomId: string; endpoint: string }
   try {
     const token = window.localStorage.getItem(TOKEN_KEY)?.trim() ?? "";
     const roomId = window.localStorage.getItem(TOKEN_ROOM_KEY)?.trim() ?? "";
-    const endpoint = window.localStorage.getItem(TOKEN_ENDPOINT_KEY)?.trim() || colyseusUrl();
+    const endpoint = normalizeWs(window.localStorage.getItem(TOKEN_ENDPOINT_KEY)?.trim() || colyseusUrl());
     if (!token || !roomId) {
       return undefined;
     }
-    return { token, roomId, endpoint: normalizeWs(endpoint) };
+    if (!colyseusRegions().some((region) => urlsMatch(region.url, endpoint))) {
+      clearReconnection();
+      return undefined;
+    }
+    return { token, roomId, endpoint };
   } catch {
     return undefined;
   }

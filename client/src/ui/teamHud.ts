@@ -116,8 +116,16 @@ export function startTeamHud(room: Room): void {
     listenFields(bind, player, PLAYER_TEAM_FIELDS, paint);
     paint();
   });
+  const raw = room.state.players as { onAdd?: (cb: (player: PlayerLike) => void) => void } | undefined;
+  if (raw && raw !== players) {
+    raw.onAdd?.((player: PlayerLike) => {
+      listenFields(bind, player, PLAYER_TEAM_FIELDS, paint);
+      paint();
+    });
+  }
   players.onRemove(paint);
   paint();
+  window.setInterval(paint, 250);
 }
 
 function listParty(room: Room): TeamMember[] {

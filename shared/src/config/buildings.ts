@@ -12,9 +12,12 @@ type BuildingLevelRow = {
   aoeRadius?: number;
 };
 
-function buildingLevels(make: (level: number) => BuildingLevelRow): Record<number, BuildingLevelRow> {
+function buildingLevels(
+  make: (level: number) => BuildingLevelRow,
+  maxLevel = BUILDING_MAX_LEVEL,
+): Record<number, BuildingLevelRow> {
   const levels: Record<number, BuildingLevelRow> = {};
-  for (let level = 1; level <= BUILDING_MAX_LEVEL; level += 1) {
+  for (let level = 1; level <= maxLevel; level += 1) {
     levels[level] = make(level);
   }
   return levels;
@@ -73,6 +76,8 @@ export const BUILDINGS = {
     displayName: "Castle",
     limit: 1,
     goldPerSecond: 1,
+    /** Gold/s stops scaling after this castle level. */ 
+    goldPerSecondMaxLevel: 20,
     /** World-pixel radius other buildings must sit in. Does not grow with Castle level. */
     buildRadius: 360,
     levels: buildingLevels((level) => ({
@@ -83,7 +88,7 @@ export const BUILDINGS = {
       damage: 0,
       cooldown: 0,
       range: 0,
-      visualId: "stash00",
+      visualId: "castle",
     })),
   },
   wall: {
@@ -98,7 +103,7 @@ export const BUILDINGS = {
       cooldown: 0,
       range: 0,
       visualId: "wallWood",
-    })),
+    }), 16),
   },
   arrowTower: {
     displayName: "Arrow Tower",
@@ -128,7 +133,7 @@ export const BUILDINGS = {
       cooldown: 0,
       range: 0,
       visualId: "door00",
-    })),
+    }), 12),
   },
   tarPit: {
     displayName: "Tar Pit",
