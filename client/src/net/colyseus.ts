@@ -189,7 +189,6 @@ export async function tryReconnect(): Promise<Room | undefined> {
     return room;
   } catch (error) {
     addErrorLog(`connect, fail, method: reconnect, room: ${saved.roomId}, ${formatConnectError(error)}`);
-    clearReconnection();
     return undefined;
   }
 }
@@ -203,6 +202,7 @@ export async function connectGameRoom(
     if (resumed) {
       return { room: resumed, resumed: true };
     }
+    clearReconnection();
   } else {
     clearReconnection();
   }

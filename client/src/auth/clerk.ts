@@ -48,6 +48,29 @@ async function createClerk(): Promise<Clerk | undefined> {
   }
 }
 
+/** True while Clerk is finishing email/OAuth on this URL (full navigation). */
+export function clerkAuthCallbackPending(): boolean {
+  const params = `${window.location.search}${window.location.hash}`;
+  return /(?:__clerk|rotating_token_nonce)/i.test(params);
+}
+
+export function clerkSignInProps(): {
+  withSignUp: true;
+  forceRedirectUrl: string;
+  fallbackRedirectUrl: string;
+  signUpForceRedirectUrl: string;
+  signUpFallbackRedirectUrl: string;
+} {
+  const stayOnPage = window.location.href;
+  return {
+    withSignUp: true,
+    forceRedirectUrl: stayOnPage,
+    fallbackRedirectUrl: stayOnPage,
+    signUpForceRedirectUrl: stayOnPage,
+    signUpFallbackRedirectUrl: stayOnPage,
+  };
+}
+
 export function formatAuthError(error: unknown): string {
   if (typeof error === "object" && error !== null) {
     const record = error as {

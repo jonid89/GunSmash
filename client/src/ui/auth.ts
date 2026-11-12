@@ -1,6 +1,6 @@
 import { MESSAGE } from "@zombs/shared";
 import type { Room } from "@colyseus/sdk";
-import { formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
+import { clerkSignInProps, formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
 import { addErrorLog, addLog } from "./eventLog";
 
 export function startAuth(room: Room): () => void {
@@ -76,7 +76,7 @@ async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
       return;
     }
     if (kind === "signIn") {
-      clerk.openSignIn();
+      clerk.openSignIn(clerkSignInProps());
       addLog("auth, opened sign in");
       return;
     }
@@ -92,16 +92,24 @@ async function sendSessionToken(room: Room): Promise<void> {
     const clerk = await loadClerk();
     const token = await clerk?.session?.getToken();
     if (!token) {
+      if (!sentRoomAuth) {
+        addLog("auth, skip unauthenticate, never signed in");
+        return;
+      }
+      sentRoomAuth = false;
       addLog("auth, send unauthenticate");
       room.send(MESSAGE.AUTHENTICATE, { token: "" });
       return;
     }
+    sentRoomAuth = true;
     addLog("auth, send authenticate");
     room.send(MESSAGE.AUTHENTICATE, { token });
   } catch (error) {
     addErrorLog(`auth, token fail, ${formatAuthError(error)}`);
   }
 }
+
+let sentRoomAuth = false;
 
 function syncAuthButtons(signedIn: boolean): void {
   setHidden("login-open", signedIn);
