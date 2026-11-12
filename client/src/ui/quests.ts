@@ -15,8 +15,10 @@ import {
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_QUEST_FIELDS } from "../net/schemaMaps";
 import { localPartyId } from "../net/party";
+import { openGameSignIn } from "./auth";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 import { spawnFloatEmoji } from "./floatFx";
+import { appendQuestIcon, partyQuestVisual, personalQuestVisual } from "./questIcons";
 
 type QuestTab = "personal" | "party";
 
@@ -77,7 +79,7 @@ export function startQuests(room: Room): () => void {
     const party = partyState(room);
     const partySize = connectedPartySize(room);
     syncQuestBadge(toggle, player, party, partySize);
-    syncPartyTab(tabs, partySize);
+    syncPartyTab(tabs, partySize, player, party);
     if (partySize < 2 && questTab === "party") {
       questTab = "personal";
     }
@@ -166,6 +168,10 @@ export function startQuests(room: Room): () => void {
     if (!(target instanceof HTMLElement)) {
       return;
     }
+    if (target.closest(".quest-signup-preview")) {
+      openGameSignIn();
+      return;
+    }
     const button = target.closest(".quest-claim");
     if (!(button instanceof HTMLButtonElement) || button.disabled) {
       return;
@@ -222,6 +228,9 @@ function addQuestCard(content: HTMLElement, id: QuestId, player: QuestPlayer | u
   const tier = questTierAt(id, claimed);
   const card = document.createElement("div");
   card.className = "quest-card";
+  appendQuestIcon(card, personalQuestVisual(id));
+  const body = document.createElement("div");
+  body.className = "quest-body";
   const title = document.createElement("div");
   title.className = "quest-name";
   title.textContent = def.title;
@@ -231,7 +240,8 @@ function addQuestCard(content: HTMLElement, id: QuestId, player: QuestPlayer | u
     const row = document.createElement("div");
     row.textContent = "All tiers claimed.";
     stats.appendChild(row);
-    card.append(title, stats);
+    body.append(title, stats);
+    card.append(body);
     content.appendChild(card);
     return;
   }
@@ -246,15 +256,11 @@ function addQuestCard(content: HTMLElement, id: QuestId, player: QuestPlayer | u
     row.textContent = line;
     stats.appendChild(row);
   }
-  card.append(title, stats);
+  body.append(title, stats);
   if (ready) {
-    const claim = document.createElement("button");
-    claim.type = "button";
-    claim.className = "quest-claim";
-    claim.dataset.quest = id;
-    claim.textContent = "Claim";
-    card.append(claim);
+    body.append(makeClaimButton({ quest: id }, tier.gems));
   }
+  card.append(body);
   content.appendChild(card);
 }
 
@@ -262,25 +268,29 @@ function claimedCount(player: QuestPlayer | undefined, id: QuestId): number {
   return player?.[QUEST_CLAIMED_FIELD[id]] ?? 0;
 }
 
+function hasPersonalClaimable(player: QuestPlayer | undefined): boolean {
+  return listQuestIds().some((id) => {
+    const tier = questTierAt(id, claimedCount(player, id));
+    return Boolean(tier && questStat(player, id) >= tier.requirement);
+  });
+}
+
+function hasPartyClaimable(player: QuestPlayer | undefined, party: PartyQuestState | undefined): boolean {
+  return listPartyQuestIds().some((id) => {
+    const tier = partyQuestTierAt(id, partyClaimedCount(player, id));
+    return Boolean(tier && partyQuestStat(party, id) >= tier.requirement);
+  });
+}
+
 function hasClaimableQuest(
   player: QuestPlayer | undefined,
   party: PartyQuestState | undefined,
   partySize: number,
 ): boolean {
-  const personal = listQuestIds().some((id) => {
-    const tier = questTierAt(id, claimedCount(player, id));
-    return Boolean(tier && questStat(player, id) >= tier.requirement);
-  });
-  if (personal) {
+  if (hasPersonalClaimable(player)) {
     return true;
   }
-  if (partySize < 2) {
-    return false;
-  }
-  return listPartyQuestIds().some((id) => {
-    const tier = partyQuestTierAt(id, partyClaimedCount(player, id));
-    return Boolean(tier && partyQuestStat(party, id) >= tier.requirement);
-  });
+  return partySize >= 2 && hasPartyClaimable(player, party);
 }
 
 function syncQuestBadge(
@@ -312,7 +322,12 @@ function connectedPartySize(room: Room): number {
   return count;
 }
 
-function syncPartyTab(tabs: HTMLElement | null, partySize: number): void {
+function syncPartyTab(
+  tabs: HTMLElement | null,
+  partySize: number,
+  player: QuestPlayer | undefined,
+  party: PartyQuestState | undefined,
+): void {
   const partyTab = tabs?.querySelector<HTMLButtonElement>('[data-quest-tab="party"]');
   const personalTab = tabs?.querySelector<HTMLButtonElement>('[data-quest-tab="personal"]');
   if (!partyTab) {
@@ -323,6 +338,8 @@ function syncPartyTab(tabs: HTMLElement | null, partySize: number): void {
   partyTab.title = locked ? "Need 2 party members" : "";
   partyTab.classList.toggle("selected", !locked && questTab === "party");
   personalTab?.classList.toggle("selected", locked || questTab === "personal");
+  personalTab?.classList.toggle("dock-notify", hasPersonalClaimable(player));
+  partyTab.classList.toggle("dock-notify", !locked && hasPartyClaimable(player, party));
 }
 
 function questStat(player: QuestPlayer | undefined, id: QuestId): number {
@@ -370,6 +387,9 @@ function addPartyQuestCard(
   const tier = partyQuestTierAt(id, claimed);
   const card = document.createElement("div");
   card.className = "quest-card quest-card-party";
+  appendQuestIcon(card, partyQuestVisual(id));
+  const body = document.createElement("div");
+  body.className = "quest-body";
   const title = document.createElement("div");
   title.className = "quest-name";
   title.textContent = `Team · ${def.title}`;
@@ -379,7 +399,8 @@ function addPartyQuestCard(
     const row = document.createElement("div");
     row.textContent = "All tiers claimed.";
     stats.appendChild(row);
-    card.append(title, stats);
+    body.append(title, stats);
+    card.append(body);
     content.appendChild(card);
     return;
   }
@@ -397,16 +418,32 @@ function addPartyQuestCard(
     row.textContent = line;
     stats.appendChild(row);
   }
-  card.append(title, stats);
+  body.append(title, stats);
   if (ready) {
-    const claim = document.createElement("button");
-    claim.type = "button";
-    claim.className = "quest-claim";
-    claim.dataset.partyQuest = id;
-    claim.textContent = "Claim";
-    card.append(claim);
+    body.append(makeClaimButton({ partyQuest: id }, tier.gems));
   }
+  card.append(body);
   content.appendChild(card);
+}
+
+function makeClaimButton(ids: { quest?: string; partyQuest?: string }, gems: number): HTMLButtonElement {
+  const claim = document.createElement("button");
+  claim.type = "button";
+  claim.className = "quest-claim";
+  if (ids.quest) {
+    claim.dataset.quest = ids.quest;
+  }
+  if (ids.partyQuest) {
+    claim.dataset.partyQuest = ids.partyQuest;
+  }
+  const label = document.createElement("span");
+  label.className = "cost-label";
+  label.textContent = "Claim";
+  const reward = document.createElement("span");
+  reward.className = "quest-claim-reward";
+  reward.textContent = `+${gems} 💎`;
+  claim.append(label, reward);
+  return claim;
 }
 
 function partyClaimedCount(player: QuestPlayer | undefined, id: PartyQuestId): number {

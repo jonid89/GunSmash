@@ -3,7 +3,7 @@
  * `idleAngleOffsetDeg` adds to the shared -45° idle (positive = up).
  * Combat stats are level 1. `perLevel` is added for each extra level. */
 export const WEAPON_PROGRESSION = {
-  maxLevel: 5,
+  maxLevel: 6,
   minCooldown: 250,
 } as const;
 

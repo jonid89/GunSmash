@@ -9,7 +9,7 @@ import { atlasTexture, drawAtlasFrame, drawCastleIcon, drawFireballIcon, layoutT
 import { createZombieView } from "../render/views/ZombieView";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
-type LibraryLook = { kind: "building" | "zombie" | "weapon"; visualId: string; level?: number };
+export type LibraryLook = { kind: "building" | "zombie" | "weapon"; visualId: string; level?: number };
 type LibraryTab = "buildings" | "weapons" | "enemies";
 
 type BuildingLevelRow = {
@@ -493,7 +493,7 @@ function addCard(
   }
 }
 
-async function paintLook(
+export async function paintLook(
   canvas: HTMLCanvasElement,
   look: LibraryLook,
 ): Promise<void> {

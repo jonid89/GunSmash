@@ -118,7 +118,8 @@
   pointer-events: none;
 }
 #quests-toggle.dock-notify,
-#shop-toggle.dock-notify {
+#shop-toggle.dock-notify,
+#quest-tabs button.dock-notify {
   border-color: var(--ui-notify, var(--accent-gold, #facc15));
   box-shadow: 0 0 6px 1px var(--ui-notify-glow, rgba(237, 216, 162, 0.4));
 }
@@ -342,11 +343,63 @@
   flex: 1;
 }
 .quest-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
   margin-bottom: 8px;
   padding: 10px;
   border: 1px solid var(--ui-border, #3f3f46);
   border-radius: 8px;
   background: rgba(39, 39, 42, 0.7);
+}
+.quest-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.1rem;
+  height: 3.1rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--ui-bg, #18181b);
+}
+.quest-icon-canvas {
+  width: 3.1rem;
+  height: 3.1rem;
+  object-fit: contain;
+}
+.quest-icon-emoji {
+  font-size: 1.65rem;
+  line-height: 1;
+}
+.quest-icon-signup {
+  padding: 4px;
+  background: transparent;
+}
+.quest-signup-preview {
+  margin: 0;
+  padding: 4px 5px;
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 4px;
+  background: var(--ui-panel, #27272a);
+  color: var(--ui-text, #e8e8ed);
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+.quest-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.quest-claim-reward {
+  font-weight: 800;
+  white-space: nowrap;
 }
 .quest-card-party {
   border-color: rgba(250, 204, 21, 0.35);

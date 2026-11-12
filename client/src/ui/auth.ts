@@ -68,6 +68,10 @@ export function refreshAuth(room: Room): void {
   void sendSessionToken(room);
 }
 
+export function openGameSignIn(): void {
+  void openClerkUi("signIn");
+}
+
 async function openClerkUi(kind: "signIn" | "profile"): Promise<void> {
   try {
     const clerk = await loadClerk();
