@@ -101,6 +101,24 @@
       </div>
     </div>
     <div id="hud-bottom-left">
+      <div id="chat-wrap">
+        <button type="button" id="chat-toggle" title="Chat" aria-label="Chat" aria-expanded="false">💬</button>
+        <div id="chat-panel" hidden>
+          <div id="chat-header">
+            <div id="chat-tabs">
+              <button type="button" data-chat-scope="room">Room</button>
+              <button type="button" data-chat-scope="party" class="selected">Party</button>
+            </div>
+            <button type="button" id="chat-close" aria-label="Close chat">✖️</button>
+          </div>
+          <div id="chat-log"></div>
+          <form id="chat-form">
+            <input id="chat-input" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="Enter to chat" />
+            <button type="submit" id="chat-send">Send</button>
+          </form>
+          <div id="emoji-menu"></div>
+        </div>
+      </div>
       <div id="team-hud" hidden></div>
       <div id="local-hud">
       <div id="hp-row" class="hud-panel">
@@ -111,10 +129,6 @@
             <div id="kills-box">🧟‍♂️ <span id="kills">0</span></div>
           </div>
           <div id="hp-bar"><div id="hp-fill"></div></div>
-        </div>
-        <div id="chat-wrap">
-          <button type="button" id="chat-toggle" title="Emoji chat" aria-label="Emoji chat" aria-expanded="false">💬</button>
-          <div id="emoji-menu" hidden></div>
         </div>
       </div>
       <div id="hud-status-stack" class="hud-master">

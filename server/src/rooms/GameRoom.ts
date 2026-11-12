@@ -11,7 +11,9 @@ import {
   GAME_CONFIG,
   MESSAGE,
   EMOJI_CHAT,
+  isChatScope,
   isHeldWeapon,
+  sanitizeChatText,
   sanitizePartyId,
   sanitizePlayerName,
 } from "@zombs/shared";
@@ -38,6 +40,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly joinedAt = new Map<string, number>();
   private readonly sim = createSimContext();
   private readonly lastEmojiAt = new Map<string, number>();
+  private readonly lastChatAt = new Map<string, number>();
   private readonly reconnecting = new Set<string>();
   private readonly reconnectWait = new Map<string, { reject: (reason?: unknown) => void }>();
   private readonly kicked = new Set<string>();
@@ -159,6 +162,10 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
       this.lastEmojiAt.set(client.sessionId, now);
       this.broadcast(MESSAGE.EMOJI, { sessionId: client.sessionId, emoji });
+    });
+
+    this.bindMessage(MESSAGE.CHAT, (client, message: unknown) => {
+      this.sendChat(client, message);
     });
 
     this.bindMessage(MESSAGE.AUTH_ADMIN, (client, message: unknown) => {
@@ -343,6 +350,46 @@ export class GameRoom extends Room<{ state: GameState }> {
     }
   }
 
+  private sendChat(client: Client, payload: unknown): void {
+    const player = this.state.players.get(client.sessionId);
+    if (!player || !player.isConnected) {
+      return;
+    }
+    if (!payload || typeof payload !== "object") {
+      return;
+    }
+    const body = payload as { text?: unknown; scope?: unknown };
+    if (!isChatScope(body.scope)) {
+      return;
+    }
+    const text = sanitizeChatText(body.text);
+    if (!text) {
+      return;
+    }
+    const now = Date.now();
+    if (now - (this.lastChatAt.get(client.sessionId) ?? 0) < GAME_CONFIG.CHAT.cooldownMs) {
+      return;
+    }
+    this.lastChatAt.set(client.sessionId, now);
+    const event = {
+      sessionId: client.sessionId,
+      name: player.name,
+      text,
+      scope: body.scope,
+    };
+    if (body.scope === "room") {
+      this.broadcast(MESSAGE.CHAT, event);
+      return;
+    }
+    const partyId = player.partyId;
+    for (const other of this.clients) {
+      const member = this.state.players.get(other.sessionId);
+      if (member?.partyId === partyId) {
+        other.send(MESSAGE.CHAT, event);
+      }
+    }
+  }
+
   private kickPlayer(admin: Client, payload: unknown): void {
     const adminPlayer = this.state.players.get(admin.sessionId);
     if (!adminPlayer?.isAdmin) {
@@ -481,6 +528,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.sim.fastMove.delete(sessionId);
     this.sim.regen.lastHitRemaining.delete(sessionId);
     this.lastEmojiAt.delete(sessionId);
+    this.lastChatAt.delete(sessionId);
     this.joinedAt.delete(sessionId);
     this.clientIps.delete(sessionId);
     this.packets.forget(sessionId);

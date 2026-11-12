@@ -10,7 +10,7 @@ import { startLooks } from "./looks";
 import { startQuests } from "./quests";
 import { startShop } from "./shop";
 import { startBuildingContext } from "./buildingContext";
-import { startEmojiChat } from "./emojiChat";
+import { startChat } from "./chat";
 import { startOnboarding } from "./tutorial";
 import { startInviteButton } from "./invite";
 import { startRankings } from "./rankings";
@@ -32,7 +32,7 @@ export function startSessionUi(
   startQuests(room);
   startInputDispatch(room, world, fx);
   startBuildingContext(room, world);
-  startEmojiChat(room);
+  startChat(room);
   startOnboarding(room);
   startBuildHotbar(room);
   startCheatPanel(room);

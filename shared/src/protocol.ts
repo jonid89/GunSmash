@@ -31,6 +31,7 @@ export const MESSAGE = {
   KICK: "kick",
   KICKED: "kicked",
   EMOJI: "emoji",
+  CHAT: "chat",
 } as const;
 
 /** WebSocket close code when an admin removes a player from the room. */
@@ -213,4 +214,18 @@ export type EmojiPayload = {
 export type EmojiEvent = {
   sessionId: string;
   emoji: string;
+};
+
+export type ChatScope = "room" | "party";
+
+export type ChatPayload = {
+  text: string;
+  scope: ChatScope;
+};
+
+export type ChatEvent = {
+  sessionId: string;
+  name: string;
+  text: string;
+  scope: ChatScope;
 };
