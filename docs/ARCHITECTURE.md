@@ -65,14 +65,17 @@ Local vs Render: local `.env` does **not** deploy. Render env vars are independe
 
 ### Clerk integration
 
-1. Client loads Clerk from the Clerk frontend CDN (`clerk.browser.js` + `ui.browser.js`), then `clerk.load({ clerkUICtor, localization })`.
-2. Sign In / User Profile are Clerk prebuilt modals (`openSignIn`, `openUserProfile`). Delete-account copy is set in `clerk.load` localization (`userProfile.deletePage`), not in `openUserProfile` options.
-3. On session change the client sends `MESSAGE.AUTHENTICATE` with `{ token }` from `clerk.session.getToken()`, or `{ token: "" }` on sign-out.
-4. Server `applyAuthenticate` calls `verifyToken`. Empty token **unauthenticates** and strips premium looks. Missing `CLERK_SECRET_KEY` fails closed.
-5. `player.isAuthenticated` is public schema (needed so other clients see premium tints as legitimate). Signup bonus readiness and claim flags are **private** `.view()` fields.
-6. Claiming the Sign-Up quest writes `privateMetadata.claimedSignupBonus` via Clerk Backend so it cannot be farmed per session.
+1. Client loads Clerk from the Clerk frontend CDN (`ui.browser.js`), then `clerk.load` with `{ ui, signInUrl / signUpUrl = app path, sign-in/up force redirect + afterSignOutUrl = current page, localization }`. Those URLs keep completed auth on the SPA instead of Clerk Account Portal (`*.accounts.dev`).
+2. Sign In / User Profile are Clerk prebuilt modals (`openSignIn`, `openUserProfile`). `openSignIn` uses `withSignUp: true` and **`oauthFlow: "popup"`** so Google (and other OAuth) opens in a popup. Canceling consent must close the popup and leave the game tab on the app — not the hosted Account Portal error (“You did not grant access to your account.”). Delete-account copy is set in `clerk.load` localization (`userProfile.deletePage`), not in `openUserProfile` options.
+3. `clerkAuthCallbackPending()` detects Clerk email/OAuth callback query or hash (`__clerk`, `rotating_token_nonce`) so join / auto-resume waits until Clerk finishes on this URL.
+4. On session change the client sends `MESSAGE.AUTHENTICATE` with `{ token }` from `clerk.session.getToken()`, or `{ token: "" }` on sign-out. It does **not** send an empty token until a session has been sent at least once (avoids dropping auth while Clerk is still completing).
+5. Server `applyAuthenticate` calls `verifyToken`. Empty token **unauthenticates** and strips premium looks. Missing `CLERK_SECRET_KEY` fails closed.
+6. `player.isAuthenticated` is public schema (needed so other clients see premium tints as legitimate). Signup bonus readiness and claim flags are **private** `.view()` fields.
+7. Claiming the Sign-Up quest writes `privateMetadata.claimedSignupBonus` via Clerk Backend so it cannot be farmed per session.
 
 Premium skin/shirt IDs are rejected unless `isAuthenticated`. Server replies `NEEDS_LOGIN` if a guest tries them.
+
+If a browser blocks the OAuth popup and Clerk falls back to a full-page redirect, set Clerk Dashboard **Paths → Sign-in URL** and **Sign-up URL** to the game origin (dev: `http://localhost:5173`, production: the live client origin) so error returns still hit the SPA instead of Account Portal.
 
 ---
 
@@ -340,7 +343,7 @@ Pixi is a **view**. HUD/shop/quests/settings are DOM (`index.html` + CSS modules
 | `render/` | Pixi app, layers, camera zoom **2.3**, night overlay, atlas, VFX, minimap (other players only if same party) |
 | `ui/` | Start menu, dock (Looks, Quests, Shop, Library, Settings), hotbar, team HUD, tutorial |
 | `audio.ts` | Web Audio: decode `/sfx/*.ogg`, local vs world buses, range cull |
-| `auth/clerk.ts` | CDN load + localization |
+| `auth/clerk.ts` | CDN load, popup OAuth (`oauthFlow`), stay-on-page redirects, localization |
 
 Dock panels are mutually exclusive. Settings holds volume. Tutorial cues (WASD arrows, gather/build right-click icons) clear with their text prompts.
 

@@ -476,6 +476,9 @@
 
 ## 72. Real Clerk Authentication
 - [ ] In-game "Log In" button opens Clerk's prebuilt authentication modal without redirecting the page.
+- [ ] **OAuth popup:** "Continue with Google" opens Google in a **popup**. The game tab URL stays on the app (`localhost` / production origin), not `*.accounts.dev`.
+- [ ] **OAuth cancel:** Closing or canceling Google consent closes the popup (or returns to the in-game modal). The player must **not** land on Clerk Account Portal with "You did not grant access to your account."
+- [ ] Completing Google (or email) sign-in/sign-up authenticates without dropping the Colyseus room.
 - [ ] Client correctly fetches the session token and sends it via the `authenticate` room message.
 - [ ] Server successfully verifies the token using the Clerk secret key before setting the `isAuthenticated` flag.
 - [ ] The auth UI updates to show a "Manage Account" button that opens the Clerk user profile.
@@ -485,6 +488,7 @@
 - [ ] Clerk script and UI bundle load successfully from the CDN on startup.
 - [ ] Clicking "Sign Up" / "Log In" renders Clerk's prebuilt modal over the canvas without console errors.
 - [ ] Auth state persists across reloads and syncs cleanly with Colyseus.
+- [ ] Reloading while signed in does not briefly unauthenticate (no empty `authenticate` before Clerk restores the session).
 
 ## 76. UI Polish & Party Mechanics
 - [ ] **Sign-Up Bonus:** Claiming the Sign-Up quest grants 50 Gems and correctly saves the flag to the user's Clerk `privateMetadata`.
