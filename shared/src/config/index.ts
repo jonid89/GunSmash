@@ -17,6 +17,7 @@ import { SHOP, WEAPON_UPGRADES } from "./economy.js";
 import { PARTY_QUESTS } from "./partyQuests.js";
 import { PLAYER } from "./player.js";
 import { QUESTS } from "./quests.js";
+import { RANKING } from "./ranking.js";
 import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
 import { SFX } from "./sfx.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
@@ -27,6 +28,7 @@ export const GAME_CONFIG = {
   WORLD,
   VIEW,
   PLAYER,
+  RANKING,
   CHAT,
   APPEARANCE,
   WEAPONS,

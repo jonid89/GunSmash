@@ -143,4 +143,10 @@ export function applyPaletteToDocument(): void {
   root.setProperty("--ui-notify-glow", toRgba(ui.notifyGlow, ui.notifyGlowAlpha));
   root.setProperty("--ui-action-fill", toRgba(ui.actionFill, ui.actionFillAlpha));
   root.setProperty("--ui-action-edge", toCss(ui.actionEdge));
+  const ranking = GAME_CONFIG.RANKING;
+  root.setProperty("--ranking-font-size", `${ranking.fontSizeRem}rem`);
+  root.setProperty("--ranking-title-font-size", `${ranking.titleFontSizeRem}rem`);
+  root.setProperty("--ranking-color", toCss(ranking.color));
+  root.setProperty("--ranking-self-color", toCss(ranking.selfColor));
+  root.setProperty("--ranking-bg", toRgba(ranking.background, ranking.backgroundAlpha));
 }

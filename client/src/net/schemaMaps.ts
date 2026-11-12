@@ -142,6 +142,14 @@ export const PLAYER_QUEST_FIELDS = [
   "partyQuestReachWave",
 ] as const;
 export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "shirtColor", "bodyArmor", "helmetArmor", "partyId", "zombiesKilled"] as const;
+export const PLAYER_RANKING_FIELDS = [
+  "name",
+  "isConnected",
+  "zombiesKilled",
+  "lifetimeWoodGathered",
+  "lifetimeStoneGathered",
+  "maxWaveReached",
+] as const;
 export const PLAYER_BUILD_MENU_FIELDS = ["x", "y", "wood", "stone", "gold"] as const;
 export const BUILDING_POSE_FIELDS = ["x", "y"] as const;
 export const BUILDING_STATS_FIELDS = ["hp", "level"] as const;

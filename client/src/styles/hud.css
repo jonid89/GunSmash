@@ -12,6 +12,55 @@
   pointer-events: none;
   line-height: 1.45;
 }
+#rankings {
+  min-width: 8.5rem;
+  max-width: 14rem;
+  padding: 0;
+  border: none;
+  background: var(--ranking-bg, transparent);
+  color: var(--ranking-color, #f8fafc);
+  font-size: var(--ranking-font-size, 0.85rem);
+  font-weight: 700;
+}
+#rankings[hidden] {
+  display: none;
+}
+#rankings-title {
+  margin-bottom: 3px;
+  font-size: var(--ranking-title-font-size, 0.95rem);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+#rankings-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ranking-row {
+  display: grid;
+  grid-template-columns: 1.35em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ranking-row-self {
+  color: var(--ranking-self-color, #edd8a2);
+}
+.ranking-rank {
+  opacity: 0.7;
+}
+.ranking-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ranking-score {
+  opacity: 0.9;
+}
 #hud-bottom-left {
   position: fixed;
   left: 12px;
