@@ -25,9 +25,15 @@ async function createClerk(): Promise<Clerk | undefined> {
   try {
     const ClerkUI = await loadClerkUiConstructor(fapi);
     const clerk = new Clerk(key);
+    const stayOnPage = window.location.href;
+    const appPath = `${window.location.origin}${window.location.pathname}`;
     await clerk.load({
       ui: { ClerkUI: ClerkUI as never },
-      afterSignOutUrl: window.location.href,
+      afterSignOutUrl: stayOnPage,
+      signInUrl: appPath,
+      signUpUrl: appPath,
+      signInForceRedirectUrl: stayOnPage,
+      signUpForceRedirectUrl: stayOnPage,
       localization: {
         userProfile: {
           deletePage: {
@@ -56,6 +62,7 @@ export function clerkAuthCallbackPending(): boolean {
 
 export function clerkSignInProps(): {
   withSignUp: true;
+  oauthFlow: "popup";
   forceRedirectUrl: string;
   fallbackRedirectUrl: string;
   signUpForceRedirectUrl: string;
@@ -64,6 +71,7 @@ export function clerkSignInProps(): {
   const stayOnPage = window.location.href;
   return {
     withSignUp: true,
+    oauthFlow: "popup",
     forceRedirectUrl: stayOnPage,
     fallbackRedirectUrl: stayOnPage,
     signUpForceRedirectUrl: stayOnPage,
