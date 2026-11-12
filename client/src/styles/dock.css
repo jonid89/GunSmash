@@ -118,8 +118,7 @@
   pointer-events: none;
 }
 #quests-toggle.dock-notify,
-#shop-toggle.dock-notify,
-#quest-tabs button.dock-notify {
+#shop-toggle.dock-notify {
   border-color: var(--ui-notify, var(--accent-gold, #facc15));
   box-shadow: 0 0 6px 1px var(--ui-notify-glow, rgba(237, 216, 162, 0.4));
 }
@@ -241,6 +240,10 @@
   border-color: var(--accent-gold, #facc15);
   background: #3f3f22;
 }
+#quest-tabs button.dock-notify {
+  border-color: var(--ui-notify, var(--accent-gold, #facc15));
+  box-shadow: 0 0 8px 2px var(--ui-notify-glow, rgba(237, 216, 162, 0.55));
+}
 #library-content,
 #shop-content,
 #quests-content,
@@ -357,19 +360,19 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.1rem;
-  height: 3.1rem;
+  width: 3.6rem;
+  height: 3.6rem;
   overflow: hidden;
   border-radius: 6px;
   background: var(--ui-bg, #18181b);
 }
 .quest-icon-canvas {
-  width: 3.1rem;
-  height: 3.1rem;
+  width: 3.6rem;
+  height: 3.6rem;
   object-fit: contain;
 }
 .quest-icon-emoji {
-  font-size: 1.65rem;
+  font-size: 1.85rem;
   line-height: 1;
 }
 .quest-icon-signup {
@@ -384,7 +387,7 @@
   background: var(--ui-panel, #27272a);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.2;
   text-align: center;

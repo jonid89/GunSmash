@@ -626,7 +626,7 @@ function spawnSpearThrust(fx: Container, swing: SwordSwingEvent): void {
   const sprite = new Sprite(atlasTexture(visual.frame));
   const texW = Math.max(1, sprite.texture.width);
   const texH = Math.max(1, sprite.texture.height);
-  const width = 22 * weapon.heldScale;
+  const width = 22 * weapon.heldScale * GAME_CONFIG.PLAYER.SPRITE_SCALE;
   sprite.anchor.set(0.5, 1);
   sprite.width = width;
   sprite.height = width * (texH / texW);

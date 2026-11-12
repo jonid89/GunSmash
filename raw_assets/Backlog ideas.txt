@@ -1,10 +1,45 @@
 
+Sign up with email, resetted the game? cannot go back to the game ???
+
+
+bigger quest icons
+Notification on Quests Tab
+
+More Zombies. not too much necessarily.
+
+day and night 50 seconds?
+
+
+game chat?
+
+
+clock icon.
+Gem icon.
+Tree stroke is too big.
+Door.
+
+
+
+Right click should also close building popup
+Wheel to cycle weapons.
+
+Collision box size on Boomers?
+
+Tab to switch weapons menu on and off.
+
+
+
+Change Name?? maybe better not to point out bad players 
+
+
+ingame chat?
 
 
 - Make doors and walls align vertically.
 
 
 Adaptar para Celu.
+
 
 UI enhancement
 The upgrade popup uses a plain text arrow -> to separate stats. Replace this with a graphical arrow icon and align.
