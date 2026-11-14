@@ -94,7 +94,7 @@ nomad-fort/
 
 Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat, sfx). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
 
-Art: `client/public/atlas.png` + `atlas.json`, mapped by `visualId` in config.  
+Art: `client/public/atlas.png` + `atlas.json`, mapped by `visualId` in config. Link-preview / favicon: `client/public/logo.png`.  
 SFX: `client/public/sfx/*.ogg`, loudness in `GAME_CONFIG.SFX`.
 
 ---
