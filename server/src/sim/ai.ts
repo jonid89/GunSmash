@@ -18,7 +18,7 @@ import {
   capsuleAabbGap,
   capsuleGap,
   playerHurtbox,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";

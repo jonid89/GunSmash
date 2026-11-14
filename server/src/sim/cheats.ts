@@ -5,7 +5,7 @@ import {
   parseZombieTypeToken,
   zombieTypeById,
   type CheatPayload,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";

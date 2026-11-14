@@ -1,4 +1,4 @@
-import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent, ZombieAttackEvent } from "@zombs/shared";
+import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent, ZombieAttackEvent } from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode, chaseNearestPlayer } from "./ai.js";

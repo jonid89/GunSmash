@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG } from "@nomadfort/shared";
 import { Graphics } from "pixi.js";
 import { PALETTE } from "./palette";
 

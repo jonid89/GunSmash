@@ -6,7 +6,7 @@ import {
   weaponUpgradeMinStash,
   type UpgradeWeaponPayload,
   type WeaponType,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { clerkUserIdFor } from "./auth.js";

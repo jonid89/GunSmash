@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, shopItemComingSoon, weaponMaxLevel, weaponStats, zombieAttackRange } from "@zombs/shared";
+import { GAME_CONFIG, BuildingType, buildingDisplayName, buildingLimit, buildingWalkableForPlayers, buildingZombieSpeedScale, isBuildingType, isCombatTower, isWeaponType, listZombieTypes, playerWeaponLevel, castleGoldPerSecond, shopItemComingSoon, weaponMaxLevel, weaponStats, zombieAttackRange } from "@nomadfort/shared";
 import { Application, Container, Sprite } from "pixi.js";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields } from "../net/schemaMaps";

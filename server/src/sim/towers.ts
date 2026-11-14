@@ -7,7 +7,7 @@ import {
   MAX_HURTBOX_EXTENT,
   pointCapsuleGap,
   type TowerShotEvent,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
 import { destroyZombie, type ZombieKillCtx } from "./zombieSpecial.js";

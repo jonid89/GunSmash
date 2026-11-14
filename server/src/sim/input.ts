@@ -1,4 +1,4 @@
-import { isBuildingType, isWeaponType, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@zombs/shared";
+import { isBuildingType, isWeaponType, type BuildIntent, type PlayerInput, type SellIntent, type UpgradeIntent } from "@nomadfort/shared";
 import type { StoredInput } from "../types/inputBuffer.js";
 
 export function parsePlayerInput(message: unknown): StoredInput | undefined {

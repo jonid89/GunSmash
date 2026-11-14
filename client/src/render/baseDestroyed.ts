@@ -1,4 +1,4 @@
-import { MESSAGE } from "@zombs/shared";
+import { MESSAGE } from "@nomadfort/shared";
 import type { Room } from "@colyseus/sdk";
 import { Text, type Container } from "pixi.js";
 import { PALETTE } from "./palette";

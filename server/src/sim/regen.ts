@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG } from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;

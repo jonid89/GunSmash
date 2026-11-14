@@ -1,4 +1,4 @@
-import { GAME_CONFIG, buildingAabb, playerExtent, resourceHashExtent, type Aabb } from "@zombs/shared";
+import { GAME_CONFIG, buildingAabb, playerExtent, resourceHashExtent, type Aabb } from "@nomadfort/shared";
 
 export type SpatialKind = "building" | "zombie" | "player" | "resource";
 

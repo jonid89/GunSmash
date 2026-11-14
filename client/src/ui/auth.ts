@@ -1,4 +1,4 @@
-import { MESSAGE } from "@zombs/shared";
+import { MESSAGE } from "@nomadfort/shared";
 import type { Room } from "@colyseus/sdk";
 import { clerkSignInProps, formatAuthError, loadClerk, logClerkResourceErrors } from "../auth/clerk";
 import { addErrorLog, addLog } from "./eventLog";

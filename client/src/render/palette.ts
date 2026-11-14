@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG } from "@nomadfort/shared";
 
 /**
  * Bright Plants vs. Zombies-style palette.

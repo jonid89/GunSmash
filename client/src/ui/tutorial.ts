@@ -1,4 +1,4 @@
-import { BuildingType, nextBuildingLevel } from "@zombs/shared";
+import { BuildingType, nextBuildingLevel } from "@nomadfort/shared";
 import type { Room } from "@colyseus/sdk";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { BUILDING_STATS_FIELDS, listenFields, PLAYER_WALLET_FIELDS } from "../net/schemaMaps";

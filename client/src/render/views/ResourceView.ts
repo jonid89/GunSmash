@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from "pixi.js";
-import { ResourceType } from "@zombs/shared";
+import { ResourceType } from "@nomadfort/shared";
 import { atlasTexture, lookupDecorationVisual, lookupResourceVisual } from "../visualRegistry";
 import { makeGroundShadow, SHADOW_WIDTH_SCALE } from "../groundShadow";
 

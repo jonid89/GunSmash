@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, shopItemComingSoon, weaponVisualId } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, shopItemComingSoon, weaponVisualId } from "@nomadfort/shared";
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
 import { playLocal, SFX } from "../audio";

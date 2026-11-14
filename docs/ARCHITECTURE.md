@@ -1,6 +1,6 @@
 # Architecture
 
-**Product:** Nomad Defense — 2D multiplayer top-down survival / base-building (Zombs.io-class).  
+**Product:** Nomad Fort — 2D multiplayer top-down survival / base-building.  
 **Status:** This document describes the **live codebase**, not the original v1 sketch.
 
 The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`"game"`) is one match: players, a party Castle (stash), buildings, resource nodes, and day/night zombie waves. There is no account-bound world save; Clerk only gates cosmetics and a one-time signup gem bonus.
@@ -23,7 +23,7 @@ The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`
 
 | Layer | Live stack |
 |---|---|
-| Monorepo | pnpm workspaces: `@zombs/client`, `@zombs/server`, `@zombs/shared` |
+| Monorepo | pnpm workspaces: `@nomadfort/client`, `@nomadfort/server`, `@nomadfort/shared` |
 | Language | TypeScript 7, ESM |
 | Server | Node, Express 5, Colyseus **0.18** (`@colyseus/core`, `@colyseus/ws-transport`), Schema **5** |
 | Client | Vite 8, PixiJS **8**, `@colyseus/sdk` 0.18 |
@@ -40,7 +40,7 @@ The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`
 | Local | `pnpm dev` → Vite `:5173` + Colyseus `:2567` (`VITE_SERVER_URL=ws://localhost:2567`) |
 | Client vs remote server | `pnpm dev:client:remote` (Vite `--mode remote`) |
 
-Shared config changes require `pnpm --filter @zombs/shared build` then a refresh. There is no JSON game-data loader; numbers are compiled TypeScript.
+Shared config changes require `pnpm --filter @nomadfort/shared build` then a refresh. There is no JSON game-data loader; numbers are compiled TypeScript.
 
 ### Environment
 
@@ -65,7 +65,7 @@ Local vs Render: local `.env` does **not** deploy. Render env vars are independe
 
 ### Clerk integration
 
-1. Client loads Clerk from the Clerk frontend CDN (`ui.browser.js`), then `clerk.load` with `{ ui, signInUrl / signUpUrl = app path, sign-in/up force redirect + afterSignOutUrl = current page, localization }`. Those URLs keep completed auth on the SPA instead of Clerk Account Portal (`*.accounts.dev`).
+1. Client loads Clerk from the Clerk frontend CDN (`ui.browser.js`), then `clerk.load` with `{ ui, sign-in/up force redirect + afterSignOutUrl = current page, localization }`. Force redirects keep completed auth on the SPA. We do not set sign-in/sign-up URLs or a custom Clerk router: those made the in-game modal reload or close. Clerk’s hosted Account Portal (`*.accounts.dev`) has no Cancel control we can add.
 2. Sign In / User Profile are Clerk prebuilt modals (`openSignIn`, `openUserProfile`). `openSignIn` uses `withSignUp: true` and **`oauthFlow: "popup"`** so Google (and other OAuth) opens in a popup. Canceling consent must close the popup and leave the game tab on the app — not the hosted Account Portal error (“You did not grant access to your account.”). Delete-account copy is set in `clerk.load` localization (`userProfile.deletePage`), not in `openUserProfile` options.
 3. `clerkAuthCallbackPending()` detects Clerk email/OAuth callback query or hash (`__clerk`, `rotating_token_nonce`) so join / auto-resume waits until Clerk finishes on this URL.
 4. On session change the client sends `MESSAGE.AUTHENTICATE` with `{ token }` from `clerk.session.getToken()`, or `{ token: "" }` on sign-out. It does **not** send an empty token until a session has been sent at least once (avoids dropping auth while Clerk is still completing).
@@ -82,7 +82,7 @@ If a browser blocks the OAuth popup and Clerk falls back to a full-page redirect
 ## 2. Repository layout
 
 ```
-zombs-clone/
+nomad-fort/
   client/          Vite + PixiJS + Colyseus SDK + Clerk CDN loader
   server/          Colyseus GameRoom + sim + Clerk verify
   shared/          GAME_CONFIG, catalogs, protocol message names, math
@@ -90,7 +90,7 @@ zombs-clone/
   scripts/         atlas packer (build:atlas)
 ```
 
-**Dependency rule:** `client` and `server` depend on `@zombs/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
+**Dependency rule:** `client` and `server` depend on `@nomadfort/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
 
 Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat, sfx). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
 
@@ -382,11 +382,11 @@ When full-room zombie/building patches get expensive, the next step is AOI or st
 ## 10. Dev commands
 
 ```bash
-pnpm --filter @zombs/shared build   # after shared config edits
+pnpm --filter @nomadfort/shared build   # after shared config edits
 pnpm dev                            # client :5173 + server :2567
 pnpm dev:client:remote              # Vite → Render
 pnpm typecheck
 pnpm build
 ```
 
-Typecheck after gameplay/protocol phases: `@zombs/client` and `@zombs/server` (and shared if its types changed).
+Typecheck after gameplay/protocol phases: `@nomadfort/client` and `@nomadfort/server` (and shared if its types changed).

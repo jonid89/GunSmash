@@ -11,7 +11,7 @@ import {
   weaponStats,
   type CollectVfxEvent,
   type SwordSwingEvent,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import type { StoredInput } from "../types/inputBuffer.js";

@@ -17,7 +17,7 @@ import {
   type Aabb,
   type Capsule,
   type CapsuleAxis,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { SpatialHash } from "./spatialHash.js";
 

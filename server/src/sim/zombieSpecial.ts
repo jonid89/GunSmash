@@ -11,7 +11,7 @@ import {
   type BoomerFuseEvent,
   type PukeShotEvent,
   type ZombieAttackEvent,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";

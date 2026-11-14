@@ -1,4 +1,4 @@
-import type { PartyQuestId, QuestId } from "@zombs/shared";
+import type { PartyQuestId, QuestId } from "@nomadfort/shared";
 import { PALETTE } from "../render/palette";
 import { drawAtlasFrame, drawBuildingIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { paintLook } from "./library";

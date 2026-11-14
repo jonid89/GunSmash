@@ -16,7 +16,7 @@ import {
   sanitizeChatText,
   sanitizePartyId,
   sanitizePlayerName,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { parsePlayerInput } from "../sim/input.js";
 import { applyCheat } from "../sim/cheats.js";
 import { applyShopPurchase, forgetShopCooldown } from "../sim/shop.js";

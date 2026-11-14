@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Spritesheet, Texture } from "pixi.js";
-import { GAME_CONFIG, ResourceType } from "@zombs/shared";
+import { GAME_CONFIG, ResourceType } from "@nomadfort/shared";
 import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";

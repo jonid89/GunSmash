@@ -1,19 +1,19 @@
 {
-  "name": "zombs-clone",
+  "name": "nomad-fort",
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "engines": {
     "node": ">=24.22.1 <25"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --filter @zombs/client --filter @zombs/server dev",
-    "dev:client": "pnpm --filter @zombs/client dev",
-    "dev:client:remote": "pnpm --filter @zombs/client dev:remote",
-    "dev:server": "pnpm --filter @zombs/server dev",
+    "dev": "pnpm -r --parallel --filter @nomadfort/client --filter @nomadfort/server dev",
+    "dev:client": "pnpm --filter @nomadfort/client dev",
+    "dev:client:remote": "pnpm --filter @nomadfort/client dev:remote",
+    "dev:server": "pnpm --filter @nomadfort/server dev",
     "build:atlas": "node scripts/build-atlas.mjs",
-    "build": "pnpm --filter @zombs/shared build && pnpm --filter @zombs/server build && pnpm --filter @zombs/client build",
-    "start": "pnpm --filter @zombs/server start",
-    "typecheck": "pnpm --filter @zombs/shared typecheck && pnpm --filter @zombs/server typecheck && pnpm --filter @zombs/client typecheck"
+    "build": "pnpm --filter @nomadfort/shared build && pnpm --filter @nomadfort/server build && pnpm --filter @nomadfort/client build",
+    "start": "pnpm --filter @nomadfort/server start",
+    "typecheck": "pnpm --filter @nomadfort/shared typecheck && pnpm --filter @nomadfort/server typecheck && pnpm --filter @nomadfort/client typecheck"
   },
   "devDependencies": {
     "free-tex-packer-cli": "^0.3.0"

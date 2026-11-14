@@ -11,7 +11,7 @@ import {
   questTierAt,
   type PartyQuestId,
   type QuestId,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_QUEST_FIELDS } from "../net/schemaMaps";
 import { localPartyId } from "../net/party";

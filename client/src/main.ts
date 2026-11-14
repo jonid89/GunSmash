@@ -2,7 +2,7 @@ import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { startUiScale } from "./ui/scale";
 import { loadAtlas, drawHeroFace } from "./render/visualRegistry";
-import { DEFAULT_SKIN_COLOR, skinTint } from "@zombs/shared";
+import { DEFAULT_SKIN_COLOR, skinTint } from "@nomadfort/shared";
 import {
   clearInviteFromUrl,
   colyseusHost,

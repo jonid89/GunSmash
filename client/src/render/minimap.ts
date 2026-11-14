@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, buildingFootprintCenter } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingFootprintCenter } from "@nomadfort/shared";
 import { Graphics, type Container } from "pixi.js";
 import { PALETTE } from "./palette";
 import { hudRootPx, syncUiScale } from "../ui/scale";

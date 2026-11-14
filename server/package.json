@@ -1,5 +1,5 @@
 {
-  "name": "@zombs/server",
+  "name": "@nomadfort/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
     "@colyseus/schema": "^5.0.27",
     "@colyseus/tools": "~0.18.11",
     "@colyseus/ws-transport": "^0.18.2",
-    "@zombs/shared": "workspace:*",
+    "@nomadfort/shared": "workspace:*",
     "express": "^5.2.1"
   }
 }

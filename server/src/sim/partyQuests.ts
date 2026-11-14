@@ -5,7 +5,7 @@ import {
   partyQuestTierAt,
   type ClaimPartyQuestPayload,
   type PartyQuestId,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import { Party } from "../state/Party.js";
 import type { Player } from "../state/Player.js";

@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@zombs/shared";
+import { GAME_CONFIG } from "@nomadfort/shared";
 import { consumeKickedNotice, hasMultipleRegions, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
 import { addErrorLog, addLog } from "./eventLog";
 

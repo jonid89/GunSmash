@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, playerExtent, type PlayerDeadEvent } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, playerExtent, type PlayerDeadEvent } from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { destroyDeadBuilding, pickOpenPlayerSpawn, type BuildingContext } from "./buildings.js";

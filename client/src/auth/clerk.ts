@@ -26,12 +26,9 @@ async function createClerk(): Promise<Clerk | undefined> {
     const ClerkUI = await loadClerkUiConstructor(fapi);
     const clerk = new Clerk(key);
     const stayOnPage = window.location.href;
-    const appPath = `${window.location.origin}${window.location.pathname}`;
     await clerk.load({
       ui: { ClerkUI: ClerkUI as never },
       afterSignOutUrl: stayOnPage,
-      signInUrl: appPath,
-      signUpUrl: appPath,
       signInForceRedirectUrl: stayOnPage,
       signUpForceRedirectUrl: stayOnPage,
       localization: {

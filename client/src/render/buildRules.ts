@@ -10,7 +10,7 @@ import {
   playerOccupiesCell,
   resourceOccupiesCell,
   zombieOccupiesCell,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { Room } from "@colyseus/sdk";
 import { isLocalPartyBuilding } from "../net/party";
 import { forEachMap } from "../net/schemaMaps";

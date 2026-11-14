@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, isWeaponType } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, isWeaponType } from "@nomadfort/shared";
 import type { Room } from "@colyseus/sdk";
 import { playLocal, playOwned, SFX } from "../audio";
 import { countZombies, setBossHud, setHpPortrait, setInventory, setKills, setLocalHp, setZombieCounts } from "../ui/hud";

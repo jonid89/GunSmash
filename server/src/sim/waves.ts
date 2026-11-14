@@ -8,7 +8,7 @@ import {
   planBossSpawns,
   zombieQueryExtent,
   zombieStats,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Party } from "../state/Party.js";
 import { Zombie } from "../state/Zombie.js";

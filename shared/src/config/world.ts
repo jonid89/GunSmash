@@ -30,7 +30,7 @@ export const RESOURCES = {
 } as const;
 
 export const DECORATIONS = {
-  GRASS_COUNT: 140,
-  GRASS_SIZE: 14,
+  GRASS_COUNT: 180,
+  GRASS_SIZE: 12,
   GRASS_VISUAL_ID: "grass_deco",
 } as const;

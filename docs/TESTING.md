@@ -1,4 +1,4 @@
-# Zombs Clone - Manual Test Plan
+# Nomad Fort - Manual Test Plan
 
 ## 1. Networking & Movement
 - [ ] Multiple tabs can connect; each spawns a unique player circle.

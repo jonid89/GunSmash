@@ -15,7 +15,7 @@ import {
   shirtTint,
   skinTint,
   type ArmorStyleId,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_LOOKS_FIELDS } from "../net/schemaMaps";
 import { drawAtlasFrame } from "../render/visualRegistry";

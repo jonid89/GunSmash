@@ -14,7 +14,7 @@ import {
   type SetLooksPayload,
   type ShirtColorId,
   type SkinColorId,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import type { Player } from "../state/Player.js";
 import type { GameState } from "../state/GameState.js";
 import { clerkUserIdFor } from "./auth.js";

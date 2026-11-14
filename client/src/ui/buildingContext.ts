@@ -11,7 +11,7 @@ import {
   castleGoldPerSecond,
   type SellIntent,
   type UpgradeIntent,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { BUILDING_STATS_FIELDS, listenFields, PLAYER_BUILD_MENU_FIELDS } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";

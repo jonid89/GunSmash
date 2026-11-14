@@ -1,5 +1,5 @@
 {
-  "name": "@zombs/client",
+  "name": "@nomadfort/client",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
   "dependencies": {
     "@clerk/clerk-js": "^6.38.1",
     "@colyseus/sdk": "^0.18.2",
-    "@zombs/shared": "workspace:*",
+    "@nomadfort/shared": "workspace:*",
     "pixi.js": "^8.20.1"
   }
 }

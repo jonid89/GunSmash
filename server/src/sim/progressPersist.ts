@@ -1,10 +1,11 @@
-import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, type ArmorStyleId } from "@zombs/shared";
+import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, type ArmorStyleId } from "@nomadfort/shared";
 import type { Player } from "../state/Player.js";
 import { clerkClientFor } from "./clerkClient.js";
 
 const SAVE_DEBOUNCE_MS = 800;
 const UINT32_MAX = 0xffffffff;
-const PROGRESS_KEY = "zombsProgress";
+const PROGRESS_KEY = "nomadProgress";
+const LEGACY_PROGRESS_KEY = "zombsProgress";
 
 type SavedProgress = {
   gems: number;
@@ -72,7 +73,7 @@ export function queueSaveAccountProgress(player: Player | undefined, userId: str
       const next = pendingPlayers.get(userId);
       pendingPlayers.delete(userId);
       if (next) {
-        void writeAccountProgress(next, userId);
+        void writeAccountProgress(next, userId, false);
       }
     }, SAVE_DEBOUNCE_MS),
   );
@@ -89,7 +90,7 @@ export function flushSaveAccountProgress(player: Player | undefined, userId: str
   }
   pendingPlayers.delete(userId);
   if (player) {
-    void writeAccountProgress(player, userId);
+    void writeAccountProgress(player, userId, false);
   }
 }
 
@@ -104,22 +105,29 @@ export async function syncAccountProgress(player: Player, userId: string): Promi
     if (meta.claimedSignupBonus === true) {
       player.questSignupBonus = 1;
     }
-    applySavedProgress(player, meta[PROGRESS_KEY]);
-    await writeAccountProgress(player, userId);
+    applySavedProgress(player, meta[PROGRESS_KEY] ?? meta[LEGACY_PROGRESS_KEY]);
+    await writeAccountProgress(player, userId, Boolean(meta[LEGACY_PROGRESS_KEY]));
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("auth, progress sync fail", userId, message);
   }
 }
 
-async function writeAccountProgress(player: Player, userId: string): Promise<void> {
+async function writeAccountProgress(
+  player: Player,
+  userId: string,
+  clearLegacyKey: boolean,
+): Promise<void> {
   const client = clerkClientFor();
   if (!client) {
     return;
   }
   try {
     await client.users.updateUserMetadata(userId, {
-      privateMetadata: { [PROGRESS_KEY]: snapshotProgress(player) },
+      privateMetadata: {
+        [PROGRESS_KEY]: snapshotProgress(player),
+        ...(clearLegacyKey ? { [LEGACY_PROGRESS_KEY]: null } : {}),
+      },
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

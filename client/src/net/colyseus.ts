@@ -1,5 +1,5 @@
 import { Client, MatchMakeError, getStateCallbacks, type EndpointSettings, type Room } from "@colyseus/sdk";
-import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizePartyId } from "@zombs/shared";
+import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizePartyId } from "@nomadfort/shared";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";

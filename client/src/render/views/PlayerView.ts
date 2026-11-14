@@ -9,7 +9,7 @@ import {
   playerExtent,
   shirtTint,
   skinTint,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";

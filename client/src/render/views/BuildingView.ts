@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite } from "pixi.js";
-import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@zombs/shared";
+import { BuildingType, GAME_CONFIG, buildingCellsWide, buildingLevelStats, buildingVisualId, isCombatTower } from "@nomadfort/shared";
 import { PALETTE } from "../palette";
 import { makeGroundShadow, paintGroundShadow, SHADOW_WIDTH_SCALE } from "../groundShadow";
 import {

@@ -9,7 +9,7 @@ import {
   helmetArmorFrame,
   shirtTint,
   skinTint,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { forEachMap, listenFields, PLAYER_TEAM_FIELDS, type PlayerLike } from "../net/schemaMaps";
 import { PALETTE, toCss } from "../render/palette";

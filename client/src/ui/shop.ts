@@ -16,7 +16,7 @@ import {
   weaponUpgradeMinStash,
   type ShopItemId,
   type WeaponType,
-} from "@zombs/shared";
+} from "@nomadfort/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_SHOP_FIELDS } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
