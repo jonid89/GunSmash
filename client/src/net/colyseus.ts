@@ -255,8 +255,7 @@ function loadReconnection(): { token: string; roomId: string; endpoint: string }
       return undefined;
     }
     if (!colyseusRegions().some((region) => urlsMatch(region.url, endpoint))) {
-      clearReconnection();
-      return undefined;
+      addLog(`reconnect, keep token, endpoint not in region list: ${endpoint}`);
     }
     return { token, roomId, endpoint };
   } catch {
@@ -272,7 +271,7 @@ function saveReconnection(room: Room, endpoint = colyseusUrl()): void {
   try {
     window.localStorage.setItem(TOKEN_KEY, token);
     window.localStorage.setItem(TOKEN_ROOM_KEY, room.roomId);
-    window.localStorage.setItem(TOKEN_ENDPOINT_KEY, normalizeWs(endpoint));
+    window.localStorage.setItem(TOKEN_ENDPOINT_KEY, canonicalWs(endpoint));
     addLog(`reconnect, saved, room: ${room.roomId}, server: ${endpoint}`);
   } catch {
     /* ignore quota / private mode */
@@ -334,7 +333,7 @@ async function clientForPublicPlay(): Promise<{ id: RegionId; url: string; clien
 }
 
 function rememberActive(url: string, region?: RegionId): void {
-  activeUrl = normalizeWs(url);
+  activeUrl = canonicalWs(url);
   try {
     if (region) {
       window.sessionStorage.setItem("colyseusRegion", region);
@@ -370,6 +369,22 @@ function normalizeWs(url: string): string {
   return url.trim().replace(/\/$/, "");
 }
 
+/** Treat `wss://host:443` and `wss://host` as the same Cloud endpoint. */
+function canonicalWs(url: string): string {
+  const normalized = normalizeWs(url);
+  try {
+    const http = normalized.replace(/^ws/i, "http");
+    const parsed = new URL(http);
+    const secure = /^wss:/i.test(normalized);
+    const port = parsed.port || (secure ? "443" : "80");
+    const dropPort = (secure && port === "443") || (!secure && port === "80");
+    const path = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/$/, "");
+    return `${secure ? "wss" : "ws"}://${parsed.hostname.toLowerCase()}${dropPort ? "" : `:${port}`}${path}`;
+  } catch {
+    return normalized.toLowerCase();
+  }
+}
+
 function healthUrl(wsUrl: string): string {
   return `${colyseusHttpUrl(wsUrl)}/health`;
 }
@@ -387,11 +402,11 @@ function endpointUrl(settings: EndpointSettings): string {
   const proto = settings.secure ? "wss" : "ws";
   const port = settings.port != null ? `:${settings.port}` : "";
   const path = settings.pathname ?? "";
-  return normalizeWs(`${proto}://${settings.hostname}${port}${path}`);
+  return canonicalWs(`${proto}://${settings.hostname}${port}${path}`);
 }
 
 function urlsMatch(a: string, b: string): boolean {
-  return normalizeWs(a).toLowerCase() === normalizeWs(b).toLowerCase();
+  return canonicalWs(a) === canonicalWs(b);
 }
 
 function formatInviteLog(invite?: InviteJoin): string {

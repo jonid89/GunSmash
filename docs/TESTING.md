@@ -489,6 +489,7 @@
 - [ ] Clicking "Sign Up" / "Log In" renders Clerk's prebuilt modal over the canvas without console errors.
 - [ ] Auth state persists across reloads and syncs cleanly with Colyseus.
 - [ ] Reloading while signed in does not briefly unauthenticate (no empty `authenticate` before Clerk restores the session).
+- [ ] Signing in (email/OAuth redirect) reconnects to the **same** player. The kick list must not show a second body with the same name.
 
 ## 76. UI Polish & Party Mechanics
 - [ ] **Sign-Up Bonus:** Claiming the Sign-Up quest grants 50 Gems and correctly saves the flag to the user's Clerk `privateMetadata`.

@@ -31,7 +31,7 @@ import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
 import { hideStartMenu, setStartMenuReconnecting, startMenu, type PlayMode } from "./ui/startMenu";
-import { clerkAuthCallbackPending, loadClerk } from "./auth/clerk";
+import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
 applyPaletteToDocument();
@@ -45,11 +45,6 @@ startMenu(bootSession, resumeSession);
 async function resumeSession(): Promise<void> {
   addLog(`server, ${colyseusRegions().map((region) => `${region.id} ${region.url}`).join(" | ")}`);
   await loadClerk();
-  if (clerkAuthCallbackPending()) {
-    addLog("auth, clerk callback pending, skip auto-resume");
-    setStartMenuReconnecting(false);
-    return;
-  }
   const room = await tryReconnect();
   if (!room) {
     setStartMenuReconnecting(false);
