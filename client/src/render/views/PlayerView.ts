@@ -210,7 +210,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     resolution: Math.max(2, (window.devicePixelRatio || 1) * 2),
     roundPixels: true,
     style: {
-      fontFamily: "Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, sans-serif",
+      fontFamily: "Segoe UI Emoji, Apple Color Emoji, Noto Color Emoji, Twemoji Mozilla, sans-serif",
       fontSize: 10 * zoom,
     },
   });
@@ -489,8 +489,12 @@ function layoutSpeechBubble(view: PlayerView): void {
   const h = Math.max(14, view.chat.height + padY * 2);
   view.chat.position.set(w / 2, h / 2);
   view.chatBg.clear();
-  view.chatBg.roundRect(0, 0, w, h, 5).fill({ color: 0xfffbeb, alpha: 0.95 }).stroke({ width: 1, color: 0x57534e });
-  view.chatBg.moveTo(5, h).lineTo(-1, h + 5).lineTo(11, h).fill({ color: 0xfffbeb, alpha: 0.95 });
+  view.chatBg.roundRect(0, 0, w, h, 5).fill({ color: PALETTE.ui.bg, alpha: 0.55 }).stroke({
+    width: 1,
+    color: PALETTE.ui.border,
+    alpha: 0.45,
+  });
+  view.chatBg.moveTo(6, h).lineTo(8, h + 2).lineTo(10, h).fill({ color: PALETTE.ui.bg, alpha: 0.55 });
   const barY = (view.hpFill as Graphics & { barY?: number }).barY ?? -28;
   view.chatBubble.position.set(PLAYER_RADIUS * 0.35, barY - h + 10);
 }
