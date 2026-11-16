@@ -9,7 +9,6 @@ export const BIPED_RIG = {
   pukerHeadSrcH: 145,
   bodySrcW: 122,
   bodySrcH: 91,
-  boomerBodySrcW: 139,
   headOverlap: 5,
   legInset: 6,
   legW: 10,

@@ -49,7 +49,7 @@ let master: GainNode | undefined;
 let localBus: GainNode | undefined;
 let worldBus: GainNode | undefined;
 let unlocked = false;
-let volume = 0.7;
+let volume = GAME_CONFIG.SFX.DEFAULT_VOLUME;
 let muted = false;
 let listenerX = 0;
 let listenerY = 0;

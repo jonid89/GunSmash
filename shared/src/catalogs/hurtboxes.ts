@@ -36,9 +36,6 @@ function capsuleInBox(box: Aabb): Capsule {
 }
 
 function spriteLocalForType(type: number): LocalBox {
-  if (type === ZombieType.BOOMER) {
-    return bipedLocal(BIPED_RIG.headSrcH, BIPED_RIG.boomerBodySrcW, BIPED_RIG.bodySrcH);
-  }
   if (type === ZombieType.PUKER) {
     return bipedLocal(BIPED_RIG.pukerHeadSrcH);
   }

@@ -600,9 +600,57 @@
   pointer-events: auto;
 }
 #chat-toggle {
+  position: relative;
   width: 1.5rem;
   height: 1.5rem;
   padding: 0;
+}
+#chat-toggle[aria-label]::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  z-index: 8;
+  padding: 3px 7px;
+  transform: translateY(-50%);
+  border: 1px solid var(--ui-border, #3f3f46);
+  border-radius: 4px;
+  background: rgba(15, 15, 18, 0.96);
+  color: var(--ui-text, #e8e8ed);
+  font-size: 0.6875em;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0s linear 0.12s;
+}
+#chat-toggle[aria-label]::before {
+  content: "";
+  position: absolute;
+  left: calc(100% + 6px);
+  top: 50%;
+  z-index: 9;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%) rotate(45deg);
+  border-bottom: 1px solid var(--ui-border, #3f3f46);
+  border-left: 1px solid var(--ui-border, #3f3f46);
+  background: rgba(15, 15, 18, 0.96);
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0s linear 0.12s;
+}
+#chat-toggle[aria-label]:hover::after,
+#chat-toggle[aria-label]:hover::before,
+#chat-toggle[aria-label]:focus-visible::after,
+#chat-toggle[aria-label]:focus-visible::before {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0.2s, 0s;
 }
 #chat-toggle.dock-notify {
   border-color: var(--ui-notify, var(--accent-gold, #facc15));

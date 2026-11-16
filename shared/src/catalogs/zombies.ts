@@ -206,8 +206,7 @@ function playerCollisionHeight(): number {
 function zombieSpriteWorldHeight(type: number): number {
   const def = zombieDef(type);
   const headSrcH = def.id === "puker" ? BIPED_RIG.pukerHeadSrcH : BIPED_RIG.headSrcH;
-  const bodySrcW = def.id === "boomer" ? BIPED_RIG.boomerBodySrcW : BIPED_RIG.bodySrcW;
-  return bipedSpriteWorldHeight(zombieVisualScale(type), headSrcH, bodySrcW);
+  return bipedSpriteWorldHeight(zombieVisualScale(type), headSrcH);
 }
 
 function zombieCollisionHeight(type: number): number {

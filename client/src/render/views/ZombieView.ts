@@ -740,15 +740,13 @@ function lookForType(type: number): ZombieLook {
       skinTint: PALETTE.zombie.skin,
       scale: zombieVisualScale(type),
       legTint: PALETTE.zombie.skin,
-      sourceScaleBody: true,
+      sourceScaleBody: false,
       extraLegPair: false,
       tintLegs: true,
       tiltBackLeg: true,
       walkStep: WALK_STEP * 1.35,
       explodes: true,
       leg: "zombieBoomer_leg.png",
-      bodyLift: 6,
-      headOverlap: 4,
       handWalkRot: 0.16,
     };
   }
