@@ -1,16 +1,18 @@
 
-Sign up with email, resetted the game? cannot go back to the game ???
 
-
-bigger quest icons
-Notification on Quests Tab
+Feedback button?
 
 More Zombies. not too much necessarily.
 
 day and night 50 seconds?
 
 
-game chat?
+Make zombies appear in different positions so they don't just push each other.
+
+Default game volume lower
+Less zombie attack sounds or more diversity.
+
+
 
 
 clock icon.
@@ -121,20 +123,15 @@ Later:
 New Zombie: Zombie Bird. It flies. Does a lot of damage. Can only be attacked by range weapons and range towers.
 New Zombie: Zombie Spider. Similar to dogs but smaller.
 Later-Later:
-New Zombie: Necromancer. Stops at a large range and makes Skeletons appear. (Avoid farming?)
 New Zombie: Spider Mom. On death, small spiders come out of it.
 
 
 Bosses
 Later:
-New Zombie: Big Spider Mom - fires on range. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 40. Configurable on GameConfig.
-New Zombie: Zombie Wyvern. It flies. Does a lot of damage. Can only be attacked by range weapons and towers. Appears on Wave 50.
 
-
-UI
-Later:
-- Simple logs without background (player joined party, party player left, party player died)
-
+New Zombie: Necromancer. Stops at a large range and makes Skeletons appear. (Avoid farming?)
+New Zombie: Big Spider Mom - fires on range. Like Spider Mom but much stronger. On death Spider Moms come out. Appears on Wave 25. Configurable on GameConfig.
+New Zombie: Zombie Wyvern. It flies. Does a lot of damage. Can only be attacked by range weapons and towers. Appears on Wave 30.
 
 
 

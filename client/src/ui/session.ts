@@ -13,6 +13,7 @@ import { startBuildingContext } from "./buildingContext";
 import { startChat } from "./chat";
 import { startOnboarding } from "./tutorial";
 import { startInviteButton } from "./invite";
+import { startPartyFeed } from "./partyFeed";
 import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
 
@@ -24,6 +25,7 @@ export function startSessionUi(
 ): void {
   startInviteButton(room);
   startRankings(room);
+  startPartyFeed(room);
   startTeamHud(room);
   startAuth(room);
   startLooks(room);
