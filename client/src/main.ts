@@ -31,6 +31,7 @@ import { startSessionUi } from "./ui/session";
 import { startAudio } from "./audio";
 import { startAudioControls } from "./ui/audioControls";
 import { hideStartMenu, setStartMenuReconnecting, startMenu, type PlayMode } from "./ui/startMenu";
+import { startMenuBackdrop } from "./ui/startBackdrop";
 import { loadClerk } from "./auth/clerk";
 import type { Room } from "@colyseus/sdk";
 
@@ -40,6 +41,7 @@ startEventLog();
 startAudio();
 startAudioControls();
 void loadClerk();
+startMenuBackdrop();
 startMenu(bootSession, resumeSession);
 
 async function resumeSession(): Promise<void> {
