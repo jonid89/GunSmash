@@ -21,7 +21,7 @@ export const WORLD = {
 export const VIEW = {
   ZOOM: 2.3,
   /** Wider view on phones so more of the map fits. */
-  mobileZoom: 1.4,
+  mobileZoom: 1.25,
 } as const;
 
 export const RESOURCES = {

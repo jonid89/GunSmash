@@ -29,10 +29,10 @@ body.mobile-controls #building-context {
   touch-action: none;
 }
 #mobile-stick {
-  left: max(var(--hud-inset-bottom), env(safe-area-inset-left, 0px));
-  bottom: 11.6rem;
-  width: 6.4rem;
-  height: 6.4rem;
+  left: max(2.6rem, env(safe-area-inset-left, 0px));
+  bottom: 12.4rem;
+  width: 8rem;
+  height: 8rem;
 }
 #mobile-stick-base,
 #mobile-stick-knob {
@@ -58,47 +58,47 @@ body.mobile-controls #building-context {
   border-color: transparent;
 }
 .mobile-stick-arrow.up {
-  top: 0.42rem;
+  top: 0.5rem;
   left: 50%;
   transform: translateX(-50%);
-  border-width: 0 0.38rem 0.55rem;
+  border-width: 0 0.46rem 0.68rem;
   border-bottom-color: rgba(232, 232, 237, 0.55);
 }
 .mobile-stick-arrow.down {
-  bottom: 0.42rem;
+  bottom: 0.5rem;
   left: 50%;
   transform: translateX(-50%);
-  border-width: 0.55rem 0.38rem 0;
+  border-width: 0.68rem 0.46rem 0;
   border-top-color: rgba(232, 232, 237, 0.55);
 }
 .mobile-stick-arrow.left {
-  left: 0.42rem;
+  left: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-  border-width: 0.38rem 0.55rem 0.38rem 0;
+  border-width: 0.46rem 0.68rem 0.46rem 0;
   border-right-color: rgba(232, 232, 237, 0.55);
 }
 .mobile-stick-arrow.right {
-  right: 0.42rem;
+  right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-  border-width: 0.38rem 0 0.38rem 0.55rem;
+  border-width: 0.46rem 0 0.46rem 0.68rem;
   border-left-color: rgba(232, 232, 237, 0.55);
 }
 #mobile-stick-knob {
   left: 50%;
   top: 50%;
-  width: 2.55rem;
-  height: 2.55rem;
+  width: 3.2rem;
+  height: 3.2rem;
   border: 2px solid rgba(232, 232, 237, 0.55);
   background: rgba(39, 39, 42, 0.78);
   transform: translate(-50%, -50%);
 }
 #mobile-action {
-  right: max(3.4rem, env(safe-area-inset-right, 0px));
-  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem + 3.5rem);
-  width: 4.4rem;
-  height: 4.4rem;
+  right: max(5.4rem, env(safe-area-inset-right, 0px));
+  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem + 4.4rem);
+  width: 5.6rem;
+  height: 5.6rem;
   margin: 0;
   padding: 0;
   border: 2px solid rgba(232, 232, 237, 0.4);
@@ -106,7 +106,7 @@ body.mobile-controls #building-context {
   background: rgba(15, 15, 18, 0.42);
   color: var(--ui-text, #e8e8ed);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }

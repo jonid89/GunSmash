@@ -131,12 +131,13 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "POTION" && potionCount <= 0) {
     return;
   }
-  if (tool === activeTool) {
+  const already = tool === activeTool && hotbarMode === "WEAPONS";
+  if (already) {
     return;
   }
   activeTool = tool;
+  setHotbarMode("WEAPONS");
   playLocal(SFX.equip);
-  syncHotbarChrome();
 }
 
 export function setSwordUnlocked(unlocked: boolean): void {
