@@ -5,12 +5,14 @@ let appliedSize = 0;
 
 export function startUiScale(): void {
   applyAll();
-  collapseBrowserChrome();
   window.addEventListener("resize", applyAll);
-  window.addEventListener("orientationchange", onOrientation);
+  window.addEventListener("orientationchange", applyAll);
+  window.matchMedia("(orientation: portrait)").addEventListener("change", applyAll);
+  window.matchMedia("(pointer: coarse)").addEventListener("change", applyAll);
+  window.matchMedia("(hover: none)").addEventListener("change", applyAll);
   window.visualViewport?.addEventListener("resize", applyAll);
   window.visualViewport?.addEventListener("scroll", applyAll);
-  window.addEventListener("pointerdown", collapseBrowserChrome, { passive: true });
+  window.addEventListener("pointerdown", lockLandscape, { passive: true });
 }
 
 export function syncUiScale(): void {
@@ -27,6 +29,7 @@ export function hudRootPx(): number {
 function applyAll(): void {
   applyViewportFrame();
   document.body.classList.toggle("mobile-ui", isCompactHud());
+  document.body.classList.toggle("needs-landscape", needsLandscape());
   applyUiScale();
 }
 
@@ -51,15 +54,19 @@ function applyViewportFrame(): void {
   shell.style.height = `${height}px`;
 }
 
-function onOrientation(): void {
-  applyAll();
-  window.setTimeout(collapseBrowserChrome, 150);
+function lockLandscape(): void {
+  if (!devicePrefersMobile()) {
+    return;
+  }
+  const orientation = screen.orientation;
+  if (!orientation || typeof orientation.lock !== "function") {
+    return;
+  }
+  void orientation.lock("landscape").catch(() => undefined);
 }
 
-function collapseBrowserChrome(): void {
-  const visualH = window.visualViewport?.height ?? window.innerHeight;
-  const extra = Math.max(1, Math.round(window.innerHeight - visualH));
-  window.scrollTo(0, extra);
+function needsLandscape(): boolean {
+  return devicePrefersMobile() && window.matchMedia("(orientation: portrait)").matches;
 }
 
 function applyUiScale(): void {

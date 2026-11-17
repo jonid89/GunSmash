@@ -16,6 +16,12 @@
   </head>
   <body>
     <div id="app-shell">
+    <div id="rotate-prompt">
+      <div id="rotate-prompt-card">
+        <span id="rotate-prompt-icon" aria-hidden="true"></span>
+        <p>Turn your phone sideways</p>
+      </div>
+    </div>
     <div id="start-menu">
       <canvas id="start-menu-scene" aria-hidden="true"></canvas>
       <div id="start-menu-card">
@@ -172,8 +178,8 @@
       <div id="controls-hint-body">
         <div id="auth-controls" class="settings-section">
           <div id="auth-controls-row">
-            <button type="button" id="login-open" class="auth-login">Sign Up / Log In</button>
-            <button type="button" id="account-open" class="auth-account" hidden>Manage Account</button>
+            <button type="button" id="login-open" class="auth-login">👤 Sign Up / Log In</button>
+            <button type="button" id="account-open" class="auth-account" hidden>👤 Manage Account</button>
             <button type="button" id="controls-hint-close" aria-label="Close settings">✖️</button>
           </div>
           <p id="auth-privacy">Your email is strictly used for authentication. We never share your data or send spam.</p>
@@ -213,20 +219,26 @@
     <div id="auth-needed" hidden>Need Log-in</div>
     <div id="looks-tip" hidden></div>
     <div id="top-right">
-      <button type="button" id="invite-copy">
-        <svg class="invite-link-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-          <path
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.6"
-            stroke-linecap="round"
-            d="M6.4 9.6a3.2 3.2 0 0 0 4.53.13l1.6-1.6a3.2 3.2 0 0 0-4.53-4.53L7.2 4.4M9.6 6.4a3.2 3.2 0 0 0-4.53-.13l-1.6 1.6a3.2 3.2 0 1 0 4.53 4.53L8.8 11.6"
-          />
-        </svg>
-        <span id="invite-copy-label">Copy Invite Link</span>
+      <button type="button" id="fullscreen-toggle" aria-pressed="false">
+        <span class="fullscreen-open">↕️ Full Screen</span>
+        <span class="fullscreen-close">✖️ Close Full Screen</span>
       </button>
-      <button type="button" id="hud-login-open" class="auth-login">Sign Up / Log In</button>
-      <button type="button" id="hud-account-open" class="auth-account" hidden>Manage Account</button>
+      <div id="top-right-row">
+        <button type="button" id="invite-copy">
+          <svg class="invite-link-icon" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+            <path
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              d="M6.4 9.6a3.2 3.2 0 0 0 4.53.13l1.6-1.6a3.2 3.2 0 0 0-4.53-4.53L7.2 4.4M9.6 6.4a3.2 3.2 0 0 0-4.53-.13l-1.6 1.6a3.2 3.2 0 1 0 4.53 4.53L8.8 11.6"
+            />
+          </svg>
+          <span id="invite-copy-label">Copy Invite Link</span>
+        </button>
+        <button type="button" id="hud-login-open" class="auth-login">👤 Sign Up / Log In</button>
+        <button type="button" id="hud-account-open" class="auth-account" hidden>👤 Manage Account</button>
+      </div>
     </div>
     <div id="cycle-stack">
       <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
@@ -335,7 +347,7 @@
       </div>
       <div id="looks-header-actions">
         <button type="button" id="looks-login">Log In</button>
-        <button type="button" id="looks-account" hidden>Manage Account</button>
+        <button type="button" id="looks-account" hidden>👤 Manage Account</button>
       </div>
       <div id="looks-content"></div>
     </aside>

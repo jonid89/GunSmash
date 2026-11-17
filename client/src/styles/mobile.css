@@ -1,3 +1,45 @@
+#rotate-prompt {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--grass, #568440);
+  color: var(--ui-text, #e8e8ed);
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+body.needs-landscape #rotate-prompt {
+  display: flex;
+}
+#rotate-prompt-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: 28px 24px;
+  border: 1px solid var(--ui-border, #4a4e69);
+  border-radius: 14px;
+  background: var(--ui-panel, #2b2d42);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+#rotate-prompt-card p {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#rotate-prompt-icon {
+  width: 3.4rem;
+  height: 5.2rem;
+  border: 3px solid var(--accent-gold, #facc15);
+  border-radius: 0.55rem;
+  transform: rotate(-90deg);
+  box-shadow: inset 0 -0.45rem 0 rgba(250, 204, 21, 0.35);
+}
 #mobile-hud {
   display: none;
 }

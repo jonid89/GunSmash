@@ -19,9 +19,7 @@ html {
   font-size: 24px;
   margin: 0;
   height: 100%;
-  min-height: calc(100dvh + 1px);
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--ui-bg, #141418);
   color: var(--ui-text, #e8e8ed);
   font-family:

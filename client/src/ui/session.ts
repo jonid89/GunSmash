@@ -13,6 +13,7 @@ import { startBuildingContext } from "./buildingContext";
 import { startChat } from "./chat";
 import { startOnboarding } from "./tutorial";
 import { startInviteButton } from "./invite";
+import { startFullscreenButton } from "./fullscreen";
 import { startPartyFeed } from "./partyFeed";
 import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
@@ -23,6 +24,7 @@ export function startSessionUi(
   world: Container,
   fx: Container,
 ): void {
+  startFullscreenButton();
   startInviteButton(room);
   startRankings(room);
   startPartyFeed(room);
