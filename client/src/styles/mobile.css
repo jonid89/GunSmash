@@ -1,0 +1,129 @@
+#mobile-hud {
+  display: none;
+}
+body.in-session.mobile-controls #mobile-hud {
+  display: block;
+}
+body.mobile-controls {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+body.mobile-controls #start-menu,
+body.mobile-controls #impressum-modal,
+body.mobile-controls #controls-hint,
+body.mobile-controls #shop,
+body.mobile-controls #looks,
+body.mobile-controls #quests,
+body.mobile-controls #library,
+body.mobile-controls #chat-panel,
+body.mobile-controls #building-context {
+  touch-action: pan-y;
+}
+#mobile-stick,
+#mobile-action {
+  position: fixed;
+  z-index: 7;
+  pointer-events: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+#mobile-stick {
+  left: max(16px, env(safe-area-inset-left));
+  bottom: 11.6rem;
+  width: 6.4rem;
+  height: 6.4rem;
+}
+#mobile-stick-base,
+#mobile-stick-knob {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+}
+#mobile-stick-base {
+  inset: 0;
+  border: 2px solid rgba(232, 232, 237, 0.28);
+  background: rgba(15, 15, 18, 0.28);
+}
+#mobile-stick-arrows {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.mobile-stick-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-color: transparent;
+}
+.mobile-stick-arrow.up {
+  top: 0.42rem;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 0 0.38rem 0.55rem;
+  border-bottom-color: rgba(232, 232, 237, 0.55);
+}
+.mobile-stick-arrow.down {
+  bottom: 0.42rem;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 0.55rem 0.38rem 0;
+  border-top-color: rgba(232, 232, 237, 0.55);
+}
+.mobile-stick-arrow.left {
+  left: 0.42rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 0.38rem 0.55rem 0.38rem 0;
+  border-right-color: rgba(232, 232, 237, 0.55);
+}
+.mobile-stick-arrow.right {
+  right: 0.42rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border-width: 0.38rem 0 0.38rem 0.55rem;
+  border-left-color: rgba(232, 232, 237, 0.55);
+}
+#mobile-stick-knob {
+  left: 50%;
+  top: 50%;
+  width: 2.55rem;
+  height: 2.55rem;
+  border: 2px solid rgba(232, 232, 237, 0.55);
+  background: rgba(39, 39, 42, 0.78);
+  transform: translate(-50%, -50%);
+}
+#mobile-action {
+  right: max(3.4rem, env(safe-area-inset-right));
+  bottom: calc(8.333rem + 0.5rem + 0.333rem + 3.5rem);
+  width: 4.4rem;
+  height: 4.4rem;
+  margin: 0;
+  padding: 0;
+  border: 2px solid rgba(232, 232, 237, 0.4);
+  border-radius: 50%;
+  background: rgba(15, 15, 18, 0.42);
+  color: var(--ui-text, #e8e8ed);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+#mobile-action.held {
+  border-color: var(--accent-gold, #facc15);
+  background: rgba(63, 63, 34, 0.72);
+}
+#mobile-controls-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+#mobile-controls-toggle {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--accent-gold, #facc15);
+}

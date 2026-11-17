@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <title>Nomad Fort</title>
     <link rel="icon" type="image/png" href="/logo.png" />
     <meta property="og:title" content="Nomad Fort" />
@@ -149,6 +149,19 @@
       </div>
       </div>
     </div>
+    <div id="mobile-hud">
+      <div id="mobile-stick" aria-label="Move">
+        <div id="mobile-stick-base"></div>
+        <div id="mobile-stick-arrows" aria-hidden="true">
+          <span class="mobile-stick-arrow up"></span>
+          <span class="mobile-stick-arrow right"></span>
+          <span class="mobile-stick-arrow down"></span>
+          <span class="mobile-stick-arrow left"></span>
+        </div>
+        <div id="mobile-stick-knob"></div>
+      </div>
+      <button type="button" id="mobile-action" aria-label="Use tool">Use</button>
+    </div>
     <div id="boss-hud" hidden></div>
     <div id="controls-hint" hidden>
       <div id="controls-hint-body">
@@ -167,6 +180,10 @@
         </div>
         <div id="settings-controls" class="settings-section">
           <strong>Controls</strong>
+          <label id="mobile-controls-label">
+            <input id="mobile-controls-toggle" type="checkbox" />
+            Mobile controls
+          </label>
           <div>WASD - move</div>
           <div>Left click - attack, harvest, or repair</div>
           <div>Q - building mode; left click to place</div>

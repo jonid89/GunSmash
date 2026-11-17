@@ -442,9 +442,10 @@
   left: 50%;
   z-index: 20;
   display: flex;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 10px;
-  max-width: min(21.667rem, calc(100vw - 15rem));
+  max-width: min(21.667rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 24px);
   padding: 10px 12px;
   transform: translateX(-50%);
   border: 1px solid var(--ui-border, #3f3f46);
@@ -453,14 +454,21 @@
   font-size: 0.75em;
   line-height: 1.45;
   pointer-events: auto;
+  overflow: hidden;
 }
 #controls-hint[hidden] {
   display: none;
 }
 #controls-hint-body {
   min-width: 0;
+  min-height: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 #controls-hint-body .settings-section {
   padding: 8px 0;

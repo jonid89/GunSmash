@@ -12,7 +12,7 @@ export function startAudioControls(): () => void {
     if (!(button instanceof HTMLButtonElement) || button.disabled) {
       return;
     }
-    if (button.closest("#hotbar")) {
+    if (button.closest("#hotbar") || button.closest("#mobile-hud")) {
       return;
     }
     if (isCloseButton(button)) {

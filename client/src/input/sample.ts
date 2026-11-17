@@ -33,12 +33,21 @@ import { playLocal, SFX } from "../audio";
 import { canPlaceBuildingAt, placeFailReason } from "../render/buildRules";
 import { findPlayerView } from "../render/views/PlayerView";
 import { predictLocalCombat } from "../render/shotVfx";
+import {
+  getMobileMove,
+  isMobileActionHeld,
+  isMobileControlsEnabled,
+  isMobileHudTarget,
+} from "../ui/mobileControls";
 
 const pressed = new Set<string>();
 const GRID_SIZE = GAME_CONFIG.WORLD.GRID_SIZE;
 let previewCell = { x: 0, y: 0 };
 let pointerX = window.innerWidth / 2;
 let pointerY = window.innerHeight / 2;
+let lastAim = 0;
+const LONG_PRESS_MS = 450;
+const LONG_PRESS_SLOP = 14;
 
 export function getBuildPreviewCell(): { x: number; y: number } {
   return previewCell;
@@ -107,15 +116,17 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
 
   let seq = 0;
   let lastSent: PlayerInput | undefined;
+  let longPressTimer = 0;
+  let longPressOrigin = { x: 0, y: 0 };
   const flushInput = (combat: boolean): void => {
     const { moveX, moveY } = sampleMove();
-    const usingTool = toolHeld || pressed.has("Space");
+    const usingTool = toolHeld || pressed.has("Space") || isMobileActionHeld();
     const tool = getActiveTool();
     const input: PlayerInput = {
       seq: seq + 1,
       moveX,
       moveY,
-      aim: aimAtPointer(room, world, pointerX, pointerY),
+      aim: sampleAim(room, world, moveX, moveY),
       isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
       isHarvesting: usingTool && tool === "PICKAXE",
       isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
@@ -249,20 +260,39 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
   const onKeyUp = (event: KeyboardEvent) => {
     pressed.delete(event.code);
   };
+  const clearLongPress = () => {
+    if (longPressTimer) {
+      window.clearTimeout(longPressTimer);
+      longPressTimer = 0;
+    }
+  };
   const onPointerMove = (event: PointerEvent) => {
+    if (isMobileHudTarget(event.target)) {
+      return;
+    }
     pointerX = event.clientX;
     pointerY = event.clientY;
     pointerCell();
+    if (longPressTimer) {
+      const dx = event.clientX - longPressOrigin.x;
+      const dy = event.clientY - longPressOrigin.y;
+      if (dx * dx + dy * dy > LONG_PRESS_SLOP * LONG_PRESS_SLOP) {
+        clearLongPress();
+      }
+    }
     if (!isPainting || (event.buttons & 1) === 0) {
       return;
     }
     paintFromPointer(true);
   };
   const onPointerDown = (event: PointerEvent) => {
-    if (isUiTarget(event.target)) {
+    if (isUiTarget(event.target) || isMobileHudTarget(event.target)) {
       return;
     }
     releaseUiFocus();
+    if (isMobileControlsEnabled()) {
+      event.preventDefault();
+    }
     if (event.button === 2) {
       const cell = pointerCell();
       const building = ownedBuildingAt(room, cell.x, cell.y);
@@ -272,6 +302,22 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
       return;
     }
     if (event.button === 0) {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (isMobileControlsEnabled()) {
+        longPressOrigin = { x: event.clientX, y: event.clientY };
+        clearLongPress();
+        longPressTimer = window.setTimeout(() => {
+          longPressTimer = 0;
+          const cell = pointerCell();
+          const building = ownedBuildingAt(room, cell.x, cell.y);
+          if (building) {
+            toolHeld = false;
+            isPainting = false;
+            openBuildingContext(room, building, event.clientX, event.clientY);
+          }
+        }, LONG_PRESS_MS);
+      }
       if (getHotbarMode() === "BUILDINGS") {
         lastPaintCell = undefined;
         closeBuildingContext();
@@ -295,11 +341,13 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
   };
   const onPointerUp = (event: PointerEvent) => {
-    if (event.button === 0) {
-      toolHeld = false;
-      isPainting = false;
-      lastPaintCell = undefined;
+    if (event.button !== 0 && event.pointerType !== "touch") {
+      return;
     }
+    clearLongPress();
+    toolHeld = false;
+    isPainting = false;
+    lastPaintCell = undefined;
   };
   const onContextMenu = (event: Event) => {
     event.preventDefault();
@@ -309,6 +357,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     toolHeld = false;
     isPainting = false;
     lastPaintCell = undefined;
+    clearLongPress();
   };
 
   window.addEventListener("keydown", onKeyDown);
@@ -316,6 +365,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
   window.addEventListener("pointermove", onPointerMove);
   window.addEventListener("pointerdown", onPointerDown);
   window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerUp);
   window.addEventListener("contextmenu", onContextMenu);
   window.addEventListener("blur", onBlur);
 
@@ -330,6 +380,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerdown", onPointerDown);
     window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerUp);
     window.removeEventListener("contextmenu", onContextMenu);
     window.removeEventListener("blur", onBlur);
     pressed.clear();
@@ -430,12 +481,26 @@ function sampleMove(): { moveX: number; moveY: number } {
   if (pressed.has("KeyS")) {
     moveY += 1;
   }
+  const stick = getMobileMove();
+  moveX += stick.moveX;
+  moveY += stick.moveY;
 
   const length = Math.hypot(moveX, moveY);
   if (length > 1) {
     return { moveX: moveX / length, moveY: moveY / length };
   }
   return { moveX, moveY };
+}
+
+function sampleAim(room: Room, world: Container, moveX: number, moveY: number): number {
+  if (!isMobileControlsEnabled()) {
+    lastAim = aimAtPointer(room, world, pointerX, pointerY);
+    return lastAim;
+  }
+  if (moveX !== 0 || moveY !== 0) {
+    lastAim = Math.atan2(moveY, moveX);
+  }
+  return lastAim;
 }
 
 function sameInput(a: PlayerInput, b: PlayerInput): boolean {
