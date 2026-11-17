@@ -1,7 +1,7 @@
 #hud-top-left {
   position: fixed;
-  top: 8px;
-  left: 12px;
+  top: max(var(--hud-inset-top), env(safe-area-inset-top, 0px));
+  left: max(var(--hud-inset), env(safe-area-inset-left, 0px));
   z-index: 1;
   display: flex;
   flex-direction: column;
@@ -90,8 +90,8 @@
 }
 #hud-bottom-left {
   position: fixed;
-  left: 12px;
-  bottom: 16px;
+  left: max(var(--hud-inset), env(safe-area-inset-left, 0px));
+  bottom: max(var(--hud-inset-bottom), env(safe-area-inset-bottom, 0px));
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -276,8 +276,8 @@
 }
 #cycle-stack {
   position: fixed;
-  right: 0.5rem;
-  bottom: calc(8.333rem + 0.5rem + 0.333rem);
+  right: max(var(--hud-edge), env(safe-area-inset-right, 0px));
+  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem);
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -305,7 +305,7 @@
 }
 #boss-hud {
   position: fixed;
-  top: 12px;
+  top: var(--hud-inset);
   left: 50%;
   z-index: 3;
   display: flex;
@@ -390,8 +390,8 @@
 }
 #top-right {
   position: fixed;
-  top: 12px;
-  right: 12px;
+  top: max(var(--hud-inset), env(safe-area-inset-top, 0px));
+  right: max(var(--hud-inset), env(safe-area-inset-right, 0px));
   z-index: 2;
   display: flex;
   align-items: center;
@@ -438,14 +438,14 @@
 }
 #controls-hint {
   position: fixed;
-  top: 12px;
+  top: var(--hud-inset);
   left: 50%;
   z-index: 20;
   display: flex;
   align-items: stretch;
   gap: 10px;
-  max-width: min(21.667rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 24px);
+  max-width: min(21.667rem, calc(100% - 2rem));
+  max-height: calc(100% - 24px);
   padding: 10px 12px;
   transform: translateX(-50%);
   border: 1px solid var(--ui-border, #3f3f46);

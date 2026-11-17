@@ -58,7 +58,8 @@ export function getMoveAxes(): { moveX: number; moveY: number } {
 }
 
 export function getPointerAim(room: Room, world: Container): number {
-  return aimAtPointer(room, world, pointerX, pointerY);
+  const { moveX, moveY } = sampleMove();
+  return sampleAim(room, world, moveX, moveY);
 }
 
 export function startInputDispatch(room: Room, world: Container, fx: Container): () => void {

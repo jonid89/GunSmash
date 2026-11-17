@@ -29,7 +29,7 @@ body.mobile-controls #building-context {
   touch-action: none;
 }
 #mobile-stick {
-  left: max(16px, env(safe-area-inset-left));
+  left: max(var(--hud-inset-bottom), env(safe-area-inset-left, 0px));
   bottom: 11.6rem;
   width: 6.4rem;
   height: 6.4rem;
@@ -95,8 +95,8 @@ body.mobile-controls #building-context {
   transform: translate(-50%, -50%);
 }
 #mobile-action {
-  right: max(3.4rem, env(safe-area-inset-right));
-  bottom: calc(8.333rem + 0.5rem + 0.333rem + 3.5rem);
+  right: max(3.4rem, env(safe-area-inset-right, 0px));
+  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem + 3.5rem);
   width: 4.4rem;
   height: 4.4rem;
   margin: 0;

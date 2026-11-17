@@ -47,7 +47,8 @@ export function layoutMinimap(
   syncUiScale();
   const root = hudRootPx();
   const size = SIZE_REM * root;
-  const margin = MARGIN_REM * root;
+  const marginRem = document.body.classList.contains("mobile-ui") ? MARGIN_REM / 2 : MARGIN_REM;
+  const margin = marginRem * root;
   map.scale.set(size / DRAW_SIZE);
   map.position.set(viewWidth - size - margin, viewHeight - size - margin);
 }

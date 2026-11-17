@@ -8,6 +8,9 @@
   padding: 24px;
   background: var(--grass, #568440);
 }
+body.mobile-ui #start-menu {
+  padding: 12px;
+}
 #start-menu-scene {
   position: absolute;
   inset: 0;
@@ -263,12 +266,12 @@ body:not(.in-session) #building-context {
   display: none !important;
 }
 body:not(.in-session) #logs-toggle {
-  left: 12px;
-  top: 12px;
+  left: var(--hud-inset);
+  top: var(--hud-inset);
   z-index: 90;
 }
 body:not(.in-session) #logs {
-  left: 12px;
-  top: 52px;
+  left: var(--hud-inset);
+  top: calc(var(--hud-inset) + 40px);
   z-index: 90;
 }

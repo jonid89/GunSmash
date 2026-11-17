@@ -3,13 +3,14 @@ import { PALETTE, toCss } from "./palette";
 
 export async function createPixiApp(): Promise<Application> {
   const app = new Application();
+  const shell = document.getElementById("app-shell");
   await app.init({
     background: toCss(PALETTE.world.canvas),
-    resizeTo: window,
+    resizeTo: shell ?? window,
     antialias: true,
     roundPixels: true,
   });
   app.canvas.style.touchAction = "none";
-  document.body.appendChild(app.canvas);
+  (shell ?? document.body).appendChild(app.canvas);
   return app;
 }

@@ -14,6 +14,8 @@ export const UI = {
   castleGlow: 0xedd8a2,
   castleGlowAlpha: 0.4,
   castleGlowBlur: 10,
+  /** Root px (1rem) on phones / coarse pointers. Smaller than `scale.xs`. */
+  mobileFontSize: 12,
   /**
    * HUD size grades. Largest grade whose minWidth AND minHeight both fit wins.
    * `fontSize` is the root px size (1rem). Large 24 matches the old 150% HUD.

@@ -1,12 +1,27 @@
+:root {
+  --hud-inset: 12px;
+  --hud-inset-top: 8px;
+  --hud-inset-bottom: 16px;
+  --hud-edge: 0.5rem;
+  --vv-top: 0px;
+  --vv-left: 0px;
+  --vv-width: 100%;
+  --vv-height: 100%;
+}
+body.mobile-ui {
+  --hud-inset: 6px;
+  --hud-inset-top: 4px;
+  --hud-inset-bottom: 8px;
+  --hud-edge: 0.25rem;
+}
 html {
   /* Fallback until GAME_CONFIG.UI.scale runs (large = 24px). */
   font-size: 24px;
-}
-html,
-body {
   margin: 0;
   height: 100%;
-  overflow: hidden;
+  min-height: calc(100dvh + 1px);
+  overflow-x: hidden;
+  overflow-y: auto;
   background: var(--ui-bg, #141418);
   color: var(--ui-text, #e8e8ed);
   font-family:
@@ -21,12 +36,25 @@ body {
     emoji;
 }
 body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
   font-size: 1rem;
 }
 canvas {
   display: block;
 }
-body > canvas {
-  position: relative;
+#app-shell {
+  position: fixed;
+  left: var(--vv-left);
+  top: var(--vv-top);
+  width: var(--vv-width);
+  height: var(--vv-height);
+  overflow: hidden;
+  transform: translateZ(0);
+}
+#app-shell > canvas {
+  position: absolute;
+  inset: 0;
   z-index: 0;
 }
