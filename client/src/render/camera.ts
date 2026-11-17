@@ -1,6 +1,13 @@
 import { GAME_CONFIG } from "@nomadfort/shared";
 import type { Application, Container } from "pixi.js";
 
+export function viewZoom(): number {
+  if (document.body.classList.contains("mobile-ui")) {
+    return GAME_CONFIG.VIEW.mobileZoom;
+  }
+  return GAME_CONFIG.VIEW.ZOOM;
+}
+
 export function followWorldTarget(
   world: Container,
   x: number,
@@ -8,7 +15,7 @@ export function followWorldTarget(
   viewWidth: number,
   viewHeight: number,
 ): void {
-  const zoom = GAME_CONFIG.VIEW.ZOOM;
+  const zoom = viewZoom();
   world.scale.set(zoom);
   world.position.set(viewWidth / 2 - x * zoom, viewHeight / 2 - y * zoom);
 }

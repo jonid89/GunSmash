@@ -20,6 +20,8 @@ export const WORLD = {
 /** Client camera only. 1 = 1 world pixel on screen. Raise to zoom in. */
 export const VIEW = {
   ZOOM: 2.3,
+  /** Wider view on phones so more of the map fits. */
+  mobileZoom: 1.4,
 } as const;
 
 export const RESOURCES = {

@@ -16,6 +16,7 @@ import { setPlantDepth } from "../depth";
 import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
 import { makeGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
+import { viewZoom } from "../camera";
 
 export const PLAYER_RADIUS = playerExtent();
 
@@ -164,7 +165,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const hpFill = new Graphics();
   living.addChild(hpFill);
   setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP, barY);
-  const zoom = GAME_CONFIG.VIEW.ZOOM;
+  const zoom = viewZoom();
   const nameTag = new Text({
     text: GAME_CONFIG.PLAYER.DEFAULT_NAME,
     resolution: Math.max(1, window.devicePixelRatio || 1),

@@ -29,7 +29,6 @@ export function hudRootPx(): number {
 function applyAll(): void {
   applyViewportFrame();
   document.body.classList.toggle("mobile-ui", isCompactHud());
-  document.body.classList.toggle("needs-landscape", needsLandscape());
   applyUiScale();
 }
 
@@ -63,10 +62,6 @@ function lockLandscape(): void {
     return;
   }
   void orientation.lock("landscape").catch(() => undefined);
-}
-
-function needsLandscape(): boolean {
-  return devicePrefersMobile() && window.matchMedia("(orientation: portrait)").matches;
 }
 
 function applyUiScale(): void {
