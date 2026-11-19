@@ -29,8 +29,8 @@ body.mobile-controls #building-context {
   touch-action: none;
 }
 #mobile-stick {
-  left: max(2.6rem, env(safe-area-inset-left, 0px));
-  bottom: 12.4rem;
+  left: max(3.5rem, env(safe-area-inset-left, 0px));
+  bottom: 11rem;
   width: 8rem;
   height: 8rem;
 }
@@ -95,10 +95,10 @@ body.mobile-controls #building-context {
   transform: translate(-50%, -50%);
 }
 #mobile-action {
-  right: max(5.4rem, env(safe-area-inset-right, 0px));
-  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem + 4.4rem);
-  width: 5.6rem;
-  height: 5.6rem;
+  right: max(5rem, env(safe-area-inset-right, 0px));
+  bottom: calc(8.333rem + var(--hud-edge) + 0.333rem + 3rem);
+  width: 7rem;
+  height: 7rem;
   margin: 0;
   padding: 0;
   border: 2px solid rgba(232, 232, 237, 0.4);
