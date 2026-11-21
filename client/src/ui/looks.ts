@@ -5,14 +5,18 @@ import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   MESSAGE,
+  armorTint,
   bodyArmorFrame,
   helmetArmorFrame,
+  isGemArmorStyle,
+  isPremiumArmorStyle,
   listArmorStyles,
   listFreeShirtColors,
   listFreeSkinColors,
   listPremiumShirtColors,
   listPremiumSkinColors,
   shirtTint,
+  shopGemsCost,
   skinTint,
   type ArmorStyleId,
 } from "@nomadfort/shared";
@@ -20,6 +24,7 @@ import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_LOOKS_FIELDS } from "../net/schemaMaps";
 import { drawAtlasFrame } from "../render/visualRegistry";
 import { hideNeedsLogin, refreshAuth } from "./auth";
+import { paintCostButton } from "./costIcons";
 import { closeOtherDockPanels, syncDockButtons } from "./dock";
 
 type LooksPlayer = {
@@ -28,16 +33,22 @@ type LooksPlayer = {
   bodyArmor?: string;
   helmetArmor?: string;
   armorUnlocked?: boolean;
+  goldArmorUnlocked?: boolean;
   isAuthenticated?: boolean;
+  gems?: number;
 };
 
 const ARMOR_LABELS: Record<ArmorStyleId, string> = {
   none: "None",
   leather: "Leather",
+  basicTunic: "Tunic",
+  basicTunicBlue: "Blue Tunic",
   basicMetal: "Metal",
+  basicGold: "Gold",
 };
 const TIP_LOGIN = "Needs log in";
 const TIP_ARMOR = "Needs unlocking Armor";
+const GOLD_ITEM = "goldarmor";
 const TIP_CLICK_MS = 2200;
 
 export function startLooks(room: Room): () => void {
@@ -57,24 +68,37 @@ export function startLooks(room: Room): () => void {
 
   const render = (): void => {
     const player = room.state.players?.get(room.sessionId) as LooksPlayer | undefined;
+    const authenticated = Boolean(player?.isAuthenticated);
+    const armorUnlocked = Boolean(player?.armorUnlocked);
+    const goldUnlocked = Boolean(player?.goldArmorUnlocked);
+    const gems = player?.gems ?? 0;
+    if (pendingGoldLooks && goldUnlocked) {
+      const pending = pendingGoldLooks;
+      pendingGoldLooks = undefined;
+      if (pending.helmet) {
+        room.send(MESSAGE.SET_LOOKS, { helmet: pending.helmet });
+      }
+      if (pending.body) {
+        room.send(MESSAGE.SET_LOOKS, { body: pending.body });
+      }
+    }
     if (!panel.classList.contains("open")) {
       return;
     }
-    const authenticated = Boolean(player?.isAuthenticated);
-    const armorUnlocked = Boolean(player?.armorUnlocked);
-    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}|${player?.bodyArmor ?? DEFAULT_BODY_ARMOR}|${player?.helmetArmor ?? DEFAULT_HELMET_ARMOR}|${authenticated}|${armorUnlocked}`;
+    const key = `${player?.skinColor ?? DEFAULT_SKIN_COLOR}|${player?.shirtColor ?? DEFAULT_SHIRT_COLOR}|${player?.bodyArmor ?? DEFAULT_BODY_ARMOR}|${player?.helmetArmor ?? DEFAULT_HELMET_ARMOR}|${authenticated}|${armorUnlocked}|${goldUnlocked}|${gems}`;
     if (key === lastKey) {
       return;
     }
     lastKey = key;
     hideNeedsLogin();
     hideLooksTip();
+    hideLooksBuy();
     content.replaceChildren();
     content.append(
       looksSection("Face", "skin", listFreeSkinColors(), listPremiumSkinColors(), player?.skinColor, authenticated, skinTint),
       looksSection("Shirt", "shirt", listFreeShirtColors(), listPremiumShirtColors(), player?.shirtColor, authenticated, shirtTint),
-      armorSection("Helmet", "helmet", player?.helmetArmor, armorUnlocked, authenticated),
-      armorSection("Body", "body", player?.bodyArmor, armorUnlocked, authenticated),
+      armorSection("Helmet", "helmet", player?.helmetArmor, armorUnlocked, authenticated, goldUnlocked),
+      armorSection("Body", "body", player?.bodyArmor, armorUnlocked, authenticated, goldUnlocked),
     );
   };
 
@@ -88,6 +112,7 @@ export function startLooks(room: Room): () => void {
     syncDockButtons();
     if (!next) {
       hideLooksTip();
+      hideLooksBuy();
     }
     if (next) {
       lastKey = "";
@@ -120,9 +145,16 @@ export function startLooks(room: Room): () => void {
     const helmet = button.dataset.looksHelmet;
     const body = button.dataset.looksBody;
     if (button.classList.contains("locked")) {
+      if (button.dataset.lock === "gold") {
+        hideLooksTip();
+        showLooksBuy(button, playerGems(room));
+        return;
+      }
+      hideLooksBuy();
       showLooksTip(button, true);
       return;
     }
+    hideLooksBuy();
     if (skin) {
       room.send(MESSAGE.SET_LOOKS, { skin });
     }
@@ -148,6 +180,7 @@ export function startLooks(room: Room): () => void {
   content.addEventListener("pointerover", onTipOver);
   content.addEventListener("pointerout", onTipOut);
   window.addEventListener("keydown", onKey);
+  bindLooksBuy(room);
 
   return () => {
     toggle.removeEventListener("click", onToggle);
@@ -156,7 +189,9 @@ export function startLooks(room: Room): () => void {
     content.removeEventListener("pointerover", onTipOver);
     content.removeEventListener("pointerout", onTipOut);
     window.removeEventListener("keydown", onKey);
+    unbindLooksBuy();
     hideLooksTip();
+    hideLooksBuy();
   };
 }
 
@@ -252,6 +287,7 @@ function armorSection(
   selected: string | undefined,
   armorUnlocked: boolean,
   authenticated: boolean,
+  goldUnlocked: boolean,
 ): HTMLElement {
   const section = document.createElement("section");
   section.className = "looks-section";
@@ -261,7 +297,7 @@ function armorSection(
   row.className = "looks-swatches";
   const current = selected && listArmorStyles().includes(selected as ArmorStyleId) ? selected : DEFAULT_BODY_ARMOR;
   for (const id of listArmorStyles()) {
-    row.append(armorSwatch(title, kind, id, current, armorUnlocked, authenticated));
+    row.append(armorSwatch(title, kind, id, current, armorUnlocked, authenticated, goldUnlocked));
   }
   section.append(heading, row);
   return section;
@@ -274,21 +310,25 @@ function armorSwatch(
   current: string,
   armorUnlocked: boolean,
   authenticated: boolean,
+  goldUnlocked: boolean,
 ): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "looks-swatch looks-armor-swatch";
   button.dataset[kind === "helmet" ? "looksHelmet" : "looksBody"] = id;
   const needsArmor = id !== "none" && !armorUnlocked;
-  const needsLogin = id === "basicMetal" && !authenticated;
-  const locked = needsArmor || needsLogin;
+  const needsLogin = isPremiumArmorStyle(id) && !authenticated;
+  const needsGold = isGemArmorStyle(id) && authenticated && armorUnlocked && !goldUnlocked;
+  const locked = needsArmor || needsLogin || needsGold;
   button.setAttribute(
     "aria-label",
     needsArmor
       ? `${title} ${ARMOR_LABELS[id]} (needs unlocking Armor)`
       : needsLogin
         ? `${title} ${ARMOR_LABELS[id]} (needs log-in)`
-        : `${title} ${ARMOR_LABELS[id]}`,
+        : needsGold
+          ? `${title} ${ARMOR_LABELS[id]} (buy with gems)`
+          : `${title} ${ARMOR_LABELS[id]}`,
   );
   if (needsArmor) {
     button.dataset.lock = "armor";
@@ -296,9 +336,11 @@ function armorSwatch(
   } else if (needsLogin) {
     button.dataset.lock = "login";
     button.dataset.tip = TIP_LOGIN;
+  } else if (needsGold) {
+    button.dataset.lock = "gold";
   }
   button.classList.toggle("selected", id === current && !locked);
-  button.classList.toggle("premium", id === "basicMetal");
+  button.classList.toggle("premium", isPremiumArmorStyle(id));
   button.classList.toggle("locked", locked);
   const frame = kind === "helmet" ? helmetArmorFrame(id) : bodyArmorFrame(id);
   if (frame) {
@@ -306,7 +348,7 @@ function armorSwatch(
     look.width = 36;
     look.height = 36;
     look.setAttribute("aria-hidden", "true");
-    drawAtlasFrame(look, frame, 36);
+    drawAtlasFrame(look, frame, 36, armorTint(id));
     button.append(look);
   } else {
     button.classList.add("looks-armor-none");
@@ -327,6 +369,7 @@ function showLooksTip(anchor: HTMLElement, hold: boolean): void {
   if (!(tip instanceof HTMLElement) || !text) {
     return;
   }
+  hideLooksBuy();
   tip.textContent = text;
   tip.hidden = false;
   const rect = anchor.getBoundingClientRect();
@@ -355,4 +398,72 @@ function hideLooksTip(force = true): void {
   looksTipHold = false;
   window.clearTimeout(looksTipTimer);
   tip.hidden = true;
+}
+
+let pendingGoldLooks: { helmet?: string; body?: string } | undefined;
+let looksBuyClick: (() => void) | undefined;
+
+function playerGems(room: Room): number {
+  const player = room.state.players?.get(room.sessionId) as LooksPlayer | undefined;
+  return player?.gems ?? 0;
+}
+
+function bindLooksBuy(room: Room): void {
+  const buy = looksBuyButton();
+  if (!buy) {
+    return;
+  }
+  unbindLooksBuy();
+  looksBuyClick = (): void => {
+    if (buy.hidden || buy.disabled) {
+      return;
+    }
+    const helmet = buy.dataset.looksHelmet;
+    const body = buy.dataset.looksBody;
+    pendingGoldLooks = {
+      ...(helmet ? { helmet } : {}),
+      ...(body ? { body } : {}),
+    };
+    room.send(MESSAGE.BUY_ITEM, { item: GOLD_ITEM });
+    hideLooksBuy();
+  };
+  buy.addEventListener("click", looksBuyClick);
+}
+
+function unbindLooksBuy(): void {
+  const buy = looksBuyButton();
+  if (!buy || !looksBuyClick) {
+    return;
+  }
+  buy.removeEventListener("click", looksBuyClick);
+  looksBuyClick = undefined;
+}
+
+function showLooksBuy(anchor: HTMLElement, gems: number): void {
+  const buy = looksBuyButton();
+  if (!buy) {
+    return;
+  }
+  const cost = shopGemsCost(GOLD_ITEM);
+  paintCostButton(buy, "Buy", { gems: cost });
+  buy.disabled = gems < cost;
+  buy.hidden = false;
+  buy.dataset.looksHelmet = anchor.dataset.looksHelmet ?? "";
+  buy.dataset.looksBody = anchor.dataset.looksBody ?? "";
+  const rect = anchor.getBoundingClientRect();
+  buy.style.left = `${rect.left + rect.width / 2}px`;
+  buy.style.top = `${rect.bottom + 6}px`;
+}
+
+function hideLooksBuy(): void {
+  const buy = looksBuyButton();
+  if (!buy) {
+    return;
+  }
+  buy.hidden = true;
+}
+
+function looksBuyButton(): HTMLButtonElement | undefined {
+  const buy = document.getElementById("looks-buy");
+  return buy instanceof HTMLButtonElement ? buy : undefined;
 }

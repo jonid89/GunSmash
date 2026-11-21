@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Spritesheet, Texture } from "pixi.js";
-import { GAME_CONFIG, ResourceType } from "@nomadfort/shared";
+import { armorTint, bodyArmorFrame, GAME_CONFIG, helmetArmorFrame, isTunicArmor, ResourceType } from "@nomadfort/shared";
 import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";
@@ -282,7 +282,7 @@ export function drawHeroFace(
   canvas: HTMLCanvasElement,
   size: number,
   skin: number,
-  helmetFrame?: string,
+  helmetId?: string,
 ): void {
   canvas.width = size;
   canvas.height = size;
@@ -302,7 +302,7 @@ export function drawHeroFace(
   const dx = (size - dw) / 2;
   const dy = (size - dh) / 2;
   drawTintedAtlas(ctx, HERO_AVATAR.head, skin, dx, dy, dw, dh);
-  drawHelmetOverlay(ctx, helmetFrame, dx, dy, dw, dh);
+  drawHelmetOverlay(ctx, helmetId, dx, dy, dw, dh);
 }
 
 export function drawHeroAvatar(
@@ -310,8 +310,8 @@ export function drawHeroAvatar(
   size: number,
   skin: number,
   shirt: number,
-  bodyFrame?: string,
-  helmetFrame?: string,
+  bodyArmorId?: string,
+  helmetArmorId?: string,
 ): void {
   canvas.width = size;
   canvas.height = size;
@@ -352,9 +352,9 @@ export function drawHeroAvatar(
   drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.18, legsY, lW, lH);
   drawTintedAtlas(ctx, HERO_AVATAR.leg, PALETTE.player.legs, bodyX + bW * 0.82 - lW, legsY, lW, lH);
   drawTintedAtlas(ctx, HERO_AVATAR.body, shirt, bodyX, bodyY, bW, bH);
-  drawBodyArmorOverlay(ctx, bodyFrame, bodyX, bodyY, bW);
+  drawBodyArmorOverlay(ctx, bodyArmorId, bodyX, bodyY, bW, headX, hW);
   drawTintedAtlas(ctx, HERO_AVATAR.head, skin, headX, headY, hW, hH);
-  drawHelmetOverlay(ctx, helmetFrame, headX, headY, hW, hH);
+  drawHelmetOverlay(ctx, helmetArmorId, headX, headY, hW, hH);
 }
 
 /** Tower body plus weapon / crystal / weapon base. No ribbon. Fits in `size`. */
@@ -591,11 +591,14 @@ export function drawFireballIcon(canvas: HTMLCanvasElement, size = 36): void {
 
 function drawBodyArmorOverlay(
   ctx: CanvasRenderingContext2D,
-  frame: string | undefined,
+  id: string | undefined,
   bodyX: number,
   bodyY: number,
   bodyW: number,
+  headX: number,
+  headW: number,
 ): void {
+  const frame = bodyArmorFrame(id);
   if (!frame) {
     return;
   }
@@ -603,18 +606,22 @@ function drawBodyArmorOverlay(
   if (armor.width <= 0) {
     return;
   }
-  const ah = bodyW * (armor.height / armor.width);
-  drawAtlasRect(ctx, frame, bodyX, bodyY, bodyW, ah);
+  const tunic = isTunicArmor(id);
+  const width = tunic ? headW : bodyW;
+  const x = tunic ? headX : bodyX;
+  const ah = width * (armor.height / armor.width);
+  drawTintedAtlas(ctx, frame, armorTint(id), x, bodyY, width, ah);
 }
 
 function drawHelmetOverlay(
   ctx: CanvasRenderingContext2D,
-  frame: string | undefined,
+  id: string | undefined,
   headX: number,
   headY: number,
   headW: number,
   headH: number,
 ): void {
+  const frame = helmetArmorFrame(id);
   if (!frame) {
     return;
   }
@@ -622,8 +629,14 @@ function drawHelmetOverlay(
   if (helmet.width <= 0) {
     return;
   }
+  const tint = armorTint(id);
+  if (isTunicArmor(id)) {
+    const hh = headW * (helmet.height / helmet.width);
+    drawTintedAtlas(ctx, frame, tint, headX, headY, headW, hh);
+    return;
+  }
   const hh = headW * (helmet.height / helmet.width);
-  drawAtlasRect(ctx, frame, headX, headY + headH - hh, headW, hh);
+  drawTintedAtlas(ctx, frame, tint, headX, headY + headH - hh, headW, hh);
 }
 
 function drawAtlasRect(

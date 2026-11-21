@@ -288,6 +288,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.spearUnlocked = false;
     player.staffUnlocked = false;
     player.armorUnlocked = false;
+    player.goldArmorUnlocked = false;
     player.potions = 0;
     player.pickaxeLevel = 1;
     player.bowLevel = 1;

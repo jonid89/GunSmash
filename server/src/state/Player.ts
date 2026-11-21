@@ -45,6 +45,7 @@ export const Player = schema(
     spearUnlocked: t.boolean().view(),
     staffUnlocked: t.boolean().view(),
     armorUnlocked: t.boolean().view(),
+    goldArmorUnlocked: t.boolean().view(),
     potions: t.uint8(),
     pickaxeLevel: t.uint8(),
     bowLevel: t.uint8(),

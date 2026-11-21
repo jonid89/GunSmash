@@ -32,4 +32,8 @@ export const APPEARANCE = {
       0x7a7b82,
     ],
   },
+  armor: {
+    tunicGrey: 0x8b9098,
+    tunicBlue: 0x1a365d,
+  },
 } as const;

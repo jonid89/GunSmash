@@ -1,4 +1,4 @@
-import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, type ArmorStyleId } from "@nomadfort/shared";
+import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, isGemArmorStyle, type ArmorStyleId } from "@nomadfort/shared";
 import type { Player } from "../state/Player.js";
 import { clerkClientFor } from "./clerkClient.js";
 
@@ -16,6 +16,7 @@ type SavedProgress = {
   spearUnlocked: boolean;
   staffUnlocked: boolean;
   armorUnlocked: boolean;
+  goldArmorUnlocked?: boolean;
   bodyArmor?: ArmorStyleId;
   helmetArmor?: ArmorStyleId;
 };
@@ -41,13 +42,16 @@ export function applySavedProgress(player: Player, raw: unknown): void {
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
   }
+  if (saved.goldArmorUnlocked) {
+    player.goldArmorUnlocked = true;
+  }
   if (saved.armorUnlocked) {
     player.armorUnlocked = true;
     if (saved.bodyArmor !== undefined || saved.helmetArmor !== undefined) {
-      if (saved.bodyArmor !== undefined) {
+      if (saved.bodyArmor !== undefined && (!isGemArmorStyle(saved.bodyArmor) || player.goldArmorUnlocked)) {
         player.bodyArmor = saved.bodyArmor;
       }
-      if (saved.helmetArmor !== undefined) {
+      if (saved.helmetArmor !== undefined && (!isGemArmorStyle(saved.helmetArmor) || player.goldArmorUnlocked)) {
         player.helmetArmor = saved.helmetArmor;
       }
     } else {
@@ -145,6 +149,7 @@ function snapshotProgress(player: Player): SavedProgress {
     spearUnlocked: Boolean(player.spearUnlocked),
     staffUnlocked: Boolean(player.staffUnlocked),
     armorUnlocked: Boolean(player.armorUnlocked),
+    goldArmorUnlocked: Boolean(player.goldArmorUnlocked),
     bodyArmor: isArmorStyleId(player.bodyArmor) ? player.bodyArmor : DEFAULT_BODY_ARMOR,
     helmetArmor: isArmorStyleId(player.helmetArmor) ? player.helmetArmor : DEFAULT_HELMET_ARMOR,
   };
@@ -164,6 +169,7 @@ function parseProgress(raw: unknown): SavedProgress | undefined {
     spearUnlocked: Boolean(data.spearUnlocked),
     staffUnlocked: Boolean(data.staffUnlocked),
     armorUnlocked: Boolean(data.armorUnlocked),
+    goldArmorUnlocked: Boolean(data.goldArmorUnlocked),
     ...(typeof data.bodyArmor === "string" && isArmorStyleId(data.bodyArmor) ? { bodyArmor: data.bodyArmor } : {}),
     ...(typeof data.helmetArmor === "string" && isArmorStyleId(data.helmetArmor) ? { helmetArmor: data.helmetArmor } : {}),
   };

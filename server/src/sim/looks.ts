@@ -5,6 +5,7 @@ import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   isArmorStyleId,
+  isGemArmorStyle,
   isPremiumArmorStyle,
   isPremiumShirtColor,
   isPremiumSkinColor,
@@ -49,10 +50,10 @@ export function applyLooks(state: GameState, sessionId: string, payload: unknown
   if (next.shirt) {
     player.shirtColor = next.shirt;
   }
-  if (!armorLocked && next.helmet !== undefined) {
+  if (!armorLocked && next.helmet !== undefined && canWearArmor(player, next.helmet)) {
     player.helmetArmor = next.helmet;
   }
-  if (!armorLocked && next.body !== undefined) {
+  if (!armorLocked && next.body !== undefined && canWearArmor(player, next.body)) {
     player.bodyArmor = next.body;
   }
   if (!armorLocked && (next.helmet !== undefined || next.body !== undefined)) {
@@ -79,6 +80,13 @@ export function stripPremiumLooks(player: Player): void {
 export function equipStarterArmor(player: Player): void {
   player.bodyArmor = ARMOR_LEATHER;
   player.helmetArmor = ARMOR_LEATHER;
+}
+
+function canWearArmor(player: Player, id: ArmorStyleId): boolean {
+  if (isGemArmorStyle(id) && !player.goldArmorUnlocked) {
+    return false;
+  }
+  return true;
 }
 
 function parseLooks(

@@ -1,4 +1,4 @@
-import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, helmetArmorFrame, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@nomadfort/shared";
+import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@nomadfort/shared";
 import { PALETTE, toCss } from "../render/palette";
 import { drawHeroFace } from "../render/visualRegistry";
 
@@ -63,7 +63,7 @@ export function setHpPortrait(skinId?: string, _shirtId?: string, helmetId?: str
     return;
   }
   lastPortraitKey = key;
-  drawHeroFace(portrait, 36, skinTint(skin), helmetArmorFrame(helmet));
+  drawHeroFace(portrait, 36, skinTint(skin), helmet);
 }
 
 export function setZombieCounts(counts: Record<string, number>): void {

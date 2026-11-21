@@ -80,6 +80,9 @@ function canReceive(player: Player, item: ShopItemId): boolean {
   if (item === "armor") {
     return !player.armorUnlocked;
   }
+  if (item === "goldarmor") {
+    return player.isAuthenticated && player.armorUnlocked && !player.goldArmorUnlocked;
+  }
   if (item === "potion") {
     return player.potions < GAME_CONFIG.ITEMS.potion.maxStack;
   }
@@ -122,6 +125,10 @@ function applyItem(player: Player, item: ShopItemId): void {
     player.maxHp = Math.min(65535, (player.maxHp || GAME_CONFIG.PLAYER.MAX_HP) + boost);
     player.hp = Math.min(player.maxHp, player.hp + boost);
     equipStarterArmor(player);
+    return;
+  }
+  if (item === "goldarmor") {
+    player.goldArmorUnlocked = true;
     return;
   }
   if (item === "potion") {

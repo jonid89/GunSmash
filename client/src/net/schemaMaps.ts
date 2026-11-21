@@ -44,6 +44,7 @@ export type PlayerLike = PosLike & {
   spearUnlocked?: boolean;
   staffUnlocked?: boolean;
   armorUnlocked?: boolean;
+  goldArmorUnlocked?: boolean;
   pickaxeLevel?: number;
   bowLevel?: number;
   swordLevel?: number;
@@ -83,7 +84,13 @@ export function iterateMap<T>(
 export const PLAYER_POSE_FIELDS = ["x", "y", "aim"] as const;
 export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead", "isConnected"] as const;
 export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor", "bodyArmor", "helmetArmor"] as const;
-export const PLAYER_LOOKS_FIELDS = [...PLAYER_APPEARANCE_FIELDS, "isAuthenticated", "armorUnlocked"] as const;
+export const PLAYER_LOOKS_FIELDS = [
+  ...PLAYER_APPEARANCE_FIELDS,
+  "isAuthenticated",
+  "armorUnlocked",
+  "goldArmorUnlocked",
+  "gems",
+] as const;
 export const PLAYER_WALLET_FIELDS = ["wood", "stone", "gold", "gems"] as const;
 export const PLAYER_UNLOCK_FIELDS = [
   "swordUnlocked",

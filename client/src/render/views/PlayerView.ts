@@ -4,8 +4,10 @@ import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   GAME_CONFIG,
+  armorTint,
   bodyArmorFrame,
   helmetArmorFrame,
+  isTunicArmor,
   playerExtent,
   shirtTint,
   skinTint,
@@ -411,8 +413,10 @@ export function applyPlayerLooks(
   }
   view.head.tint = view.skinTint;
   view.body.tint = view.shirtTint;
-  layoutBodyArmor(view.bodyArmor, view.body, bodyArmorFrame(bodyArmorId));
-  layoutHelmet(view.helmet, view.head, helmetArmorFrame(helmetArmorId));
+  layoutBodyArmor(view.bodyArmor, view.body, view.head, bodyArmorId);
+  layoutHelmet(view.helmet, view.head, helmetArmorId);
+  view.bodyArmor.tint = armorTint(bodyArmorId);
+  view.helmet.tint = armorTint(helmetArmorId);
 }
 
 export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {
@@ -432,16 +436,16 @@ function flashPlayerTint(view: PlayerView, color: number): void {
   const gen = view.hurtGen;
   view.body.tint = mixRgb(view.shirtTint, color, HURT_TINT_MIX);
   view.head.tint = mixRgb(view.skinTint, color, HURT_TINT_MIX);
-  view.bodyArmor.tint = mixRgb(0xffffff, color, HURT_TINT_MIX);
-  view.helmet.tint = mixRgb(0xffffff, color, HURT_TINT_MIX);
+  view.bodyArmor.tint = mixRgb(armorTint(view.bodyArmorId), color, HURT_TINT_MIX);
+  view.helmet.tint = mixRgb(armorTint(view.helmetArmorId), color, HURT_TINT_MIX);
   window.setTimeout(() => {
     if (view.body.destroyed || view.hurtGen !== gen) {
       return;
     }
     view.body.tint = view.shirtTint;
     view.head.tint = view.skinTint;
-    view.bodyArmor.tint = 0xffffff;
-    view.helmet.tint = 0xffffff;
+    view.bodyArmor.tint = armorTint(view.bodyArmorId);
+    view.helmet.tint = armorTint(view.helmetArmorId);
   }, 160);
 }
 
@@ -799,7 +803,8 @@ export function setPlayerHealthBar(
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
 }
 
-function layoutBodyArmor(armor: Sprite, body: Sprite, frame: string | undefined): void {
+function layoutBodyArmor(armor: Sprite, body: Sprite, head: Sprite, id: string | undefined): void {
+  const frame = bodyArmorFrame(id);
   if (!frame) {
     armor.visible = false;
     return;
@@ -809,21 +814,30 @@ function layoutBodyArmor(armor: Sprite, body: Sprite, frame: string | undefined)
   armor.anchor.set(0.5, 0);
   const texW = Math.max(1, armor.texture.width);
   const texH = Math.max(1, armor.texture.height);
-  armor.width = body.width;
-  armor.height = body.width * (texH / texW);
-  armor.position.set(body.x, body.y - body.height / 2);
+  const width = isTunicArmor(id) ? head.width : body.width;
+  armor.width = width;
+  armor.height = width * (texH / texW);
+  armor.position.set(isTunicArmor(id) ? head.x : body.x, body.y - body.height / 2);
 }
 
-function layoutHelmet(helmet: Sprite, head: Sprite, frame: string | undefined): void {
+function layoutHelmet(helmet: Sprite, head: Sprite, id: string | undefined): void {
+  const frame = helmetArmorFrame(id);
   if (!frame) {
     helmet.visible = false;
     return;
   }
   helmet.visible = true;
   helmet.texture = atlasTexture(frame);
-  helmet.anchor.set(0.5, 1);
   const texW = Math.max(1, helmet.texture.width);
   const texH = Math.max(1, helmet.texture.height);
+  if (isTunicArmor(id)) {
+    helmet.anchor.set(0.5, 0);
+    helmet.width = head.width;
+    helmet.height = head.width * (texH / texW);
+    helmet.position.set(head.x, head.y - head.height / 2);
+    return;
+  }
+  helmet.anchor.set(0.5, 1);
   helmet.width = head.width;
   helmet.height = head.width * (texH / texW);
   helmet.position.set(head.x, head.y + head.height / 2);

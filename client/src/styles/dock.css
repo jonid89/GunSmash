@@ -670,3 +670,29 @@
 #looks-tip[hidden] {
   display: none;
 }
+#looks-buy {
+  position: fixed;
+  z-index: 61;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  white-space: nowrap;
+  opacity: 1;
+  background: #3f3f46;
+  border-color: #facc15;
+  color: #f4f4f5;
+}
+#looks-buy:not(:disabled) {
+  background: #15803d;
+  border-color: #facc15;
+  color: #fff;
+}
+#looks-buy:disabled {
+  background: #3f3f46;
+  border-color: #71717a;
+  color: #d4d4d8;
+  opacity: 1;
+  cursor: default;
+}
+#looks-buy[hidden] {
+  display: none;
+}

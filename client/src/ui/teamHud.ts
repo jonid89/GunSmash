@@ -5,8 +5,6 @@ import {
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   GAME_CONFIG,
-  bodyArmorFrame,
-  helmetArmorFrame,
   shirtTint,
   skinTint,
 } from "@nomadfort/shared";
@@ -100,8 +98,8 @@ export function startTeamHud(room: Room): void {
           20,
           skinTint(member.skin),
           shirtTint(member.shirt),
-          bodyArmorFrame(member.bodyArmor),
-          helmetArmorFrame(member.helmetArmor),
+          member.bodyArmor,
+          member.helmetArmor,
         );
       }
     }
