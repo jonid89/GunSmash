@@ -15,7 +15,7 @@ import {
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
-import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, mechWeaponTexture, offsetToPlantBottom } from "../visualRegistry";
 import { makeGroundShadow, paintGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 import { viewZoom } from "../camera";
@@ -44,6 +44,13 @@ const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
 const MECH_DISPLAY_HEIGHT = 58;
 /** Top-view art faces up the screen. Aim 0 is right, so rotate by aim + 90°. */
 const MECH_FACING_OFFSET = Math.PI / 2;
+/** Right-hand hold in figure space. Mech art faces up, so forward is -Y. */
+const MECH_HAND_X = 16;
+const MECH_HAND_Y = 0;
+/** Extra forward shift so the weapon midpoint sits past the hand. */
+const WEAPON_FORWARD = 8;
+const WEAPON_GRIP_ANCHOR = 0.82;
+const SABER_GRIP_ANCHOR = 0.9;
 const GHOST_MS = 3000;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
@@ -148,12 +155,10 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   rightLeg.position.set(rightLegRest.x, rightLegRest.y);
 
   const weaponMount = new Container();
-  weaponMount.position.set(0, bodyTop);
-  const weapon = partSprite("sword.png", 19);
-  const reach = Math.hypot(body.width / 2, body.height / 2) * WEAPON_REACH;
-  weapon.anchor.set(0.5);
-  weapon.position.set(reach + WEAPON_NUDGE_X, WEAPON_NUDGE_Y);
-  weaponMount.rotation = REST_WEAPON;
+  placeMechWeaponMount(weaponMount);
+  const weapon = new Sprite(mechWeaponTexture("bow"));
+  layoutMechWeapon(weapon, "bow");
+  weaponMount.rotation = 0;
   weaponMount.addChild(weapon);
 
   figure.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount);
@@ -162,6 +167,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.scale.set(1);
   figure.position.set(0, 0);
   figure.addChild(mech);
+  figure.addChild(weaponMount);
   hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
   const shadow = makeGroundShadow(MECH_DISPLAY_HEIGHT, 0);
   living.addChild(shadow, figure);
@@ -265,17 +271,17 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     isDead: false,
     isAway: false,
     swingUntil: 0,
-    swingFrom: REST_WEAPON,
-    swingTo: REST_WEAPON,
-    slashFrom: REST_WEAPON,
-    slashTo: REST_WEAPON,
+    swingFrom: 0,
+    swingTo: 0,
+    slashFrom: 0,
+    slashTo: 0,
     slashRadius: 0,
-    restWeapon: REST_WEAPON,
+    restWeapon: 0,
     heldHiddenUntil: 0,
     charging: false,
     chargeAim: 0,
     local: isLocal,
-    heldVisualId: "sword00",
+    heldVisualId: "bow00",
     skinTint: skinTint(DEFAULT_SKIN_COLOR),
     shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
     bodyArmorId: DEFAULT_BODY_ARMOR,
@@ -317,19 +323,34 @@ function applyHeldVisual(view: PlayerView, visualId: string): void {
     return;
   }
   view.heldVisualId = visualId;
-  const visual = lookupWeaponVisual(visualId);
-  const pose = heldPose(visualId);
   const sprite = view.weaponSprite;
-  sprite.texture = atlasTexture(visual.frame);
+  sprite.texture = mechWeaponTexture(visualId);
+  layoutMechWeapon(sprite, visualId);
+  placeMechWeaponMount(view.weaponMount);
+  sprite.rotation = 0;
+  view.restWeapon = 0;
+  if (view.swingUntil <= 0) {
+    view.weaponMount.rotation = 0;
+  }
+}
+
+function placeMechWeaponMount(mount: Container): void {
+  mount.position.set(MECH_HAND_X, MECH_HAND_Y - WEAPON_FORWARD);
+}
+
+function layoutMechWeapon(sprite: Sprite, visualId: string): void {
   const texW = Math.max(1, sprite.texture.width);
   const texH = Math.max(1, sprite.texture.height);
-  sprite.width = HELD_BASE_WIDTH * pose.heldScale;
-  sprite.height = HELD_BASE_WIDTH * pose.heldScale * (texH / texW);
+  const height = visualId.includes("staff") ? 46 : visualId.includes("fireball") ? 38 : visualId.includes("sword") ? 40 : 42;
+  sprite.height = height;
+  sprite.width = height * (texW / texH);
+  sprite.anchor.set(0.5, visualId.includes("sword") ? SABER_GRIP_ANCHOR : WEAPON_GRIP_ANCHOR);
+  sprite.position.set(0, 0);
   sprite.rotation = 0;
-  view.restWeapon = REST_WEAPON - (pose.idleAngleOffsetDeg * Math.PI) / 180;
-  if (view.swingUntil <= 0) {
-    view.weaponMount.rotation = view.restWeapon;
-  }
+}
+
+function isSaberVisual(visualId: string): boolean {
+  return visualId.includes("sword");
 }
 
 function heldPose(visualId: string): { heldScale: number; idleAngleOffsetDeg: number } {
@@ -659,18 +680,41 @@ export function closestPlayerView(x: number, y: number, maxDist = 24): PlayerVie
   return closest;
 }
 
-/** World position of the held sprite's center (anchor). */
-export function heldSpriteCenterWorld(view: PlayerView): { x: number; y: number } {
+function figureLocalToWorld(view: PlayerView, localX: number, localY: number): { x: number; y: number } {
+  const cos = Math.cos(view.figure.rotation);
+  const sin = Math.sin(view.figure.rotation);
+  return {
+    x: view.root.x + view.figure.x + (localX * cos - localY * sin) * view.figure.scale.x,
+    y: view.root.y + view.figure.y + (localX * sin + localY * cos) * view.figure.scale.y,
+  };
+}
+
+function weaponLocalToFigure(view: PlayerView, localX: number, localY: number): { x: number; y: number } {
   const sprite = view.weaponSprite;
   const mount = view.weaponMount;
+  const sc = Math.cos(sprite.rotation);
+  const ss = Math.sin(sprite.rotation);
+  const sx = localX * sc - localY * ss + sprite.x;
+  const sy = localX * ss + localY * sc + sprite.y;
   const mc = Math.cos(mount.rotation);
   const ms = Math.sin(mount.rotation);
-  const mx = sprite.x * mc - sprite.y * ms + mount.x;
-  const my = sprite.x * ms + sprite.y * mc + mount.y;
   return {
-    x: view.root.x + view.figure.x + mx * view.figure.scale.x,
-    y: view.root.y + view.figure.y + my * view.figure.scale.y,
+    x: sx * mc - sy * ms + mount.x,
+    y: sx * ms + sy * mc + mount.y,
   };
+}
+
+/** World position of the held sprite's center (anchor). */
+export function heldSpriteCenterWorld(view: PlayerView): { x: number; y: number } {
+  const local = weaponLocalToFigure(view, 0, 0);
+  return figureLocalToWorld(view, local.x, local.y);
+}
+
+/** World position of the weapon muzzle or blade tip. Mech weapons point up the sprite. */
+export function heldWeaponTipWorld(view: PlayerView): { x: number; y: number } {
+  const sprite = view.weaponSprite;
+  const local = weaponLocalToFigure(view, 0, -sprite.anchor.y * sprite.height);
+  return figureLocalToWorld(view, local.x, local.y);
 }
 
 /** World position of the held sprite's local right edge (art-space +x). */
@@ -754,21 +798,24 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
       view.rightLeg.position.set(view.rightLegRest.x, view.rightLegRest.y);
     }
 
+    view.slash.clear();
     if (view.swingUntil <= 0) {
-      view.weaponMount.rotation = view.restWeapon;
-      view.slash.clear();
+      view.weaponMount.rotation = 0;
     } else {
       const t = Math.min(1, 1 - (view.swingUntil - now) / SWING_MS);
       const u = Math.max(0, t);
-      view.weaponMount.rotation = view.swingFrom + (view.swingTo - view.swingFrom) * u;
-      drawSwingSlash(view, u);
+      if (isSaberVisual(view.heldVisualId)) {
+        view.weaponMount.rotation = view.swingFrom + (view.swingTo - view.swingFrom) * u;
+      } else {
+        view.weaponMount.rotation = 0;
+      }
       if (t >= 1) {
-        view.weaponMount.rotation = view.swingTo;
         view.swingUntil = 0;
-        view.slash.clear();
+        view.weaponMount.rotation = 0;
       }
     }
-    view.weaponSprite.visible = false;
+    view.weaponSprite.visible = true;
+    view.weaponMount.visible = true;
     hideLegacyRig(view);
     if (view.chatUntil > 0 && now >= view.chatUntil) {
       view.chatUntil = 0;
@@ -777,34 +824,20 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
   }
 }
 
-function mountRotationFromAim(aim: number, facing: number): number {
-  return facing < 0 ? Math.PI - aim : aim;
-}
-
 function startConeSwing(view: PlayerView, aim: number, coneRad: number, slashRadius: number): void {
-  const facing = view.figure.scale.x < 0 ? -1 : 1;
-  const center = mountRotationFromAim(aim, facing);
-  view.swingFrom = center - coneRad;
-  view.swingTo = center + coneRad;
-  view.slashFrom = aim - coneRad * facing;
-  view.slashTo = aim + coneRad * facing;
+  view.slashFrom = aim - coneRad;
+  view.slashTo = aim + coneRad;
   view.slashRadius = slashRadius;
   view.swingUntil = performance.now() + SWING_MS;
-  view.weaponMount.rotation = view.swingFrom;
-  drawSwingSlash(view, 0);
-}
-
-function drawSwingSlash(view: PlayerView, t: number): void {
-  view.slash.clear();
-  if (view.slashRadius <= 0) {
+  if (isSaberVisual(view.heldVisualId)) {
+    view.swingFrom = -coneRad;
+    view.swingTo = coneRad;
+    view.weaponMount.rotation = view.swingFrom;
     return;
   }
-  const current = view.slashFrom + (view.slashTo - view.slashFrom) * t;
-  view.slash.arc(0, 0, view.slashRadius, view.slashFrom, current, view.slashTo < view.slashFrom).stroke({
-    width: 3,
-    color: PALETTE.fx.slash,
-    alpha: 0.9 * (1 - t * 0.35),
-  });
+  view.swingFrom = 0;
+  view.swingTo = 0;
+  view.weaponMount.rotation = 0;
 }
 
 export function setPlayerHealthBar(
@@ -877,7 +910,6 @@ function hideLegacyRig(view: {
   view.bodyArmor.visible = false;
   view.head.visible = false;
   view.helmet.visible = false;
-  view.weaponMount.visible = false;
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {

@@ -77,9 +77,6 @@ export function redrawMinimap(
     if (id === localId) {
       continue;
     }
-    if (!partyId || player.partyId !== partyId) {
-      continue;
-    }
     if (player.isConnected === false) {
       continue;
     }

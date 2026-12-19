@@ -29,7 +29,7 @@ export function parsePlayerInput(message: unknown): StoredInput | undefined {
     isHarvesting: raw.isHarvesting === true,
     isMelee: raw.isMelee === true,
     isUsingPotion: raw.isUsingPotion === true,
-    weapon: isWeaponType(raw.weapon) ? raw.weapon : "pickaxe",
+    weapon: isWeaponType(raw.weapon) ? raw.weapon : "bow",
   };
   const intent = parseBuildIntent(raw.buildIntent);
   if (intent) {

@@ -117,6 +117,12 @@ export class GameRoom extends Room<{ state: GameState }> {
         }
       }
       this.sim.inputs.set(client.sessionId, input);
+      if (input.isShooting) {
+        this.sim.pendingShots.add(client.sessionId);
+      }
+      if (input.isMelee) {
+        this.sim.pendingMelee.add(client.sessionId);
+      }
       const player = this.state.players.get(client.sessionId);
       if (player) {
         player.weapon = heldWeaponFromMessage(message, input.weapon);
@@ -248,7 +254,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.id = client.sessionId;
     player.name = sanitizePlayerName(joinOption(options, "name"));
     player.partyId = resolvePartyId(this.state.players, client.sessionId, joinOption(options, "partyId"));
-    player.weapon = "pickaxe";
+    player.weapon = "bow";
     const spawn = pickOpenPlayerSpawn(this.state, this.sim.hash);
     player.x = spawn.x;
     player.y = spawn.y;
@@ -282,12 +288,12 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.partyQuestKillBosses = 0;
     player.partyQuestUpgradeTowers = 0;
     player.partyQuestReachWave = 0;
-    player.swordUnlocked = false;
-    player.bowUnlocked = false;
+    player.swordUnlocked = true;
+    player.bowUnlocked = true;
     player.hammerUnlocked = false;
-    player.fireballUnlocked = false;
+    player.fireballUnlocked = true;
     player.spearUnlocked = false;
-    player.staffUnlocked = false;
+    player.staffUnlocked = true;
     player.armorUnlocked = false;
     player.goldArmorUnlocked = false;
     player.potions = 0;
@@ -523,6 +529,8 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.players.delete(sessionId);
     this.sim.hash.remove(sessionId);
     this.sim.inputs.delete(sessionId);
+    this.sim.pendingShots.delete(sessionId);
+    this.sim.pendingMelee.delete(sessionId);
     this.sim.weaponCooldowns.delete(sessionId);
     this.sim.meleeCooldowns.delete(sessionId);
     this.sim.harvestCooldowns.delete(sessionId);

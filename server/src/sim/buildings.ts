@@ -428,10 +428,12 @@ const PLAYER_SPAWN_TRIES = 32;
 export function pickOpenPlayerSpawn(state: GameState, hash: SpatialHash): { x: number; y: number } {
   const map = GAME_CONFIG.WORLD.MAP;
   const grid = GAME_CONFIG.WORLD.GRID_SIZE;
-  const minX = map.minX + grid;
-  const maxX = map.maxX - grid;
-  const minY = map.minY + grid;
-  const maxY = map.maxY - grid;
+  const centerX = map.width / 2;
+  const centerY = map.height / 2;
+  const minX = Math.max(map.minX + grid, centerX - 720);
+  const maxX = Math.min(map.maxX - grid, centerX + 720);
+  const minY = Math.max(map.minY + grid, centerY - 720);
+  const maxY = Math.min(map.maxY - grid, centerY + 720);
   for (let i = 0; i < PLAYER_SPAWN_TRIES; i += 1) {
     const rawX = minX + Math.random() * (maxX - minX);
     const rawY = minY + Math.random() * (maxY - minY);

@@ -3,7 +3,7 @@ import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, bui
 import { getStateCallbacks } from "../net/colyseus";
 import { isLocalPartyBuilding } from "../net/party";
 import { playLocal, SFX } from "../audio";
-import { drawAtlasFrame, drawBuildingIcon, drawFireballIcon, lookupWeaponVisual } from "../render/visualRegistry";
+import { drawAtlasFrame, drawBuildingIcon, drawFireballIcon, drawMechWeaponIcon, lookupWeaponVisual } from "../render/visualRegistry";
 import { paintCostRow } from "./costIcons";
 import { selectBuildingType } from "./hud";
 import { flashShopWeapon } from "./shop";
@@ -17,13 +17,13 @@ type SelectionListener = (type: SelectedBuilding) => void;
 const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.CASTLE;
 let hotbarMode: HotbarMode = "WEAPONS";
-let activeTool: ActiveTool = "PICKAXE";
-let swordOwned = false;
-let bowOwned = false;
+let activeTool: ActiveTool = "BOW";
+let swordOwned = true;
+let bowOwned = true;
 let hammerOwned = false;
-let fireballOwned = false;
+let fireballOwned = true;
 let spearOwned = false;
-let staffOwned = false;
+let staffOwned = true;
 let potionCount = 0;
 let castleOwned = false;
 let hotbarRoom: Room | undefined;
@@ -125,6 +125,9 @@ export function setActiveTool(tool: ActiveTool): void {
   if (tool === "SPEAR" && !spearUnlocked()) {
     return;
   }
+  if (tool === "STAFF" && !staffUnlocked()) {
+    return;
+  }
   if (toolComingSoon(tool.toLowerCase())) {
     return;
   }
@@ -144,7 +147,7 @@ export function setSwordUnlocked(unlocked: boolean): void {
   const gained = unlocked && !swordOwned;
   swordOwned = unlocked;
   if (activeTool === "SWORD" && !swordOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -169,7 +172,7 @@ export function setBowUnlocked(unlocked: boolean): void {
   const gained = unlocked && !bowOwned;
   bowOwned = unlocked;
   if (activeTool === "BOW" && !bowOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -181,7 +184,7 @@ export function setHammerUnlocked(unlocked: boolean): void {
   const gained = unlocked && !hammerOwned;
   hammerOwned = unlocked;
   if (activeTool === "HAMMER" && !hammerOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -193,7 +196,7 @@ export function setFireballUnlocked(unlocked: boolean): void {
   const gained = unlocked && !fireballOwned;
   fireballOwned = unlocked;
   if (activeTool === "FIREBALL" && !fireballOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -205,7 +208,7 @@ export function setSpearUnlocked(unlocked: boolean): void {
   const gained = unlocked && !spearOwned;
   spearOwned = unlocked;
   if (activeTool === "SPEAR" && !spearOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -217,7 +220,7 @@ export function setStaffUnlocked(unlocked: boolean): void {
   const gained = unlocked && !staffOwned;
   staffOwned = unlocked;
   if (activeTool === "STAFF" && !staffOwned) {
-    activeTool = "PICKAXE";
+    activeTool = "BOW";
   }
   syncHotbarChrome();
   if (gained) {
@@ -228,7 +231,7 @@ export function setStaffUnlocked(unlocked: boolean): void {
 export function setPotionCount(count: number): void {
   potionCount = Math.max(0, Math.round(count));
   if (potionCount <= 0 && activeTool === "POTION") {
-    setActiveTool("PICKAXE");
+    setActiveTool("BOW");
     return;
   }
   syncHotbarChrome();
@@ -289,7 +292,7 @@ export function startBuildHotbar(room: Room): () => void {
     }
     const tool = button.dataset.tool;
     if (tool === "pickaxe") {
-      setActiveTool("PICKAXE");
+      setActiveTool("BOW");
       return;
     }
     if (tool === "bow") {
@@ -384,6 +387,10 @@ function paintHotbarIcons(): void {
     const tool = button.dataset.tool;
     const canvas = button.querySelector("canvas");
     if (!(canvas instanceof HTMLCanvasElement) || !tool) {
+      continue;
+    }
+    if (tool === "bow" || tool === "sword" || tool === "fireball" || tool === "staff") {
+      drawMechWeaponIcon(canvas, tool, 36);
       continue;
     }
     if (tool === "fireball") {

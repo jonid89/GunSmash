@@ -36,7 +36,7 @@ import { PALETTE } from "./palette";
 import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
 import { aimTowerShooter, towerShooterMuzzleWorld } from "./views/BuildingView";
 import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
-import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, heldSpriteCenterWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
+import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, heldWeaponTipWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
@@ -406,17 +406,26 @@ function spawnPuke(fx: Container, shot: PukeShotEvent): void {
   fly();
 }
 
+function playerShotOrigin(shot: ShotEvent): { x: number; y: number } {
+  const view = findPlayerView(shot.sessionId) ?? closestPlayerView(shot.x, shot.y, 64);
+  if (!view) {
+    return { x: shot.x, y: shot.y };
+  }
+  return heldWeaponTipWorld(view);
+}
+
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
+  const origin = playerShotOrigin(shot);
+  const aimed = { ...shot, x: origin.x, y: origin.y };
   if (shot.weapon === "staff") {
-    spawnLightning(fx, shot);
+    spawnBeam(fx, aimed, 0x7dd3fc);
     return;
   }
   if (shot.weapon === "fireball") {
-    const view = closestPlayerView(shot.x, shot.y);
+    const view = findPlayerView(shot.sessionId) ?? closestPlayerView(shot.x, shot.y, 64);
     if (view) {
       aimHeldWeaponAt(view, shot.aim);
     }
-    const origin = view ? heldSpriteCenterWorld(view) : { x: shot.x, y: shot.y };
     spawnFirebolt(
       fx,
       origin.x,
@@ -432,36 +441,29 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
     );
     return;
   }
-  spawnArrow(fx, shot);
+  spawnArrow(fx, aimed);
 }
 
 function spawnArrow(fx: Container, shot: ShotEvent): void {
-  const visual = lookupWeaponVisual("arrow00");
-  const sprite = new Sprite(atlasTexture(visual.frame));
-  const texW = Math.max(1, sprite.texture.width);
-  const texH = Math.max(1, sprite.texture.height);
-  sprite.anchor.set(0.5);
-  sprite.height = visual.size;
-  sprite.width = visual.size * (texW / texH);
-  sprite.rotation = shot.aim + Math.PI / 2;
-  sprite.position.set(shot.x, shot.y);
-  fx.addChild(sprite);
+  spawnBeam(fx, shot, shot.weapon === "staff" ? 0x7dd3fc : 0xfde68a);
+}
+
+function spawnBeam(fx: Container, shot: ShotEvent, color: number): void {
+  const beam = new Graphics();
+  beam.moveTo(shot.x, shot.y).lineTo(shot.endX, shot.endY).stroke({ width: 3, color, alpha: 0.95 });
+  fx.addChild(beam);
   const started = performance.now();
   const tick = (): void => {
-    if (sprite.destroyed) {
+    if (beam.destroyed) {
       return;
     }
-    const t = Math.min(1, (performance.now() - started) / ARROW_MS);
-    sprite.position.set(
-      shot.x + (shot.endX - shot.x) * t,
-      shot.y + (shot.endY - shot.y) * t,
-    );
-    sprite.alpha = 1 - t * 0.2;
+    const t = Math.min(1, (performance.now() - started) / 120);
+    beam.alpha = 1 - t;
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
     }
-    sprite.destroy();
+    beam.destroy();
   };
   tick();
 }

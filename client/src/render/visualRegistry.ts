@@ -14,6 +14,19 @@ export function offsetToPlantBottom(localBottom: number, scale: number, collisio
 let atlasSheet: Spritesheet | undefined;
 const mechTextures = new Map<MechId, Texture>();
 const mechPortraits = new Map<MechId, HTMLImageElement>();
+const mechWeaponTextures = new Map<string, Texture>();
+const mechWeaponImages = new Map<string, HTMLImageElement>();
+
+const MECH_WEAPON_FILES: Record<string, string> = {
+  bow: "weapon_rifle.png",
+  bow00: "weapon_rifle.png",
+  sword: "weapon_saber.png",
+  sword00: "weapon_saber.png",
+  fireball: "weapon_cannon.png",
+  fireball00: "weapon_cannon.png",
+  staff: "weapon_sniper.png",
+  staff00: "weapon_sniper.png",
+};
 
 export type BuildingVisual = {
   sizeScale: number;
@@ -258,6 +271,43 @@ export async function loadMechTop(): Promise<void> {
       mechPortraits.set(id, await loadPortraitImage(`portrait_${id}.png`));
     }),
   );
+  await Promise.all(
+    ["weapon_rifle.png", "weapon_cannon.png", "weapon_sniper.png", "weapon_saber.png"].map(async (src) => {
+      const texture = await Assets.load<Texture>({
+        src,
+        data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+      });
+      texture.source.autoGenerateMipmaps = false;
+      texture.source.scaleMode = "linear";
+      mechWeaponTextures.set(src, texture);
+      mechWeaponImages.set(src, await loadPortraitImage(src));
+    }),
+  );
+}
+
+export function mechWeaponTexture(held: string | undefined): Texture {
+  const file = MECH_WEAPON_FILES[held ?? ""] ?? "weapon_rifle.png";
+  return mechWeaponTextures.get(file) ?? Texture.EMPTY;
+}
+
+export function drawMechWeaponIcon(canvas: HTMLCanvasElement, held: string, size: number): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const file = MECH_WEAPON_FILES[held] ?? "weapon_rifle.png";
+  const image = mechWeaponImages.get(file);
+  if (!image || image.naturalWidth <= 0) {
+    return;
+  }
+  const pad = size * 0.08;
+  const scale = Math.min((size - pad * 2) / image.naturalWidth, (size - pad * 2) / image.naturalHeight);
+  const dw = image.naturalWidth * scale;
+  const dh = image.naturalHeight * scale;
+  ctx.drawImage(image, (size - dw) / 2, (size - dh) / 2, dw, dh);
 }
 
 export function mechTopSpriteTexture(mechId?: string): Texture {

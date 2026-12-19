@@ -20,6 +20,8 @@ export type SimContext = {
   spawn: SpawnContext;
   weaponCooldowns: Map<string, number>;
   meleeCooldowns: Map<string, number>;
+  pendingShots: Set<string>;
+  pendingMelee: Set<string>;
   zombieAttackCooldowns: Map<string, number>;
   harvestCooldowns: Map<string, number>;
   potionCooldowns: Map<string, number>;
@@ -62,6 +64,8 @@ export function createSimContext(): SimContext {
     spawn,
     weaponCooldowns: new Map(),
     meleeCooldowns: new Map(),
+    pendingShots: new Set(),
+    pendingMelee: new Set(),
     zombieAttackCooldowns: new Map(),
     harvestCooldowns: new Map(),
     potionCooldowns: new Map(),
@@ -89,6 +93,8 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     spawn,
     weaponCooldowns,
     meleeCooldowns,
+    pendingShots,
+    pendingMelee,
     zombieAttackCooldowns,
     harvestCooldowns,
     potionCooldowns,
@@ -132,11 +138,12 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     buildings,
     godMode,
     regen,
+    pendingShots,
   );
   const swordSwings = [
     ...harvest.swings,
     ...potionSwings,
-    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx),
+    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee),
   ];
   const towerShots = resolveTowers(state, towerCooldowns, hash, killCtx);
   applyHealthRegen(state, regen);
