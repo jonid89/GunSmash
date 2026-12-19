@@ -58,7 +58,7 @@ export function createWorldEvents(room: Room) {
         setPotionCount(player.potions ?? 0);
         setCastleOwned(localHasCastle());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
-        setHpPortrait(player.skinColor, player.shirtColor, player.helmetArmor);
+        setHpPortrait(player.mech);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
       addLog(
@@ -91,7 +91,7 @@ export function createWorldEvents(room: Room) {
       });
       setPotionCount(player.potions ?? 0);
       setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
-      setHpPortrait(player.skinColor, player.shirtColor, player.helmetArmor);
+      setHpPortrait(player.mech);
     },
     onShopBuy(item: string, sessionId: string): void {
       addLog(`shop_buy, Item: ${item}, PlayerId: ${sessionId}`);

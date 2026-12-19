@@ -1,8 +1,9 @@
-import { GAME_CONFIG } from "@gunsmash/shared";
+import { DEFAULT_MECH, GAME_CONFIG, sanitizeMechId, type MechId } from "@gunsmash/shared";
 import { consumeKickedNotice, hasMultipleRegions, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
 import { addErrorLog, addLog } from "./eventLog";
 
 const STORAGE_KEY = "playerName";
+const MECH_STORAGE_KEY = "playerMech";
 const PLAY_LABEL = "Play";
 const WAKING_LABEL = "Waking Server... (This may take a minute)";
 const CONNECTING_LABEL = "Connecting...";
@@ -11,7 +12,7 @@ export type PlayMode = "party" | "public";
 export type ServerStatus = "waking" | "ready";
 
 export function startMenu(
-  onPlay: (name: string, mode: PlayMode) => Promise<void>,
+  onPlay: (name: string, mode: PlayMode, mech: MechId) => Promise<void>,
   onResume?: () => Promise<void>,
 ): void {
   const overlay = document.getElementById("start-menu");
@@ -33,6 +34,8 @@ export function startMenu(
   let serverStatus: ServerStatus = "waking";
   let errorMessage = "";
   let joining = false;
+  let selectedMech: MechId = readSavedMech();
+  const mechButtons = [...document.querySelectorAll<HTMLButtonElement>("#mech-picker .mech-pick")];
 
   const render = (): void => {
     const waking = serverStatus === "waking";
@@ -56,6 +59,19 @@ export function startMenu(
     errorMessage = message;
     render();
   };
+
+  paintMechPicker(mechButtons, selectedMech);
+  for (const button of mechButtons) {
+    button.addEventListener("click", () => {
+      selectedMech = sanitizeMechId(button.dataset.mech);
+      paintMechPicker(mechButtons, selectedMech);
+      try {
+        window.localStorage.setItem(MECH_STORAGE_KEY, selectedMech);
+      } catch {
+        /* ignore quota / private mode */
+      }
+    });
+  }
 
   input.maxLength = GAME_CONFIG.PLAYER.NAME_MAX_LENGTH;
   input.placeholder = GAME_CONFIG.PLAYER.DEFAULT_NAME;
@@ -98,7 +114,7 @@ export function startMenu(
     joining = true;
     errorMessage = "";
     render();
-    void onPlay(typed, mode)
+    void onPlay(typed, mode, selectedMech)
       .then(() => {
         const modal = document.getElementById("impressum-modal");
         if (modal) {
@@ -140,6 +156,24 @@ export function startMenu(
       addLog("server, wake timeout, play still available");
       setError(message);
     });
+}
+
+function readSavedMech(): MechId {
+  try {
+    return sanitizeMechId(window.localStorage.getItem(MECH_STORAGE_KEY) ?? DEFAULT_MECH);
+  } catch {
+    return DEFAULT_MECH;
+  }
+}
+
+function paintMechPicker(buttons: HTMLButtonElement[], selected: MechId): void {
+  for (const button of buttons) {
+    const id = sanitizeMechId(button.dataset.mech);
+    const active = id === selected;
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+    button.setAttribute("role", "radio");
+    button.setAttribute("aria-checked", active ? "true" : "false");
+  }
 }
 
 function bindImpressumModal(): void {

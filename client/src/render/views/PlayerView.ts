@@ -16,7 +16,7 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, offsetToPlantBottom } from "../visualRegistry";
-import { makeGroundShadow } from "../groundShadow";
+import { makeGroundShadow, paintGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 import { viewZoom } from "../camera";
 
@@ -56,6 +56,7 @@ export type PlayerView = {
   root: Container;
   living: Container;
   figure: Container;
+  shadow: Graphics;
   mech: Sprite;
   body: Sprite;
   bodyArmor: Sprite;
@@ -158,15 +159,13 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount);
   const mech = new Sprite(mechTopSpriteTexture());
   mech.anchor.set(0.5);
-  const mechTexW = Math.max(1, mech.texture.width);
-  const mechTexH = Math.max(1, mech.texture.height);
-  mech.height = MECH_DISPLAY_HEIGHT;
-  mech.width = MECH_DISPLAY_HEIGHT * (mechTexW / mechTexH);
   figure.scale.set(1);
   figure.position.set(0, 0);
   figure.addChild(mech);
   hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
-  living.addChild(makeGroundShadow(mech.width, 0), figure);
+  const shadow = makeGroundShadow(MECH_DISPLAY_HEIGHT, 0);
+  living.addChild(shadow, figure);
+  layoutMechSprite(mech, shadow);
 
   const slash = new Graphics();
   living.addChild(slash);
@@ -239,6 +238,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     root,
     living,
     figure,
+    shadow,
     mech,
     body,
     bodyArmor,
@@ -431,6 +431,25 @@ export function applyPlayerLooks(
   view.bodyArmor.tint = armorTint(bodyArmorId);
   view.helmet.tint = armorTint(helmetArmorId);
   hideLegacyRig(view);
+}
+
+export function applyPlayerMech(view: PlayerView, mechId: string | undefined): void {
+  if (view.mech.destroyed) {
+    return;
+  }
+  view.mech.texture = mechTopSpriteTexture(mechId);
+  layoutMechSprite(view.mech, view.shadow);
+}
+
+function layoutMechSprite(mech: Sprite, shadow: Graphics): void {
+  const mechTexW = Math.max(1, mech.texture.width);
+  const mechTexH = Math.max(1, mech.texture.height);
+  const longSide = Math.max(mechTexW, mechTexH);
+  mech.width = MECH_DISPLAY_HEIGHT * (mechTexW / longSide);
+  mech.height = MECH_DISPLAY_HEIGHT * (mechTexH / longSide);
+  if (!shadow.destroyed) {
+    paintGroundShadow(shadow, mech.width, 0);
+  }
 }
 
 export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {

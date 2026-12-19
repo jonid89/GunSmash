@@ -14,6 +14,7 @@ import {
   isChatScope,
   isHeldWeapon,
   sanitizeChatText,
+  sanitizeMechId,
   sanitizePartyId,
   sanitizePlayerName,
 } from "@gunsmash/shared";
@@ -301,6 +302,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.shirtColor = DEFAULT_SHIRT_COLOR;
     player.bodyArmor = DEFAULT_BODY_ARMOR;
     player.helmetArmor = DEFAULT_HELMET_ARMOR;
+    player.mech = sanitizeMechId(joinOption(options, "mech"));
     player.isAuthenticated = false;
     player.isAdmin = false;
     player.isDead = false;

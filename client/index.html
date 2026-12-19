@@ -26,6 +26,24 @@
             Name
             <input id="player-name" type="text" maxlength="16" autocomplete="nickname" spellcheck="false" />
           </label>
+          <div id="mech-picker" role="radiogroup" aria-label="Mech">
+            <button type="button" class="mech-pick" data-mech="white" aria-pressed="true">
+              <img src="/portrait_white.png" alt="" />
+              <span>White</span>
+            </button>
+            <button type="button" class="mech-pick" data-mech="slate" aria-pressed="false">
+              <img src="/portrait_slate.png" alt="" />
+              <span>Slate</span>
+            </button>
+            <button type="button" class="mech-pick" data-mech="red" aria-pressed="false">
+              <img src="/portrait_red.png" alt="" />
+              <span>Red</span>
+            </button>
+            <button type="button" class="mech-pick" data-mech="green" aria-pressed="false">
+              <img src="/portrait_green.png" alt="" />
+              <span>Green</span>
+            </button>
+          </div>
           <p id="party-note" hidden>Joining a friend's party</p>
           <button type="submit" id="play-button">Play</button>
           <button type="button" id="play-public-button" hidden>Join a public game</button>

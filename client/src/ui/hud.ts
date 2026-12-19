@@ -1,6 +1,6 @@
-import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@gunsmash/shared";
+import { BuildingType, DEFAULT_MECH, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, sanitizeMechId, zombieDef, zombieStats } from "@gunsmash/shared";
 import { PALETTE, toCss } from "../render/palette";
-import { drawHeroFace } from "../render/visualRegistry";
+import { drawMechPortrait } from "../render/visualRegistry";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -51,19 +51,17 @@ export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP
 
 let lastPortraitKey = "";
 
-export function setHpPortrait(skinId?: string, _shirtId?: string, helmetId?: string): void {
-  const skin = skinId && skinId.length > 0 ? skinId : DEFAULT_SKIN_COLOR;
-  const helmet = helmetId && helmetId.length > 0 ? helmetId : DEFAULT_HELMET_ARMOR;
-  const key = `${skin}|${helmet}`;
-  if (key === lastPortraitKey) {
+export function setHpPortrait(mechId?: string): void {
+  const mech = sanitizeMechId(mechId ?? DEFAULT_MECH);
+  if (mech === lastPortraitKey) {
     return;
   }
   const portrait = document.getElementById("hp-portrait");
   if (!(portrait instanceof HTMLCanvasElement)) {
     return;
   }
-  lastPortraitKey = key;
-  drawHeroFace(portrait, 36, skinTint(skin), helmet);
+  lastPortraitKey = mech;
+  drawMechPortrait(portrait, 36, mech);
 }
 
 export function setZombieCounts(counts: Record<string, number>): void {

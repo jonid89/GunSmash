@@ -1,5 +1,6 @@
 export { GAME_CONFIG, type GameConfig } from "./GameConfig.js";
 export { sanitizePartyId, sanitizePlayerName } from "./config/player.js";
+export { DEFAULT_MECH, MECH_IDS, isMechId, sanitizeMechId, type MechId } from "./catalogs/mechs.js";
 export { rankingScore, type RankingStats } from "./catalogs/ranking.js";
 export { isChatScope, sanitizeChatText, type ChatScope } from "./catalogs/chat.js";
 export {

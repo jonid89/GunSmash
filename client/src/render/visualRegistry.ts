@@ -1,10 +1,10 @@
 import { Assets, Rectangle, Sprite, Spritesheet, Texture } from "pixi.js";
-import { armorTint, bodyArmorFrame, GAME_CONFIG, helmetArmorFrame, isTunicArmor, ResourceType } from "@gunsmash/shared";
+import { armorTint, bodyArmorFrame, DEFAULT_MECH, GAME_CONFIG, helmetArmorFrame, isTunicArmor, MECH_IDS, ResourceType, sanitizeMechId, type MechId } from "@gunsmash/shared";
 import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";
 export const ATLAS_IMAGE_URL = "atlas.png";
-export const MECH_TOP_URL = "mech_top.png";
+export const MECH_TOP_URL = "mech_white.png";
 
 /** Y so a local-space bottom, after scale, sits on the collision bottom. */
 export function offsetToPlantBottom(localBottom: number, scale: number, collisionBottom: number): number {
@@ -12,7 +12,8 @@ export function offsetToPlantBottom(localBottom: number, scale: number, collisio
 }
 
 let atlasSheet: Spritesheet | undefined;
-let mechTopTexture: Texture | undefined;
+const mechTextures = new Map<MechId, Texture>();
+const mechPortraits = new Map<MechId, HTMLImageElement>();
 
 export type BuildingVisual = {
   sizeScale: number;
@@ -245,17 +246,50 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
 };
 
 export async function loadMechTop(): Promise<void> {
-  const texture = await Assets.load<Texture>({
-    src: MECH_TOP_URL,
-    data: { autoGenerateMipmaps: false, scaleMode: "linear" },
-  });
-  texture.source.autoGenerateMipmaps = false;
-  texture.source.scaleMode = "linear";
-  mechTopTexture = texture;
+  await Promise.all(
+    MECH_IDS.map(async (id) => {
+      const texture = await Assets.load<Texture>({
+        src: `mech_${id}.png`,
+        data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+      });
+      texture.source.autoGenerateMipmaps = false;
+      texture.source.scaleMode = "linear";
+      mechTextures.set(id, texture);
+      mechPortraits.set(id, await loadPortraitImage(`portrait_${id}.png`));
+    }),
+  );
 }
 
-export function mechTopSpriteTexture(): Texture {
-  return mechTopTexture ?? Texture.EMPTY;
+export function mechTopSpriteTexture(mechId?: string): Texture {
+  return mechTextures.get(sanitizeMechId(mechId)) ?? mechTextures.get(DEFAULT_MECH) ?? Texture.EMPTY;
+}
+
+export function drawMechPortrait(canvas: HTMLCanvasElement, size: number, mechId?: string): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const image = mechPortraits.get(sanitizeMechId(mechId)) ?? mechPortraits.get(DEFAULT_MECH);
+  if (!image || image.naturalWidth <= 0) {
+    return;
+  }
+  const pad = size * 0.06;
+  const scale = Math.min((size - pad * 2) / image.naturalWidth, (size - pad * 2) / image.naturalHeight);
+  const dw = image.naturalWidth * scale;
+  const dh = image.naturalHeight * scale;
+  ctx.drawImage(image, (size - dw) / 2, (size - dh) / 2, dw, dh);
+}
+
+function loadPortraitImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error(`Failed to load ${src}`));
+    image.src = src;
+  });
 }
 
 export async function loadAtlas(): Promise<void> {

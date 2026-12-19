@@ -56,6 +56,7 @@ export type PlayerLike = PosLike & {
   shirtColor?: string;
   bodyArmor?: string;
   helmetArmor?: string;
+  mech?: string;
   isAuthenticated?: boolean;
   isAdmin?: boolean;
   isDead?: boolean;

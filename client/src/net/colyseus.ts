@@ -1,5 +1,5 @@
 import { Client, MatchMakeError, getStateCallbacks, type EndpointSettings, type Room } from "@colyseus/sdk";
-import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizePartyId } from "@gunsmash/shared";
+import { CLOSE_KICKED, MESSAGE, ROOM_NAME, sanitizeMechId, sanitizePartyId } from "@gunsmash/shared";
 import { addErrorLog, addLog } from "../ui/eventLog";
 
 const DEFAULT_COLYSEUS_URL = "ws://localhost:2567";
@@ -196,6 +196,7 @@ export async function tryReconnect(): Promise<Room | undefined> {
 export async function connectGameRoom(
   playerName: string,
   invite?: InviteJoin,
+  mech?: string,
 ): Promise<{ room: Room; resumed: boolean }> {
   if (!invite || loadReconnection()?.roomId === invite.roomId) {
     const resumed = await tryReconnect();
@@ -208,7 +209,10 @@ export async function connectGameRoom(
   }
   const picked = invite ? clientForInvite(invite) : await clientForPublicPlay();
   rememberActive(picked.url, picked.id);
-  const options: { name: string; partyId?: string } = { name: playerName };
+  const options: { name: string; partyId?: string; mech: string } = {
+    name: playerName,
+    mech: sanitizeMechId(mech),
+  };
   if (invite?.partyId) {
     options.partyId = invite.partyId;
   }

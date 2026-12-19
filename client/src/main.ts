@@ -1,8 +1,8 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { startUiScale } from "./ui/scale";
-import { loadAtlas, loadMechTop, drawHeroFace } from "./render/visualRegistry";
-import { DEFAULT_SKIN_COLOR, skinTint } from "@gunsmash/shared";
+import { loadAtlas, loadMechTop, drawMechPortrait } from "./render/visualRegistry";
+import { DEFAULT_MECH } from "@gunsmash/shared";
 import {
   clearInviteFromUrl,
   colyseusHost,
@@ -58,16 +58,16 @@ async function resumeSession(): Promise<void> {
   await enterWorld(room, true);
 }
 
-async function bootSession(playerName: string, mode: PlayMode): Promise<void> {
+async function bootSession(playerName: string, mode: PlayMode, mech: string): Promise<void> {
   const invite = mode === "party" ? inviteFromUrl() : undefined;
   addLog(`server, ${colyseusRegions().map((region) => `${region.id} ${region.url}`).join(" | ")}`);
   addLog(
-    `play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, roomParam: ${rawRoomParam() ?? "none"}, partyParam: ${rawPartyParam() ?? "none"}`,
+    `play, mode: ${mode}, name: ${playerName.trim() || "(blank)"}, mech: ${mech}, roomParam: ${rawRoomParam() ?? "none"}, partyParam: ${rawPartyParam() ?? "none"}`,
   );
   if (mode === "party" && !invite) {
     addLog(`play, invite ignored, room: ${rawRoomParam() ?? ""}, party: ${rawPartyParam() ?? ""}`);
   }
-  const joined = await connectGameRoom(playerName, invite);
+  const joined = await connectGameRoom(playerName, invite, mech);
   await enterWorld(joined.room, joined.resumed);
 }
 
@@ -94,7 +94,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   await loadMechTop();
   const portrait = document.getElementById("hp-portrait");
   if (portrait instanceof HTMLCanvasElement) {
-    drawHeroFace(portrait, 36, skinTint(DEFAULT_SKIN_COLOR));
+    drawMechPortrait(portrait, 36, DEFAULT_MECH);
   }
   const { world, ui, decorations, entities, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
