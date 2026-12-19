@@ -18,7 +18,7 @@ import {
   type SwordSwingEvent,
   type TowerShotEvent,
   type ZombieAttackEvent,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { ColorMatrixFilter, Container, Graphics, Sprite } from "pixi.js";
 import {

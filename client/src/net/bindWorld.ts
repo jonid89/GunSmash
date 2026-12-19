@@ -1,6 +1,6 @@
 import type { Container, Sprite } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, buildingWalkableForPlayers, heldVisualId, listGrassPatches, nextBuildingLevel } from "@nomadfort/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, buildingWalkableForPlayers, heldVisualId, listGrassPatches, nextBuildingLevel } from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks, type FieldBind } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";

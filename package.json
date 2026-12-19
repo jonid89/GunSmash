@@ -1,19 +1,19 @@
 {
-  "name": "nomad-fort",
+  "name": "gunsmash",
   "private": true,
   "packageManager": "pnpm@12.3.4",
   "engines": {
     "node": ">=24.22.1 <25"
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --filter @nomadfort/client --filter @nomadfort/server dev",
-    "dev:client": "pnpm --filter @nomadfort/client dev",
-    "dev:client:remote": "pnpm --filter @nomadfort/client dev:remote",
-    "dev:server": "pnpm --filter @nomadfort/server dev",
+    "dev": "pnpm -r --parallel --filter @gunsmash/client --filter @gunsmash/server dev",
+    "dev:client": "pnpm --filter @gunsmash/client dev",
+    "dev:client:remote": "pnpm --filter @gunsmash/client dev:remote",
+    "dev:server": "pnpm --filter @gunsmash/server dev",
     "build:atlas": "node scripts/build-atlas.mjs",
-    "build": "pnpm --filter @nomadfort/shared build && pnpm --filter @nomadfort/server build && pnpm --filter @nomadfort/client build",
-    "start": "pnpm --filter @nomadfort/server start",
-    "typecheck": "pnpm --filter @nomadfort/shared typecheck && pnpm --filter @nomadfort/server typecheck && pnpm --filter @nomadfort/client typecheck"
+    "build": "pnpm --filter @gunsmash/shared build && pnpm --filter @gunsmash/server build && pnpm --filter @gunsmash/client build",
+    "start": "pnpm --filter @gunsmash/server start",
+    "typecheck": "pnpm --filter @gunsmash/shared typecheck && pnpm --filter @gunsmash/server typecheck && pnpm --filter @gunsmash/client typecheck"
   },
   "devDependencies": {
     "free-tex-packer-cli": "^0.3.0"

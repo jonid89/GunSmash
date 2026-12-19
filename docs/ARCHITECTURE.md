@@ -1,6 +1,6 @@
 # Architecture
 
-**Product:** Nomad Fort — 2D multiplayer top-down survival / base-building.  
+**Product:** GunSmash — 2D multiplayer top-down survival / base-building.  
 **Status:** This document describes the **live codebase**, not the original v1 sketch.
 
 The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`"game"`) is one match: players, a party Castle (stash), buildings, resource nodes, and day/night zombie waves. There is no account-bound world save; Clerk only gates cosmetics and a one-time signup gem bonus.
@@ -23,7 +23,7 @@ The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`
 
 | Layer | Live stack |
 |---|---|
-| Monorepo | pnpm workspaces: `@nomadfort/client`, `@nomadfort/server`, `@nomadfort/shared` |
+| Monorepo | pnpm workspaces: `@gunsmash/client`, `@gunsmash/server`, `@gunsmash/shared` |
 | Language | TypeScript 7, ESM |
 | Server | Node, Express 5, Colyseus **0.18** (`@colyseus/core`, `@colyseus/ws-transport`), Schema **5** |
 | Client | Vite 8, PixiJS **8**, `@colyseus/sdk` 0.18 |
@@ -35,12 +35,12 @@ The game is **instance-based**, not a persistent MMO. One Colyseus `GameRoom` (`
 
 | Piece | Where |
 |---|---|
-| Game server | Render Colyseus, `wss://nomad-defense.onrender.com` |
-| Client | Vercel, production `https://www.nomadfort.com` (previews `nomad-defense-*.vercel.app`) |
+| Game server | Render Colyseus (GunSmash service; URL set at deploy) |
+| Client | Local Vite for now. Vercel later. Production origin goes in `CORS_ORIGINS`. |
 | Local | `pnpm dev` → Vite `:5173` + Colyseus `:2567` (`VITE_SERVER_URL=ws://localhost:2567`) |
 | Client vs remote server | `pnpm dev:client:remote` (Vite `--mode remote`) |
 
-Shared config changes require `pnpm --filter @nomadfort/shared build` then a refresh. There is no JSON game-data loader; numbers are compiled TypeScript.
+Shared config changes require `pnpm --filter @gunsmash/shared build` then a refresh. There is no JSON game-data loader; numbers are compiled TypeScript.
 
 ### Environment
 
@@ -82,7 +82,7 @@ If a browser blocks the OAuth popup and Clerk falls back to a full-page redirect
 ## 2. Repository layout
 
 ```
-nomad-fort/
+gunsmash/
   client/          Vite + PixiJS + Colyseus SDK + Clerk CDN loader
   server/          Colyseus GameRoom + sim + Clerk verify
   shared/          GAME_CONFIG, catalogs, protocol message names, math
@@ -90,7 +90,7 @@ nomad-fort/
   scripts/         atlas packer (build:atlas)
 ```
 
-**Dependency rule:** `client` and `server` depend on `@nomadfort/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
+**Dependency rule:** `client` and `server` depend on `@gunsmash/shared`. `shared` has no Colyseus/Node runtime deps. Schema **classes** live on the server (`server/src/state`). The client treats `room.state` as untyped maps plus local `PlayerLike` shapes.
 
 Balance: edit `shared/src/config/*.ts` (player, weapons, buildings, zombies/waves, economy, quests, appearance, chat, sfx). Engine wiring is `shared/src/protocol.ts` and server `sim/`.
 
@@ -304,7 +304,7 @@ Emoji whitelist in `GAME_CONFIG.CHAT.EMOJIS`. Server rate limit **1200 ms** per 
 | Emoji debounce | 1200 ms |
 | Packet flood | Rolling **30 messages / 1 s** per session; excess **dropped** (not kicked). 20 Hz input + extras fit; macros do not. `createPacketLimiter` in `bindMessage` |
 | IP cap | `onAuth`: max **4** sockets per `context.ip` **in that room**; 5th → `ServerError(403)` |
-| Origin lock | Production: HTTP CORS + WebSocket `beforeUpgrade`. Allow `https://www.nomadfort.com`, `https://nomadfort.com`, `nomad-defense*.vercel.app`, and `CORS_ORIGINS`. Reject missing/non-https origins. Dev: allow all |
+| Origin lock | Production: HTTP CORS + WebSocket `beforeUpgrade`. Allow localhost, plus origins listed in `CORS_ORIGINS`. Reject missing/non-https origins. Dev: allow all |
 | Admin | `isAdmin` always **false** on join. Only `AUTH_ADMIN` with timing-safe compare to `ADMIN_SECRET`. Cheats ignored otherwise |
 | Clerk | Verify JWT; empty token signs out |
 | Looks | Premium colors require `isAuthenticated` |
@@ -382,11 +382,11 @@ When full-room zombie/building patches get expensive, the next step is AOI or st
 ## 10. Dev commands
 
 ```bash
-pnpm --filter @nomadfort/shared build   # after shared config edits
+pnpm --filter @gunsmash/shared build   # after shared config edits
 pnpm dev                            # client :5173 + server :2567
 pnpm dev:client:remote              # Vite → Render
 pnpm typecheck
 pnpm build
 ```
 
-Typecheck after gameplay/protocol phases: `@nomadfort/client` and `@nomadfort/server` (and shared if its types changed).
+Typecheck after gameplay/protocol phases: `@gunsmash/client` and `@gunsmash/server` (and shared if its types changed).

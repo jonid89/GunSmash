@@ -1,4 +1,4 @@
-import { getHurtbox, ZombieType, zombieExtent, zombieRadius, zombieVisualScale } from "@nomadfort/shared";
+import { getHurtbox, ZombieType, zombieExtent, zombieRadius, zombieVisualScale } from "@gunsmash/shared";
 import { Container, Sprite } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";

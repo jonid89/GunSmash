@@ -121,7 +121,7 @@ importers:
       '@colyseus/sdk':
         specifier: ^0.18.2
         version: 0.18.2(@colyseus/core@0.18.11)(typescript@7.0.2)
-      '@nomadfort/shared':
+      '@gunsmash/shared':
         specifier: workspace:*
         version: link:../shared
       pixi.js:
@@ -152,7 +152,7 @@ importers:
       '@colyseus/ws-transport':
         specifier: ^0.18.2
         version: 0.18.2(@colyseus/core@0.18.11)(express@5.2.1(supports-color@5.5.0))
-      '@nomadfort/shared':
+      '@gunsmash/shared':
         specifier: workspace:*
         version: link:../shared
       express:

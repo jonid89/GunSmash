@@ -1,4 +1,4 @@
-import { GAME_CONFIG, type SwordSwingEvent } from "@nomadfort/shared";
+import { GAME_CONFIG, type SwordSwingEvent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 

@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, rankingScore } from "@nomadfort/shared";
+import { GAME_CONFIG, rankingScore } from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { forEachMap, listenFields, PLAYER_RANKING_FIELDS, type PlayerLike } from "../net/schemaMaps";
 

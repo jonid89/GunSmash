@@ -1,4 +1,4 @@
-# Nomad Fort - Manual Test Plan
+# GunSmash - Manual Test Plan
 
 ## 1. Networking & Movement
 - [ ] Multiple tabs can connect; each spawns a unique player circle.
@@ -523,7 +523,7 @@
 ## 79. Security & Anti-Cheat (Network Layer)
 - [ ] **State Privacy:** Using a secondary browser/client, verify that inspecting the game state (or another player's UI if visible) shows their wood, stone, gold, gems, and `isAdmin` fields as `undefined` or default.
 - [ ] **Packet Flood Guard:** Spamming inputs or Shop clicks at an extreme rate (macro) does not disconnect the client but correctly drops inputs exceeding 30/sec without crashing the server.
-- [ ] **Origin Lock:** The server successfully connects from `localhost` in development and the verified `vercel.app` domains in production.
+- [ ] **Origin Lock:** The server successfully connects from `localhost` in development and from origins listed in `CORS_ORIGINS` in production.
 
 ## 80. Admin Handshake & Final Privacy
 - [ ] **Admin Hotkey:** In a live session, pressing `F8` or `~` opens a password prompt. Entering the correct `ADMIN_SECRET` reveals the Cheats/Debug UI. Incorrect passwords do nothing.

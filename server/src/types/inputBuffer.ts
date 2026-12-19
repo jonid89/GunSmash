@@ -1,4 +1,4 @@
-import type { BuildIntent, SellIntent, UpgradeIntent } from "@nomadfort/shared";
+import type { BuildIntent, SellIntent, UpgradeIntent } from "@gunsmash/shared";
 
 export type StoredInput = {
   seq: number;

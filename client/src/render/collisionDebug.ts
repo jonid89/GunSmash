@@ -11,7 +11,7 @@ import {
   playerRadius,
   type Aabb,
   type CapsuleAxis,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics } from "pixi.js";
 import { forEachMap } from "../net/schemaMaps";

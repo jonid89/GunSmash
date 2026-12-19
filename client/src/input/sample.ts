@@ -6,7 +6,7 @@ import {
   snapToGrid,
   type BuildIntent,
   type PlayerInput,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
 import {

@@ -20,7 +20,7 @@ import {
   zombieExtentMax,
   zombieOccupiesCell,
   type BuildingRemovedEvent,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import { addPartyQuestProgress } from "./partyQuests.js";
 import { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";

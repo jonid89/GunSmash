@@ -1,5 +1,5 @@
 import { verifyToken } from "@clerk/backend";
-import type { AuthenticatePayload } from "@nomadfort/shared";
+import type { AuthenticatePayload } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { clerkClientFor } from "./clerkClient.js";

@@ -5,7 +5,7 @@ import {
   questTierAt,
   type ClaimQuestPayload,
   type QuestId,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { clerkUserIdFor, markSignupBonusClaimed } from "./auth.js";

@@ -1,4 +1,4 @@
-import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@nomadfort/shared";
+import { BuildingType, DEFAULT_HELMET_ARMOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, skinTint, zombieDef, zombieStats } from "@gunsmash/shared";
 import { PALETTE, toCss } from "../render/palette";
 import { drawHeroFace } from "../render/visualRegistry";
 

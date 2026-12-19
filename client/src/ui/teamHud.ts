@@ -7,7 +7,7 @@ import {
   GAME_CONFIG,
   shirtTint,
   skinTint,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { forEachMap, listenFields, PLAYER_TEAM_FIELDS, type PlayerLike } from "../net/schemaMaps";
 import { PALETTE, toCss } from "../render/palette";

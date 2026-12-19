@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { EMOJI_CHAT, GAME_CONFIG, MESSAGE, type ChatEvent, type ChatScope } from "@nomadfort/shared";
+import { EMOJI_CHAT, GAME_CONFIG, MESSAGE, type ChatEvent, type ChatScope } from "@gunsmash/shared";
 import { localPartyId } from "../net/party";
 
 let chatScope: ChatScope = "party";

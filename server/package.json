@@ -1,5 +1,5 @@
 {
-  "name": "@nomadfort/server",
+  "name": "@gunsmash/server",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -21,7 +21,7 @@
     "@colyseus/schema": "^5.0.27",
     "@colyseus/tools": "~0.18.11",
     "@colyseus/ws-transport": "^0.18.2",
-    "@nomadfort/shared": "workspace:*",
+    "@gunsmash/shared": "workspace:*",
     "express": "^5.2.1"
   }
 }

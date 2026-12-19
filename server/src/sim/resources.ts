@@ -1,4 +1,4 @@
-import { GAME_CONFIG, ResourceType } from "@nomadfort/shared";
+import { GAME_CONFIG, ResourceType } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import { ResourceNode } from "../state/ResourceNode.js";
 import type { SpatialHash } from "./spatialHash.js";

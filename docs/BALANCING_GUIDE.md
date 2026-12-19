@@ -1,14 +1,14 @@
 # Balancing Guide
 
-Designer-facing map of how Nomad Defense is tuned. **You do not need to change simulation code.** Combat, economy, spawn, and quest numbers live under `shared/src/config/`.
+Designer-facing map of how GunSmash is tuned. **You do not need to change simulation code.** Combat, economy, spawn, and quest numbers live under `shared/src/config/`.
 
 After you edit a config file:
 
-1. Rebuild shared: `pnpm --filter @nomadfort/shared build`
+1. Rebuild shared: `pnpm --filter @gunsmash/shared build`
 2. Let the server reload (or restart `pnpm dev`)
 3. Refresh the browser
 
-The running game reads the **built** `@nomadfort/shared` package, not the TypeScript source, until you rebuild.
+The running game reads the **built** `@gunsmash/shared` package, not the TypeScript source, until you rebuild.
 
 Engine constants that are *not* in config (reach 300 px, shop 400 ms lock, death 3 s, packet/IP limits) are documented in `docs/ARCHITECTURE.md`. Do not put those in config unless you also wire them through `GAME_CONFIG`.
 

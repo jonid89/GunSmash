@@ -1,10 +1,10 @@
-import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, isGemArmorStyle, type ArmorStyleId } from "@nomadfort/shared";
+import { ARMOR_LEATHER, DEFAULT_BODY_ARMOR, DEFAULT_HELMET_ARMOR, GAME_CONFIG, isArmorStyleId, isGemArmorStyle, type ArmorStyleId } from "@gunsmash/shared";
 import type { Player } from "../state/Player.js";
 import { clerkClientFor } from "./clerkClient.js";
 
 const SAVE_DEBOUNCE_MS = 800;
 const UINT32_MAX = 0xffffffff;
-const PROGRESS_KEY = "nomadProgress";
+const PROGRESS_KEY = "gunSmashProgress";
 const LEGACY_PROGRESS_KEY = "zombsProgress";
 
 type SavedProgress = {

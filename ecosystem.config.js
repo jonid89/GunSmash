@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "nomad-defense",
+      name: "gunsmash",
       script: "server/dist/index.js",
       time: true,
       watch: false,

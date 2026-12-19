@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, isBossWave, playerOccupiesCell } from "@nomadfort/shared";
+import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, isBossWave, playerOccupiesCell } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";

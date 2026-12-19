@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: gunsmash
+    runtime: node
+    plan: free
+    buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm --filter @gunsmash/shared build && pnpm --filter @gunsmash/server build
+    startCommand: pnpm --filter @gunsmash/server start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.22.1
+      - key: NODE_ENV
+        value: production

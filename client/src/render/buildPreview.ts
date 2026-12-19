@@ -6,7 +6,7 @@ import {
   buildingVisualId,
   isCombatTower,
   castleBuildRadius,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Container, Graphics, Sprite } from "pixi.js";
 import { getBuildPreviewCell } from "../input/sample";

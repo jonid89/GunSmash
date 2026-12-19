@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@nomadfort/shared";
+import { GAME_CONFIG } from "@gunsmash/shared";
 import { Graphics } from "pixi.js";
 import { PALETTE } from "./palette";
 

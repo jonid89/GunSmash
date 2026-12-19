@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, zombieDef } from "@nomadfort/shared";
+import { BuildingType, GAME_CONFIG, zombieDef } from "@gunsmash/shared";
 
 const SFX_PREFIX = "/sfx/";
 const HEAR_RADIUS_SQ = GAME_CONFIG.SFX.HEAR_RADIUS * GAME_CONFIG.SFX.HEAR_RADIUS;

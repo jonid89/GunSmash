@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@nomadfort/shared";
+import { GAME_CONFIG } from "@gunsmash/shared";
 import { consumeKickedNotice, hasMultipleRegions, hasReconnection, inviteFromUrl, wakeGameServer } from "../net/colyseus";
 import { addErrorLog, addLog } from "./eventLog";
 

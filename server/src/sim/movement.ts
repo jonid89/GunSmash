@@ -1,4 +1,4 @@
-import { GAME_CONFIG, playerExtent } from "@nomadfort/shared";
+import { GAME_CONFIG, playerExtent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";

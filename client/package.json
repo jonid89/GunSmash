@@ -1,5 +1,5 @@
 {
-  "name": "@nomadfort/client",
+  "name": "@gunsmash/client",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -17,7 +17,7 @@
   "dependencies": {
     "@clerk/clerk-js": "^6.38.1",
     "@colyseus/sdk": "^0.18.2",
-    "@nomadfort/shared": "workspace:*",
+    "@gunsmash/shared": "workspace:*",
     "pixi.js": "^8.20.1"
   }
 }

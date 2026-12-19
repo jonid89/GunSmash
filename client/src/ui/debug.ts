@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG } from "@nomadfort/shared";
+import { GAME_CONFIG } from "@gunsmash/shared";
 import type { Ticker } from "pixi.js";
 
 const PING_MS = 2000;

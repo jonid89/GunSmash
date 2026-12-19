@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@nomadfort/shared";
+import { GAME_CONFIG } from "@gunsmash/shared";
 import { PALETTE, toCss } from "../render/palette";
 import { ATLAS_IMAGE_URL, ATLAS_URL } from "../render/visualRegistry";
 

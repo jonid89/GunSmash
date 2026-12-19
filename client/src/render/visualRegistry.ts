@@ -1,5 +1,5 @@
 import { Assets, Rectangle, Sprite, Spritesheet, Texture } from "pixi.js";
-import { armorTint, bodyArmorFrame, GAME_CONFIG, helmetArmorFrame, isTunicArmor, ResourceType } from "@nomadfort/shared";
+import { armorTint, bodyArmorFrame, GAME_CONFIG, helmetArmorFrame, isTunicArmor, ResourceType } from "@gunsmash/shared";
 import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";

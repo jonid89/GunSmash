@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@nomadfort/shared";
+import { GAME_CONFIG } from "@gunsmash/shared";
 import type { Application, Container } from "pixi.js";
 
 export function viewZoom(): number {

@@ -1,4 +1,4 @@
-import { MESSAGE } from "@nomadfort/shared";
+import { MESSAGE } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { getStateCallbacks } from "../net/colyseus";
 import { iterateMap, type PlayerLike } from "../net/schemaMaps";

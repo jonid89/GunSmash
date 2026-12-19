@@ -18,7 +18,7 @@ import {
   capsuleAabbGap,
   capsuleGap,
   playerHurtbox,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import type { Building } from "../state/Building.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";

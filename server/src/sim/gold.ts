@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, castleGoldPerSecond } from "@nomadfort/shared";
+import { BuildingType, GAME_CONFIG, castleGoldPerSecond } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 
 const DT = 1 / GAME_CONFIG.WORLD.TICK_RATE;

@@ -19,7 +19,7 @@ import {
   shopGemsCost,
   skinTint,
   type ArmorStyleId,
-} from "@nomadfort/shared";
+} from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { listenFields, PLAYER_LOOKS_FIELDS } from "../net/schemaMaps";
 import { drawAtlasFrame } from "../render/visualRegistry";

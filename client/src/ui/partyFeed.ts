@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, MESSAGE } from "@nomadfort/shared";
+import { GAME_CONFIG, MESSAGE } from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { localPartyId } from "../net/party";
 import { listenFields, type PlayerLike } from "../net/schemaMaps";

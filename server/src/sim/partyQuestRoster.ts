@@ -1,4 +1,4 @@
-import { PARTY_QUEST_CLAIMED_FIELD, listPartyQuestIds, type PartyQuestId } from "@nomadfort/shared";
+import { PARTY_QUEST_CLAIMED_FIELD, listPartyQuestIds, type PartyQuestId } from "@gunsmash/shared";
 import type { Player } from "../state/Player.js";
 
 const PARTY_QUEST_IDS = listPartyQuestIds();
