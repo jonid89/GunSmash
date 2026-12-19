@@ -285,6 +285,10 @@
   width: 8.333rem;
   pointer-events: none;
 }
+#cycle-stack[hidden],
+#build-row[hidden] {
+  display: none;
+}
 #cycle-stack #wave {
   width: 100%;
   padding: 5px 8px;

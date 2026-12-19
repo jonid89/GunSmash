@@ -15,7 +15,6 @@ import {
   getSelectedBuilding,
   setActiveTool,
   setSelectedBuilding,
-  toggleHotbarMode,
 } from "../ui/buildHotbar";
 import {
   closeBuildingContext,
@@ -172,10 +171,7 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
       event.preventDefault();
     }
     if (event.code === "KeyQ") {
-      toggleHotbarMode();
-      if (getHotbarMode() === "BUILDINGS") {
-        noteTutorialAction("build");
-      }
+      return;
     }
     if (event.code === "Digit1") {
       if (getHotbarMode() === "WEAPONS") {

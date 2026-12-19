@@ -14,6 +14,7 @@ export type PlayerLike = PosLike & {
   gold?: number;
   gems?: number;
   zombiesKilled?: number;
+  pvpKills?: number;
     potions?: number;
     lifetimeZombiesKilled?: number;
     lifetimeWoodGathered?: number;
@@ -114,6 +115,7 @@ export const PLAYER_WEAPON_LEVEL_FIELDS = [
 export const PLAYER_HUD_FIELDS = [
   ...PLAYER_WALLET_FIELDS,
   "zombiesKilled",
+  "pvpKills",
   "potions",
   ...PLAYER_UNLOCK_FIELDS,
   ...PLAYER_WEAPON_LEVEL_FIELDS,
@@ -153,10 +155,7 @@ export const PLAYER_TEAM_FIELDS = ["name", "hp", "maxHp", "skinColor", "shirtCol
 export const PLAYER_RANKING_FIELDS = [
   "name",
   "isConnected",
-  "zombiesKilled",
-  "lifetimeWoodGathered",
-  "lifetimeStoneGathered",
-  "maxWaveReached",
+  "pvpKills",
 ] as const;
 export const PLAYER_BUILD_MENU_FIELDS = ["x", "y", "wood", "stone", "gold"] as const;
 export const BUILDING_POSE_FIELDS = ["x", "y"] as const;

@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, isBossWave, playerOccupiesCell } from "@gunsmash/shared";
+import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, playerOccupiesCell } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
@@ -11,7 +11,6 @@ import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
 import { startMinimapLoop } from "./minimap";
 import { playLocal, setListenerPosition, SFX } from "../audio";
-import { localPartyWave, paintCycleBar, startWaveHud } from "../ui/hud";
 import { localPartyId } from "../net/party";
 import { iterateMap, forEachMap } from "../net/schemaMaps";
 import { getActiveTool } from "../ui/buildHotbar";
@@ -25,15 +24,11 @@ export function startSessionLoop(
   grid: Graphics,
   fx: Container,
 ): void {
-  startWaveHud(room, (wavePhase) => {
-    nightOverlay.alpha = wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? 0.4 : 0;
-  });
+  nightOverlay.alpha = 0;
   const updatePreview = startBuildPreview(world, grid, room);
   const collisionOverlay = new Graphics();
   collisionOverlay.eventMode = "none";
   world.addChild(collisionOverlay);
-  let lastWavePhase: number | undefined;
-  let joinCyclePlayed = false;
   let onDoor = false;
 
   app.ticker.add(() => {
@@ -63,17 +58,6 @@ export function startSessionLoop(
       setListenerPosition(local.x, local.y);
       setZombieAnimFocus(local.x, local.y);
     }
-    const wave = localPartyWave(room);
-    if (!joinCyclePlayed) {
-      lastWavePhase = wave.wavePhase;
-      joinCyclePlayed = playLocal(
-        wave.wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT ? SFX.nightStart : SFX.dayStart,
-      );
-    } else if (wave.wavePhase !== lastWavePhase) {
-      lastWavePhase = wave.wavePhase;
-      playLocal(cycleSfx(wave.wavePhase, wave.waveIndex));
-    }
-    paintCycleBar(wave.wavePhase, wave.phaseEndTime);
     updatePreview();
     paintCollisionDebug(collisionOverlay, room);
   });
@@ -119,13 +103,6 @@ function tickLocalPrediction(
     y += errY * k;
   }
   syncPlayerRig(view, x, y, aim);
-}
-
-function cycleSfx(wavePhase: number, waveIndex: number) {
-  if (wavePhase === GAME_CONFIG.WAVES.PHASE_NIGHT) {
-    return isBossWave(waveIndex) ? SFX.bossWaveStart : SFX.nightStart;
-  }
-  return SFX.dayStart;
 }
 
 function playerOnDoor(

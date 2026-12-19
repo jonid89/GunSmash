@@ -1,7 +1,7 @@
 import type { BuildingRemovedEvent, BoomerExplodeEvent, BoomerFuseEvent, CollectVfxEvent, PlayerDeadEvent, PukeShotEvent, ShotEvent, SwordSwingEvent, TowerShotEvent, ZombieAttackEvent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
-import { applyGodMode, chaseNearestPlayer } from "./ai.js";
+import { applyGodMode } from "./ai.js";
 import { collectPlayerDeaths, respawnDeadPlayers } from "./death.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
@@ -11,8 +11,7 @@ import { applyHarvest } from "./harvest.js";
 import { applyMovement } from "./movement.js";
 import { applyPotions } from "./potions.js";
 import { SpatialHash } from "./spatialHash.js";
-import { resolveTowers } from "./towers.js";
-import { advanceWavePhase, spawnZombies, type SpawnContext } from "./waves.js";
+import type { SpawnContext } from "./waves.js";
 import { emptySpecialZombieEvents } from "./zombieSpecial.js";
 
 export type SimContext = {
@@ -33,6 +32,7 @@ export type SimContext = {
   regen: RegenContext;
   hash: SpatialHash;
   boomerFuses: Map<string, number>;
+  lastHitBy: Map<string, string>;
 };
 
 export type SimEvents = {
@@ -84,28 +84,26 @@ export function createSimContext(): SimContext {
     regen: { accumulator: 0, lastHitRemaining: new Map() },
     hash,
     boomerFuses,
+    lastHitBy: new Map(),
   };
 }
 
 export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
   const {
     inputs,
-    spawn,
     weaponCooldowns,
     meleeCooldowns,
     pendingShots,
     pendingMelee,
-    zombieAttackCooldowns,
     harvestCooldowns,
     potionCooldowns,
     buildings,
-    towerCooldowns,
     godMode,
     fastMove,
     gold,
     regen,
     hash,
-    boomerFuses,
+    lastHitBy,
   } = sim;
   buildings.removals.length = 0;
   const special = emptySpecialZombieEvents();
@@ -117,18 +115,6 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
   applyBuildingSell(state, inputs, buildings);
   applyBuildingUpgrade(state, inputs, buildings);
   applyGoldIncome(state, gold);
-  advanceWavePhase(state, spawn);
-  spawnZombies(state, spawn, hash);
-  const baseDestroyed = chaseNearestPlayer(
-    state,
-    zombieAttackCooldowns,
-    godMode,
-    regen,
-    buildings,
-    hash,
-    special,
-    boomerFuses,
-  );
   const playerShots = resolveHitscan(
     state,
     inputs,
@@ -139,27 +125,27 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     godMode,
     regen,
     pendingShots,
+    lastHitBy,
   );
   const swordSwings = [
     ...harvest.swings,
     ...potionSwings,
-    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee),
+    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy),
   ];
-  const towerShots = resolveTowers(state, towerCooldowns, hash, killCtx);
   applyHealthRegen(state, regen);
-  const playerDeaths = collectPlayerDeaths(state, godMode);
-  const deathWipes = respawnDeadPlayers(state, godMode, hash, buildings);
+  const playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy);
+  respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy);
   applyGodMode(state, godMode);
   return {
     playerShots,
-    towerShots,
+    towerShots: [],
     swordSwings,
     collectVfx: harvest.collectVfx,
-    pukeShots: special.pukeShots,
-    zombieAttacks: special.meleeAttacks,
-    boomerFuses: special.boomerFuses,
-    boomerExplosions: special.boomerExplosions,
-    baseDestroyed: [...baseDestroyed, ...deathWipes],
+    pukeShots: [],
+    zombieAttacks: [],
+    boomerFuses: [],
+    boomerExplosions: [],
+    baseDestroyed: [],
     playerDeaths,
     buildingRemovals: buildings.removals.slice(),
   };

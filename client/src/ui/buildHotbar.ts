@@ -423,7 +423,7 @@ function toolFrameId(tool: string): string {
 function syncHotbarChrome(): void {
   const modeEl = document.getElementById("hotbar-mode");
   if (modeEl) {
-    modeEl.textContent = hotbarMode === "WEAPONS" ? "Weapons · Q to swap" : "Buildings · Q to swap";
+    modeEl.textContent = "Weapons";
   }
 
   const toolRow = document.getElementById("tool-row");

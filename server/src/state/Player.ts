@@ -63,6 +63,7 @@ export const Player = schema(
     isDead: t.boolean(),
     isConnected: t.boolean(),
     mech: t.string(),
+    pvpKills: t.uint32(),
   },
   "Player",
 );

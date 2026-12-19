@@ -266,6 +266,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.gold = 0;
     player.gems = 0;
     player.zombiesKilled = 0;
+    player.pvpKills = 0;
     player.lifetimeZombiesKilled = 0;
     player.lifetimeWoodGathered = 0;
     player.lifetimeStoneGathered = 0;
@@ -531,6 +532,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.sim.inputs.delete(sessionId);
     this.sim.pendingShots.delete(sessionId);
     this.sim.pendingMelee.delete(sessionId);
+    this.sim.lastHitBy.delete(sessionId);
     this.sim.weaponCooldowns.delete(sessionId);
     this.sim.meleeCooldowns.delete(sessionId);
     this.sim.harvestCooldowns.delete(sessionId);

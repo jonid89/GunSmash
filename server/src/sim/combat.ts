@@ -53,6 +53,7 @@ export function resolveHitscan(
   godMode: Set<string>,
   regen: RegenContext,
   pendingShots: Set<string>,
+  lastHitBy: Map<string, string>,
 ): ShotEvent[] {
   tickCooldowns(cooldowns);
   const shots: ShotEvent[] = [];
@@ -87,9 +88,9 @@ export function resolveHitscan(
       const endX = hit ? hit.x : player.x + Math.cos(player.aim) * fireball.range;
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * fireball.range;
       if (hit) {
-        damageTarget(state, player, hit, fireball.damage, hash, killCtx, regen);
+        damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy);
       }
-      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen);
+      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen, lastHitBy);
       cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
         sessionId,
@@ -121,7 +122,7 @@ export function resolveHitscan(
       const endY = hit ? hit.y : player.y + Math.sin(player.aim) * staff.range;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
-        damageTarget(state, player, hit, staff.damage, hash, killCtx, regen);
+        damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy);
         if (hit.kind === "zombie") {
           chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount ?? 0, staff.chainRange ?? 0, staff.damage, killCtx));
         }
@@ -157,7 +158,7 @@ export function resolveHitscan(
       godMode,
     );
     if (hit) {
-      damageTarget(state, player, hit, bow.damage, hash, killCtx, regen);
+      damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy);
     }
     const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
     const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
@@ -183,6 +184,7 @@ export function resolveMelee(
   hash: SpatialHash,
   killCtx: ZombieKillCtx,
   pendingMelee: Set<string>,
+  lastHitBy: Map<string, string>,
 ): SwordSwingEvent[] {
   tickCooldowns(cooldowns);
   const swings: SwordSwingEvent[] = [];
@@ -213,7 +215,7 @@ export function resolveMelee(
         hash,
         killCtx,
       );
-      hitPlayersInCone(state, sessionId, player, hammer.range, weaponConeRad(hammer.cone), hammer.damage, hash, killCtx.godMode, killCtx.regen);
+      hitPlayersInCone(state, sessionId, player, hammer.range, weaponConeRad(hammer.cone), hammer.damage, hash, killCtx.godMode, killCtx.regen, lastHitBy);
       for (const id of hits) {
         knockbackZombie(state, hash, player.x, player.y, id, hammer.knockback ?? 0);
       }
@@ -250,7 +252,7 @@ export function resolveMelee(
     }
     const sword = weaponStats(WeaponType.SWORD, playerWeaponLevel(player, WeaponType.SWORD));
     hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
-    hitPlayersInCone(state, sessionId, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx.godMode, killCtx.regen);
+    hitPlayersInCone(state, sessionId, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx.godMode, killCtx.regen, lastHitBy);
     cooldowns.set(sessionId, sword.cooldown / 1000);
     swings.push({
       sessionId,
@@ -411,6 +413,7 @@ function applyAoe(
   killCtx: ZombieKillCtx,
   godMode: Set<string>,
   regen: RegenContext,
+  lastHitBy: Map<string, string>,
 ): void {
   for (const id of hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT)) {
     if (primary?.kind === "zombie" && id === primary.id) {
@@ -436,7 +439,7 @@ function applyAoe(
     if (Math.hypot(other.x - x, other.y - y) > radius + PLAYER_HIT_RADIUS) {
       continue;
     }
-    damagePlayer(other, id, damage, godMode, regen);
+    damagePlayer(other, id, attackerId, damage, godMode, regen, lastHitBy);
   }
 }
 
@@ -561,6 +564,7 @@ function hitPlayersInCone(
   hash: SpatialHash,
   godMode: Set<string>,
   regen: RegenContext,
+  lastHitBy: Map<string, string>,
 ): void {
   for (const id of hash.nearbyPlayerIds(player.x, player.y, range + PLAYER_HIT_RADIUS)) {
     const other = state.players.get(id);
@@ -579,18 +583,20 @@ function hitPlayersInCone(
         continue;
       }
     }
-    damagePlayer(other, id, damage, godMode, regen);
+    damagePlayer(other, id, attackerId, damage, godMode, regen, lastHitBy);
   }
 }
 
 function damageTarget(
   state: GameState,
+  attackerId: string,
   player: Player,
   hit: AimHit,
   damage: number,
   hash: SpatialHash,
   killCtx: ZombieKillCtx,
   regen: RegenContext,
+  lastHitBy: Map<string, string>,
 ): void {
   if (hit.kind === "zombie") {
     damageZombie(state, player, hit.id, damage, hash, killCtx);
@@ -598,7 +604,7 @@ function damageTarget(
   }
   const other = state.players.get(hit.id);
   if (other) {
-    damagePlayer(other, hit.id, damage, killCtx.godMode, regen);
+    damagePlayer(other, hit.id, attackerId, damage, killCtx.godMode, regen, lastHitBy);
   }
 }
 
@@ -620,14 +626,17 @@ function canHitPlayer(
 function damagePlayer(
   target: Player,
   targetId: string,
+  attackerId: string,
   damage: number,
   godMode: Set<string>,
   regen: RegenContext,
+  lastHitBy: Map<string, string>,
 ): void {
   if (godMode.has(targetId) || !playerCanAct(target)) {
     return;
   }
   target.hp = Math.max(0, target.hp - damage);
+  lastHitBy.set(targetId, attackerId);
   markPlayerDamaged(regen, targetId);
 }
 
