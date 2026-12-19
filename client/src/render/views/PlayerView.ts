@@ -15,7 +15,7 @@ import {
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
-import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, offsetToPlantBottom } from "../visualRegistry";
 import { makeGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 import { viewZoom } from "../camera";
@@ -41,6 +41,9 @@ const SWING_MS = 180;
 const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
 const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
+const MECH_DISPLAY_HEIGHT = 58;
+/** Top-view art faces up the screen. Aim 0 is right, so rotate by aim + 90°. */
+const MECH_FACING_OFFSET = Math.PI / 2;
 const GHOST_MS = 3000;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
@@ -53,6 +56,7 @@ export type PlayerView = {
   root: Container;
   living: Container;
   figure: Container;
+  mech: Sprite;
   body: Sprite;
   bodyArmor: Sprite;
   head: Sprite;
@@ -152,14 +156,22 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   weaponMount.addChild(weapon);
 
   figure.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount);
-  const footLocal = Math.max(leftLeg.y + leftLeg.height, rightLeg.y + rightLeg.height);
-  figure.position.set(0, offsetToPlantBottom(footLocal, HERO_SCALE, PLAYER_RADIUS));
-  living.addChild(makeGroundShadow(body.width * HERO_SCALE, PLAYER_RADIUS), figure);
+  const mech = new Sprite(mechTopSpriteTexture());
+  mech.anchor.set(0.5);
+  const mechTexW = Math.max(1, mech.texture.width);
+  const mechTexH = Math.max(1, mech.texture.height);
+  mech.height = MECH_DISPLAY_HEIGHT;
+  mech.width = MECH_DISPLAY_HEIGHT * (mechTexW / mechTexH);
+  figure.scale.set(1);
+  figure.position.set(0, 0);
+  figure.addChild(mech);
+  hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
+  living.addChild(makeGroundShadow(mech.width, 0), figure);
 
   const slash = new Graphics();
   living.addChild(slash);
 
-  const barY = figure.y + (head.y - head.height / 2) * HERO_SCALE - 10;
+  const barY = -MECH_DISPLAY_HEIGHT / 2 - 10;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   living.addChild(hpBg);
@@ -227,6 +239,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     root,
     living,
     figure,
+    mech,
     body,
     bodyArmor,
     head,
@@ -417,6 +430,7 @@ export function applyPlayerLooks(
   layoutHelmet(view.helmet, view.head, helmetArmorId);
   view.bodyArmor.tint = armorTint(bodyArmorId);
   view.helmet.tint = armorTint(helmetArmorId);
+  hideLegacyRig(view);
 }
 
 export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {
@@ -434,18 +448,12 @@ export function playPlayerHurt(view: PlayerView, amount: number): void {
 function flashPlayerTint(view: PlayerView, color: number): void {
   view.hurtGen += 1;
   const gen = view.hurtGen;
-  view.body.tint = mixRgb(view.shirtTint, color, HURT_TINT_MIX);
-  view.head.tint = mixRgb(view.skinTint, color, HURT_TINT_MIX);
-  view.bodyArmor.tint = mixRgb(armorTint(view.bodyArmorId), color, HURT_TINT_MIX);
-  view.helmet.tint = mixRgb(armorTint(view.helmetArmorId), color, HURT_TINT_MIX);
+  view.mech.tint = mixRgb(0xffffff, color, HURT_TINT_MIX);
   window.setTimeout(() => {
-    if (view.body.destroyed || view.hurtGen !== gen) {
+    if (view.mech.destroyed || view.hurtGen !== gen) {
       return;
     }
-    view.body.tint = view.shirtTint;
-    view.head.tint = view.skinTint;
-    view.bodyArmor.tint = armorTint(view.bodyArmorId);
-    view.helmet.tint = armorTint(view.helmetArmorId);
+    view.mech.tint = 0xffffff;
   }, 160);
 }
 
@@ -456,7 +464,7 @@ function spawnPlayerFloat(view: PlayerView, text: string, color: number): void {
   });
   label.anchor.set(0.5);
   const x = 0;
-  const y = view.figure.y + view.head.y * HERO_SCALE - 10;
+  const y = -MECH_DISPLAY_HEIGHT / 2 - 10;
   label.position.set(x, y);
   view.living.addChild(label);
   const started = performance.now();
@@ -615,11 +623,8 @@ function advancePlayerSlide(view: PlayerView, now: number): void {
 }
 
 function facePlayer(view: PlayerView, aim: number): void {
-  const side = Math.cos(aim);
-  if (Math.abs(side) > 0.08) {
-    const facing = side < 0 ? -1 : 1;
-    view.figure.scale.set(facing * HERO_SCALE, HERO_SCALE);
-  }
+  view.figure.scale.set(1);
+  view.figure.rotation = aim + MECH_FACING_OFFSET;
 }
 
 export function closestPlayerView(x: number, y: number, maxDist = 24): PlayerView | undefined {
@@ -676,13 +681,7 @@ export function hideHeldWeaponFor(view: PlayerView, durationMs: number): void {
 }
 
 export function aimHeldWeaponAt(view: PlayerView, aim: number): void {
-  const side = Math.cos(aim);
-  if (Math.abs(side) > 0.08) {
-    const facing = side < 0 ? -1 : 1;
-    view.figure.scale.set(facing * HERO_SCALE, HERO_SCALE);
-  }
-  const facing = view.figure.scale.x < 0 ? -1 : 1;
-  view.weaponMount.rotation = mountRotationFromAim(aim, facing);
+  facePlayer(view, aim);
 }
 
 export function playPlayerSwingAt(
@@ -750,7 +749,8 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
         view.slash.clear();
       }
     }
-    view.weaponSprite.visible = now >= view.heldHiddenUntil;
+    view.weaponSprite.visible = false;
+    hideLegacyRig(view);
     if (view.chatUntil > 0 && now >= view.chatUntil) {
       view.chatUntil = 0;
       view.chatBubble.visible = false;
@@ -841,6 +841,24 @@ function layoutHelmet(helmet: Sprite, head: Sprite, id: string | undefined): voi
   helmet.width = head.width;
   helmet.height = head.width * (texH / texW);
   helmet.position.set(head.x, head.y + head.height / 2);
+}
+
+function hideLegacyRig(view: {
+  leftLeg: Sprite;
+  rightLeg: Sprite;
+  body: Sprite;
+  bodyArmor: Sprite;
+  head: Sprite;
+  helmet: Sprite;
+  weaponMount: Container;
+}): void {
+  view.leftLeg.visible = false;
+  view.rightLeg.visible = false;
+  view.body.visible = false;
+  view.bodyArmor.visible = false;
+  view.head.visible = false;
+  view.helmet.visible = false;
+  view.weaponMount.visible = false;
 }
 
 function partSprite(frame: string, displayWidth: number): Sprite {

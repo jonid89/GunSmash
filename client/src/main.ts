@@ -1,7 +1,7 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { startUiScale } from "./ui/scale";
-import { loadAtlas, drawHeroFace } from "./render/visualRegistry";
+import { loadAtlas, loadMechTop, drawHeroFace } from "./render/visualRegistry";
 import { DEFAULT_SKIN_COLOR, skinTint } from "@gunsmash/shared";
 import {
   clearInviteFromUrl,
@@ -91,6 +91,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   startControlsHint();
   const app = await createPixiApp();
   await loadAtlas();
+  await loadMechTop();
   const portrait = document.getElementById("hp-portrait");
   if (portrait instanceof HTMLCanvasElement) {
     drawHeroFace(portrait, 36, skinTint(DEFAULT_SKIN_COLOR));

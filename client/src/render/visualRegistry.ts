@@ -4,6 +4,7 @@ import { PALETTE, toCss } from "./palette";
 
 export const ATLAS_URL = "atlas.json";
 export const ATLAS_IMAGE_URL = "atlas.png";
+export const MECH_TOP_URL = "mech_top.png";
 
 /** Y so a local-space bottom, after scale, sits on the collision bottom. */
 export function offsetToPlantBottom(localBottom: number, scale: number, collisionBottom: number): number {
@@ -11,6 +12,7 @@ export function offsetToPlantBottom(localBottom: number, scale: number, collisio
 }
 
 let atlasSheet: Spritesheet | undefined;
+let mechTopTexture: Texture | undefined;
 
 export type BuildingVisual = {
   sizeScale: number;
@@ -241,6 +243,20 @@ const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   potion00: { size: 22, frame: "health_potion.png" },
   arrow00: { size: 22, frame: "arrow.png" },
 };
+
+export async function loadMechTop(): Promise<void> {
+  const texture = await Assets.load<Texture>({
+    src: MECH_TOP_URL,
+    data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+  });
+  texture.source.autoGenerateMipmaps = false;
+  texture.source.scaleMode = "linear";
+  mechTopTexture = texture;
+}
+
+export function mechTopSpriteTexture(): Texture {
+  return mechTopTexture ?? Texture.EMPTY;
+}
 
 export async function loadAtlas(): Promise<void> {
   const texture = await Assets.load<Texture>({
