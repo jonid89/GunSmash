@@ -96,7 +96,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   if (portrait instanceof HTMLCanvasElement) {
     drawPilotPortrait(portrait, 36, DEFAULT_MECH);
   }
-  const { world, ui, decorations, entities, fx, grid } = createWorldLayers();
+  const { world, ui, stars, earth, obstacles, decorations, entities, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);
   const minimap = createMinimap(ui);
   layoutMinimap(minimap, app.renderer.width, app.renderer.height);
@@ -113,7 +113,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
     startSpawnBanner();
   }
 
-  bindWorld(room, { entities, decorations, fx });
+  bindWorld(room, { entities, decorations, fx, stars, earth, obstacles });
   startSessionUi(room, app, world, fx);
   bindRoomMessages(room, fx, ui, () => ({
     width: app.renderer.width,

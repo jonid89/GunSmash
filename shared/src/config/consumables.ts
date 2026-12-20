@@ -18,16 +18,15 @@ export const CONSUMABLES = {
   WEAPON_SHOTS: 10,
   PICKUP_RADIUS: 30,
   RESPAWN_MS: 30_000,
-  SPAWNS: [
-    { id: "c0", kind: CONSUMABLE_KIND.SHIELD, x: 140, y: 90 },
-    { id: "c1", kind: CONSUMABLE_KIND.HEALTH, x: 460, y: 90 },
-    { id: "c2", kind: CONSUMABLE_KIND.SPEED, x: 300, y: 100 },
-    { id: "c3", kind: CONSUMABLE_KIND.HEALTH, x: 140, y: 270 },
-    { id: "c4", kind: CONSUMABLE_KIND.SHIELD, x: 460, y: 270 },
-    { id: "c5", kind: CONSUMABLE_KIND.SPEED, x: 300, y: 260 },
-    { id: "c6", kind: CONSUMABLE_KIND.BAZOOKA, x: 140, y: 180 },
-    { id: "c7", kind: CONSUMABLE_KIND.SNIPER, x: 460, y: 180 },
-    { id: "c8", kind: CONSUMABLE_KIND.RADAR, x: 300, y: 180 },
+  SPAWN_MARGIN: 40,
+  SPAWN_GAP: 56,
+  KINDS: [
+    CONSUMABLE_KIND.SHIELD,
+    CONSUMABLE_KIND.HEALTH,
+    CONSUMABLE_KIND.SPEED,
+    CONSUMABLE_KIND.BAZOOKA,
+    CONSUMABLE_KIND.SNIPER,
+    CONSUMABLE_KIND.RADAR,
   ],
 } as const;
 

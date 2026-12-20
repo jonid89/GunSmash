@@ -158,6 +158,23 @@ export {
   resourceHashExtent,
 } from "./catalogs/hurtboxes.js";
 export { clampToMap, isInsideBuildableMap, snapToGrid } from "./math/grid.js";
+export {
+  MAP_ASTEROID_RADIUS,
+  MAP_ASTEROIDS,
+  MAP_EARTH,
+  MAP_SHIP,
+  MAP_STATION,
+  type MapAsteroidSprite,
+  type MapNormBox,
+} from "./config/map.js";
+export {
+  firstMapObstacleHit,
+  mapObstacleAabbs,
+  mapObstacleBlocks,
+  mapObstacleCircles,
+  mapSegmentBlocked,
+  separateCapsuleFromMap,
+} from "./math/mapObstacles.js";
 export { mulberry32 } from "./math/rng.js";
 export {
   actorOccupiesCell,

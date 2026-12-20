@@ -16,6 +16,20 @@ export function createMapFloor(): Graphics {
   return floor;
 }
 
+/** Covers anything drawn past the map edge so sprites are cut at the border. */
+export function createMapCover(): Graphics {
+  const { minX, minY, maxX, maxY, width, height } = GAME_CONFIG.WORLD.MAP;
+  const pad = 4000;
+  const cover = new Graphics();
+  cover.rect(minX - pad, minY - pad, width + pad * 2, pad);
+  cover.rect(minX - pad, maxY, width + pad * 2, pad);
+  cover.rect(minX - pad, minY, pad, height);
+  cover.rect(maxX, minY, pad, height);
+  cover.fill({ color: PALETTE.world.canvas });
+  cover.eventMode = "none";
+  return cover;
+}
+
 export function createBuildGrid(): Graphics {
   const grid = new Graphics();
   const { minX, minY, width, height } = GAME_CONFIG.WORLD.MAP;

@@ -19,6 +19,16 @@ const mechWeaponTextures = new Map<string, Texture>();
 const mechWeaponImages = new Map<string, HTMLImageElement>();
 const vfxTextures = new Map<string, Texture>();
 const vfxImages = new Map<string, HTMLImageElement>();
+const mapTextures = new Map<string, Texture>();
+
+export const MAP_FILES = {
+  earth: "map_earth.png",
+  spaceship: "map_spaceship.png",
+  space_station: "map_space_station.png",
+  asteroid1: "map_asteroid1.png",
+  asteroid2: "map_asteroid2.png",
+  asteroid3: "map_asteroid3.png",
+} as const;
 
 export const VFX_FILES = {
   thruster: "vfx_thruster.png",
@@ -327,6 +337,25 @@ export async function loadMechTop(): Promise<void> {
     }),
   );
   await loadVfx();
+  await loadMapSprites();
+}
+
+export async function loadMapSprites(): Promise<void> {
+  await Promise.all(
+    Object.entries(MAP_FILES).map(async ([key, src]) => {
+      const texture = await Assets.load<Texture>({
+        src,
+        data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+      });
+      texture.source.autoGenerateMipmaps = false;
+      texture.source.scaleMode = "linear";
+      mapTextures.set(key, texture);
+    }),
+  );
+}
+
+export function mapTexture(key: keyof typeof MAP_FILES): Texture {
+  return mapTextures.get(key) ?? Texture.EMPTY;
 }
 
 export async function loadVfx(): Promise<void> {

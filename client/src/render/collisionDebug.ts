@@ -8,6 +8,8 @@ import {
   zombieCapsule,
   playerHalfLen,
   playerRadius,
+  mapObstacleAabbs,
+  mapObstacleCircles,
   type Aabb,
   type CapsuleAxis,
 } from "@gunsmash/shared";
@@ -37,6 +39,16 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
   gfx.clear();
   if (!enabled) {
     return;
+  }
+
+  for (const box of mapObstacleAabbs()) {
+    drawBox(gfx, box, 0x94a3b8, 2);
+  }
+  for (const circle of mapObstacleCircles()) {
+    gfx
+      .circle(circle.x, circle.y, circle.radius)
+      .fill({ color: 0x94a3b8, alpha: FILL })
+      .stroke({ width: 2, color: 0x94a3b8, alpha: STROKE });
   }
 
   forEachMap(room.state.buildings, (building: { type?: string; x?: number; y?: number }) => {

@@ -19,6 +19,8 @@ import {
   zombieRadius,
   playerHalfLen,
   playerRadius,
+  firstMapObstacleHit,
+  mapSegmentBlocked,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@gunsmash/shared";
@@ -92,8 +94,9 @@ export function resolveHitscan(
         godMode,
         muzzle,
       );
-      const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * fireball.range;
-      const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * fireball.range;
+      const impact = shotImpact(muzzle, player.aim, fireball.range, hit);
+      const endX = impact.x;
+      const endY = impact.y;
       if (hit) {
         damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy);
       }
@@ -130,8 +133,9 @@ export function resolveHitscan(
         godMode,
         muzzle,
       );
-      const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * staff.range;
-      const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * staff.range;
+      const impact = shotImpact(muzzle, player.aim, staff.range, hit);
+      const endX = impact.x;
+      const endY = impact.y;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
         damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy);
@@ -174,8 +178,9 @@ export function resolveHitscan(
     if (hit) {
       damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy);
     }
-    const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * bow.range;
-    const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * bow.range;
+    const impact = shotImpact(muzzle, player.aim, bow.range, hit);
+    const endX = impact.x;
+    const endY = impact.y;
     cooldowns.set(sessionId, bow.cooldown / 1000);
     shots.push({
       sessionId,
@@ -308,6 +313,9 @@ export function hitZombiesInCone(
       if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
         continue;
       }
+    }
+    if (mapSegmentBlocked(player.x, player.y, zombie.x, zombie.y)) {
+      continue;
     }
     hits.push(id);
   }
@@ -533,7 +541,8 @@ function firstTargetInAim(
   const dirX = Math.cos(aim);
   const dirY = Math.sin(aim);
   let closest: AimHit | undefined;
-  let closestT = range + 1;
+  const obstacleT = firstMapObstacleHit(originX, originY, dirX, dirY, range);
+  let closestT = obstacleT ?? range + 1;
 
   for (const id of hash.nearbyZombieIds(originX, originY, range + MAX_HURTBOX_EXTENT)) {
     const zombie = state.zombies.get(id);
@@ -569,6 +578,22 @@ function firstTargetInAim(
   return closest;
 }
 
+function shotImpact(
+  origin: { x: number; y: number },
+  aim: number,
+  range: number,
+  hit: AimHit | undefined,
+): { x: number; y: number } {
+  if (hit) {
+    return { x: hit.x, y: hit.y };
+  }
+  const dirX = Math.cos(aim);
+  const dirY = Math.sin(aim);
+  const obstacleT = firstMapObstacleHit(origin.x, origin.y, dirX, dirY, range);
+  const t = obstacleT ?? range;
+  return { x: origin.x + dirX * t, y: origin.y + dirY * t };
+}
+
 function hitPlayersInCone(
   state: GameState,
   attackerId: string,
@@ -597,6 +622,9 @@ function hitPlayersInCone(
       if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
         continue;
       }
+    }
+    if (mapSegmentBlocked(player.x, player.y, other.x, other.y)) {
+      continue;
     }
     damagePlayer(other, id, attackerId, damage, godMode, regen, lastHitBy);
   }

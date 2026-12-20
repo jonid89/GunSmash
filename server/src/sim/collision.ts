@@ -12,6 +12,7 @@ import {
   playerRadius,
   resolveCapsuleAabb,
   resolveCapsuleCapsule,
+  separateCapsuleFromMap,
   zombieCapsule,
   MAX_RESOURCE_EXTENT,
   type Aabb,
@@ -40,7 +41,8 @@ export function separateFromBuildings(
   appendPlayerCapsules(state, hash, x, y, extent, capsules);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   const packed = capsules.length >= 4 || boxes.length > 2;
-  return separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules, packed ? 3 : 1);
+  const separated = separateAgainst(makeCapsule(x, y, radius, halfLen, axis), boxes, capsules, packed ? 3 : 1);
+  return separateCapsuleFromMap(makeCapsule(separated.x, separated.y, radius, halfLen, axis));
 }
 
 export function separatePlayer(
@@ -58,7 +60,8 @@ export function separatePlayer(
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
   appendLivingPlayerCapsules(state, hash, x, y, extent, capsules, excludePlayerId);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
-  return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
+  const separated = separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
+  return separateCapsuleFromMap({ x: separated.x, y: separated.y, radius, halfLen });
 }
 
 export function zombieSpeedScaleAt(

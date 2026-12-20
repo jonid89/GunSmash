@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, boostedMoveSpeed, clampToMap, heldVisualId, playerHalfLen, playerOccupiesCell, playerRadius, resolveCapsuleCapsule } from "@gunsmash/shared";
+import { BuildingType, GAME_CONFIG, boostedMoveSpeed, clampToMap, heldVisualId, playerHalfLen, playerOccupiesCell, playerRadius, resolveCapsuleCapsule, separateCapsuleFromMap } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
@@ -105,6 +105,9 @@ function tickLocalPrediction(
   const separated = separateLocalFromPlayers(room, x, y);
   x = separated.x;
   y = separated.y;
+  const fromMap = separateCapsuleFromMap({ x, y, radius: playerRadius(), halfLen: playerHalfLen() });
+  x = fromMap.x;
+  y = fromMap.y;
   const clamped = clampToMap(x, y);
   x = clamped.x;
   y = clamped.y;

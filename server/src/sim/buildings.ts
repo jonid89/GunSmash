@@ -8,6 +8,7 @@ import {
   buildingCells,
   buildingOccupiesCell,
   clampToMap,
+  mapObstacleBlocks,
   isBuildingType,
   isCombatTower,
   isInsideBuildableMap,
@@ -440,6 +441,9 @@ export function pickOpenPlayerSpawn(state: GameState, hash: SpatialHash): { x: n
     if (cellOccupied(state, hash, point.x, point.y)) {
       continue;
     }
+    if (mapObstacleBlocks(point.x, point.y, playerExtent() + 4)) {
+      continue;
+    }
     return point;
   }
   return farthestSpawnFromPlayers(state, points);
@@ -469,9 +473,11 @@ function farthestSpawnFromPlayers(
   state: GameState,
   points: { x: number; y: number }[],
 ): { x: number; y: number } {
-  let best = points[0] ?? { x: GAME_CONFIG.WORLD.MAP.width / 2, y: GAME_CONFIG.WORLD.MAP.height / 2 };
+  const open = points.filter((point) => !mapObstacleBlocks(point.x, point.y, playerExtent() + 4));
+  const candidates = open.length > 0 ? open : points;
+  let best = candidates[0] ?? { x: GAME_CONFIG.WORLD.MAP.width / 2, y: GAME_CONFIG.WORLD.MAP.height / 2 };
   let bestDist = -1;
-  for (const point of points) {
+  for (const point of candidates) {
     let nearest = Number.POSITIVE_INFINITY;
     for (const player of state.players.values()) {
       if (player.isDead || player.hp <= 0 || player.isConnected === false) {

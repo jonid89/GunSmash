@@ -1,4 +1,4 @@
-import { CONSUMABLE_KIND, CONSUMABLES, GAME_CONFIG } from "@gunsmash/shared";
+import { CONSUMABLE_KIND, CONSUMABLES, GAME_CONFIG, mapObstacleBlocks, playerExtent } from "@gunsmash/shared";
 import { Consumable } from "../state/Consumable.js";
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
@@ -9,15 +9,18 @@ const respawnAt = new WeakMap<GameState, Map<string, number>>();
 export function spawnConsumables(state: GameState): void {
   state.consumables.clear();
   timersFor(state).clear();
-  for (const spawn of CONSUMABLES.SPAWNS) {
+  const placed: { x: number; y: number }[] = [];
+  CONSUMABLES.KINDS.forEach((kind, index) => {
+    const spot = pickOpenConsumableSpot(placed);
+    placed.push(spot);
     const node = new Consumable();
-    node.id = spawn.id;
-    node.kind = spawn.kind;
-    node.x = spawn.x;
-    node.y = spawn.y;
+    node.id = `c${index}`;
+    node.kind = kind;
+    node.x = spot.x;
+    node.y = spot.y;
     node.available = true;
-    state.consumables.set(spawn.id, node);
-  }
+    state.consumables.set(node.id, node);
+  });
 }
 
 export function resetConsumables(state: GameState): void {
@@ -33,6 +36,15 @@ export function tickConsumables(state: GameState): void {
     }
     const node = state.consumables.get(id);
     if (node) {
+      const others: { x: number; y: number }[] = [];
+      for (const [otherId, other] of state.consumables) {
+        if (otherId !== id && other.available) {
+          others.push({ x: other.x, y: other.y });
+        }
+      }
+      const spot = pickOpenConsumableSpot(others);
+      node.x = spot.x;
+      node.y = spot.y;
       node.available = true;
     }
     timers.delete(id);
@@ -185,6 +197,35 @@ function applyConsumable(
     return true;
   }
   return false;
+}
+
+function pickOpenConsumableSpot(occupied: readonly { x: number; y: number }[]): { x: number; y: number } {
+  const map = GAME_CONFIG.WORLD.MAP;
+  const margin = CONSUMABLES.SPAWN_MARGIN;
+  const pad = Math.max(CONSUMABLES.PICKUP_RADIUS, playerExtent() + 4);
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    const x = map.minX + margin + Math.random() * (map.width - margin * 2);
+    const y = map.minY + margin + Math.random() * (map.height - margin * 2);
+    if (mapObstacleBlocks(x, y, pad)) {
+      continue;
+    }
+    if (occupied.some((spot) => Math.hypot(spot.x - x, spot.y - y) < CONSUMABLES.SPAWN_GAP)) {
+      continue;
+    }
+    return { x, y };
+  }
+  for (let y = map.minY + margin; y <= map.maxY - margin; y += 24) {
+    for (let x = map.minX + margin; x <= map.maxX - margin; x += 24) {
+      if (mapObstacleBlocks(x, y, pad)) {
+        continue;
+      }
+      if (occupied.some((spot) => Math.hypot(spot.x - x, spot.y - y) < CONSUMABLES.SPAWN_GAP)) {
+        continue;
+      }
+      return { x, y };
+    }
+  }
+  return { x: (map.minX + map.maxX) / 2, y: (map.minY + map.maxY) / 2 };
 }
 
 function timersFor(state: GameState): Map<string, number> {

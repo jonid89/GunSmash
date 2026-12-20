@@ -23,11 +23,18 @@ import { SFX } from "./sfx.js";
 import { CONSUMABLES } from "./consumables.js";
 import { MATCH } from "./match.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
+import { MAP_ASTEROIDS, MAP_EARTH, MAP_SHIP, MAP_STATION } from "./map.js";
 import { UI } from "./ui.js";
 import { WAVES, ZOMBIES } from "./zombies.js";
 
 export const GAME_CONFIG = {
   WORLD,
+  MAP_LAYOUT: {
+    EARTH: MAP_EARTH,
+    STATION: MAP_STATION,
+    SHIP: MAP_SHIP,
+    ASTEROIDS: MAP_ASTEROIDS,
+  },
   VIEW,
   MATCH,
   CONSUMABLES,

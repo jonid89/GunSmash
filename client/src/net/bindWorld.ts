@@ -27,11 +27,19 @@ import {
   setConsumableAvailable,
   type ConsumableView,
 } from "../render/consumableView";
+import { plantMap } from "../render/mapView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
 
-type WorldLayers = { entities: Container; decorations: Container; fx: Container };
+type WorldLayers = {
+  entities: Container;
+  decorations: Container;
+  fx: Container;
+  stars: Container;
+  earth: Container;
+  obstacles: Container;
+};
 
 type SchemaCollection<T> = {
   onAdd: (cb: (item: T, key: string) => void) => void;
@@ -81,6 +89,7 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   bindBuildings(world, buildings);
   bindConsumables(world, consumables);
   plantStars(world);
+  plantMap(world.layers.earth, world.layers.obstacles);
 
   forEachMap<PlayerLike>(room.state.players, (player, id) => {
     addPlayer(world, player, id);
@@ -369,7 +378,7 @@ function plantStars(world: WorldBind): void {
   for (const star of listStars(world.room.state.mapSeed ?? 0)) {
     stars.circle(star.x, star.y, star.radius).fill({ color: 0xffffff, alpha: star.alpha });
   }
-  world.layers.decorations.addChild(stars);
+  world.layers.stars.addChild(stars);
 }
 
 function bindBuildings(
