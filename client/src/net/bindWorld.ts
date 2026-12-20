@@ -1,6 +1,6 @@
-import type { Container, Sprite } from "pixi.js";
+import { Graphics, type Container } from "pixi.js";
 import type { Room } from "@colyseus/sdk";
-import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, ResourceType, buildingWalkableForPlayers, heldVisualId, listGrassPatches, nextBuildingLevel } from "@gunsmash/shared";
+import { BuildingType, DEFAULT_SHIRT_COLOR, DEFAULT_SKIN_COLOR, GAME_CONFIG, buildingWalkableForPlayers, heldVisualId, listStars, nextBuildingLevel } from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks, type FieldBind } from "./colyseus";
 import { addLog } from "../ui/eventLog";
 import { isLocalPartyBuilding } from "./party";
@@ -23,7 +23,6 @@ import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView,
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
-import { createDecorationView, createResourceView, resourceSpriteSize } from "../render/views/ResourceView";
 
 type WorldLayers = { entities: Container; decorations: Container; fx: Container };
 
@@ -40,9 +39,7 @@ type WorldBind = {
   events: WorldEvents;
   playerViews: Map<string, PlayerView>;
   zombieViews: Map<string, ZombieView>;
-  resourceViews: Map<string, Container>;
   buildingViews: Map<string, BuildingView>;
-  decorationViews: Map<string, Sprite>;
   buildingsReady: { value: boolean };
 };
 
@@ -50,9 +47,8 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
-  const resources = callbacks(room.state).resources;
   const buildings = callbacks(room.state).buildings;
-  if (!players || !zombies || !resources || !buildings) {
+  if (!players || !zombies || !buildings) {
     throw new Error("GameState maps are missing");
   }
 
@@ -64,26 +60,20 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
     events: createWorldEvents(room),
     playerViews: new Map(),
     zombieViews: new Map(),
-    resourceViews: new Map(),
     buildingViews: new Map(),
-    decorationViews: new Map(),
     buildingsReady: { value: false },
   };
 
   bindPlayers(world, players);
   bindZombies(world, zombies);
-  bindProps(world, resources);
   bindBuildings(world, buildings);
-  plantGrass(world);
+  plantStars(world);
 
   forEachMap<PlayerLike>(room.state.players, (player, id) => {
     addPlayer(world, player, id);
   });
   forEachMap<PosLike & { type?: number; hp?: number }>(room.state.zombies, (zombie, id) => {
     addZombie(world, zombie, id);
-  });
-  forEachMap<{ type: string; x: number; y: number }>(room.state.resources, (node, id) => {
-    addResource(world, node, id);
   });
   forEachMap<{ type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string }>(
     room.state.buildings,
@@ -320,55 +310,13 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
   });
 }
 
-function bindProps(
-  world: WorldBind,
-  resources: SchemaCollection<{ type: string; x: number; y: number }>,
-): void {
-  resources.onAdd((node, id) => {
-    addResource(world, node, id);
-  });
-  resources.onRemove((_node, id) => {
-    const view = world.resourceViews.get(id);
-    if (!view) {
-      return;
-    }
-    view.destroy();
-    world.resourceViews.delete(id);
-  });
-}
-
-function plantGrass(world: WorldBind): void {
-  for (const patch of listGrassPatches(world.room.state.mapSeed ?? 0)) {
-    addDecoration(world, patch, patch.id);
+function plantStars(world: WorldBind): void {
+  const stars = new Graphics();
+  stars.eventMode = "none";
+  for (const star of listStars(world.room.state.mapSeed ?? 0)) {
+    stars.circle(star.x, star.y, star.radius).fill({ color: 0xffffff, alpha: star.alpha });
   }
-}
-
-function addResource(world: WorldBind, node: { type: string; x: number; y: number }, id: string): void {
-  if (world.resourceViews.has(id)) {
-    return;
-  }
-  const view = createResourceView(node.type);
-  const { height } = resourceSpriteSize(view);
-  if (node.type === ResourceType.WOOD) {
-    view.position.set(node.x, node.y);
-    setPlantDepth(view, node.y + height / 2);
-  } else {
-    const ground = GAME_CONFIG.RESOURCES.ROCK_SIZE / 2;
-    view.position.set(node.x, node.y + ground - height / 2);
-    setPlantDepth(view, node.y + ground);
-  }
-  world.layers.entities.addChild(view);
-  world.resourceViews.set(id, view);
-}
-
-function addDecoration(world: WorldBind, deco: { visualId?: string; x: number; y: number }, id: string): void {
-  if (world.decorationViews.has(id)) {
-    return;
-  }
-  const view = createDecorationView(deco.visualId ?? "grass_deco");
-  view.position.set(deco.x, deco.y);
-  world.layers.decorations.addChild(view);
-  world.decorationViews.set(id, view);
+  world.layers.decorations.addChild(stars);
 }
 
 function bindBuildings(

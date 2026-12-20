@@ -5,15 +5,15 @@ export const WORLD = {
   /** Seconds a dropped client may `reconnect()` before the player is removed. */
   RECONNECT_SECONDS: 180,
   GRID_SIZE: 48,
-  /** Build-mode overlay. Slightly darker than client grass (0x568440). */
-  GRID_COLOR: 0x4a7338,
+  /** Build-mode overlay. Slightly darker than the space floor. */
+  GRID_COLOR: 0x16325c,
   MAP: {
     minX: 0,
     minY: 0,
-    maxX: 4000,
-    maxY: 4000,
-    width: 4000,
-    height: 4000,
+    maxX: 1600,
+    maxY: 1600,
+    width: 1600,
+    height: 1600,
   },
 } as const;
 
@@ -25,14 +25,14 @@ export const VIEW = {
 } as const;
 
 export const RESOURCES = {
-  TREE_COUNT: 50,
-  ROCK_COUNT: 40,
+  TREE_COUNT: 0,
+  ROCK_COUNT: 0,
   TREE_SIZE: 35,
   ROCK_SIZE: 35,
 } as const;
 
 export const DECORATIONS = {
-  GRASS_COUNT: 180,
-  GRASS_SIZE: 12,
-  GRASS_VISUAL_ID: "grass_deco",
+  STAR_COUNT: 240,
+  STAR_MIN_RADIUS: 0.6,
+  STAR_MAX_RADIUS: 1.7,
 } as const;

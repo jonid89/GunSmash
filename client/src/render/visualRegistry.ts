@@ -1112,8 +1112,8 @@ export function lookupResourceVisual(type: string): ResourceVisual {
 
 export function lookupDecorationVisual(visualId: string): ResourceVisual {
   return {
-    width: GAME_CONFIG.DECORATIONS.GRASS_SIZE,
-    height: GAME_CONFIG.DECORATIONS.GRASS_SIZE,
+    width: 12,
+    height: 12,
     tint: PALETTE.world.grass,
     frame: `${visualId}.png`,
   };

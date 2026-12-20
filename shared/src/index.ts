@@ -53,7 +53,7 @@ export {
   shopUnlockMinStash,
   type ShopItemId,
 } from "./catalogs/shop.js";
-export { listGrassPatches, type GrassPatch } from "./catalogs/decorations.js";
+export { listStars, type Star } from "./catalogs/decorations.js";
 export {
   ARMOR_LEATHER,
   ARMOR_STYLES,
@@ -151,6 +151,7 @@ export {
   resourceHashExtent,
 } from "./catalogs/hurtboxes.js";
 export { clampToMap, isInsideBuildableMap, snapToGrid } from "./math/grid.js";
+export { mulberry32 } from "./math/rng.js";
 export {
   actorOccupiesCell,
   buildingOccupiesCell,

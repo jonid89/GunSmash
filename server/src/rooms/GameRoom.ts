@@ -29,7 +29,6 @@ import { applyPartyQuestClaim, ensureParty, forgetPartyIfEmpty } from "../sim/pa
 import { rememberPartyQuestClaims } from "../sim/partyQuestRoster.js";
 import { flushSaveAccountProgress } from "../sim/progressPersist.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
-import { scatterResourceNodes } from "../sim/resources.js";
 import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
@@ -53,7 +52,6 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.setState(new GameState());
     this.state.mapSeed = (Math.random() * 0xffffffff) >>> 0;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
-    scatterResourceNodes(this.state, this.sim.hash);
     this.setSimulationInterval(() => {
       this.sim.gold.connectedIds.clear();
       for (const client of this.clients) {

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#568440" />
+    <meta name="theme-color" content="#0b1d4a" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -85,7 +85,6 @@
             <select id="kick-target" aria-label="Player to kick"></select>
             <button type="button" id="cheat-kick">Kick</button>
           </div>
-          <button type="button" data-cheat="/resources">Resources</button>
           <button type="button" data-cheat="/gold">Gold</button>
           <button type="button" data-cheat="/gems">Gems</button>
           <button type="button" data-cheat="/god">God</button>
@@ -162,14 +161,6 @@
           <div id="hp-bar"><div id="hp-fill"></div></div>
         </div>
       </div>
-      <div id="hud-status-stack" class="hud-master">
-        <div id="resources" class="hud-panel">
-          <div>🪵 <span id="wood">0</span></div>
-          <div>🪨 <span id="stone">0</span></div>
-          <div>🪙 <span id="gold">0</span></div>
-          <div>💎 <span id="gems">0</span></div>
-        </div>
-      </div>
       </div>
     </div>
     <div id="mobile-hud">
@@ -229,8 +220,6 @@
     <div id="keep-unlocks-hint" hidden>Sign up to keep your unlocks</div>
     <div id="invite-friend-hint" hidden>Play with friends! Click Copy Invite Link in the top right.</div>
     <div id="auth-needed" hidden>Need Log-in</div>
-    <div id="looks-tip" hidden></div>
-    <button type="button" id="looks-buy" class="shop-buy" hidden></button>
     <div id="top-right">
       <button type="button" id="fullscreen-toggle" aria-pressed="false">
         <span class="fullscreen-open">↕️ Full Screen</span>
@@ -332,55 +321,8 @@
       </div>
     </div>
     <div id="dock-stack">
-      <button type="button" id="looks-toggle" aria-label="Looks">🎨</button>
-      <button type="button" id="quests-toggle" aria-label="Quests">📜</button>
-      <button type="button" id="shop-toggle" aria-label="Shop">
-        <img src="/shop_menu_icon_color.png" alt="" />
-      </button>
-      <button type="button" id="library-toggle" aria-label="Library">📖</button>
       <button type="button" id="settings-toggle" aria-label="Settings" aria-expanded="false">⚙️</button>
     </div>
-    <aside id="looks" aria-label="Looks">
-      <div id="looks-header">
-        <span>Looks</span>
-        <button type="button" id="looks-close" aria-label="Close">✖️</button>
-      </div>
-      <div id="looks-header-actions">
-        <button type="button" id="looks-login">Log In</button>
-        <button type="button" id="looks-account" hidden>👤 Manage Account</button>
-      </div>
-      <div id="looks-content"></div>
-    </aside>
-    <aside id="quests" aria-label="Quests">
-      <div id="quests-header">
-        <span>Quests</span>
-        <button type="button" id="quests-close" aria-label="Close">✖️</button>
-      </div>
-      <div id="quest-tabs">
-        <button type="button" data-quest-tab="personal" class="selected">Personal</button>
-        <button type="button" data-quest-tab="party">Party</button>
-      </div>
-      <div id="quests-content"></div>
-    </aside>
-    <aside id="shop" aria-label="Shop">
-      <div id="shop-header">
-        <span>Shop</span>
-        <button type="button" id="shop-close" aria-label="Close">✖️</button>
-      </div>
-      <div id="shop-content"></div>
-    </aside>
-    <aside id="library" aria-label="Library">
-      <div id="library-header">
-        <span>Library</span>
-        <button type="button" id="library-close" aria-label="Close">✖️</button>
-      </div>
-      <div id="library-tabs">
-        <button type="button" data-library-tab="buildings" class="selected">Buildings</button>
-        <button type="button" data-library-tab="weapons">Weapons</button>
-        <button type="button" data-library-tab="enemies">Enemies</button>
-      </div>
-      <div id="library-content"></div>
-    </aside>
     <div id="building-context" hidden>
       <button type="button" id="building-context-close" aria-label="Close building menu">✖️</button>
       <div id="building-context-name"></div>

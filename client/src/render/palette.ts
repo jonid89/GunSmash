@@ -27,10 +27,10 @@ export const PALETTE = {
       warlockCloth: 0x271558,
     },
     world: {
-      grass: 0x568440, // Grounded, easy-on-the-eyes meadow green for the large surface area
-      grassEdge: 0x356628, // Deep shadow edge for readable tile separation
+      grass: 0x0b1d4a, // Dark space blue for the arena floor
+      grassEdge: 0x1e3f7a, // Lighter rim so the map edge stays readable
       night: 0x141b36,
-      canvas: 0x092328,
+      canvas: 0x050b1c,
     },
     status: {
       hpGood: 0x22c55e,
@@ -65,8 +65,8 @@ export const PALETTE = {
       cannonBall: 0x3f3f46,
     },
     minimap: {
-      fill: 0x1e3a1e,
-      border: 0x4b8b3b,
+      fill: 0x0b1d4a,
+      border: 0x3b6cb5,
       you: 0xffffff,
       other: 0xf87171,
       castle: 0xfbbf24,

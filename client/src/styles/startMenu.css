@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: var(--grass, #568440);
+  background: var(--grass, #0b1d4a);
 }
 body.mobile-ui #start-menu {
   padding: 12px;
