@@ -423,22 +423,17 @@ function buildingOwnedByParty(
   return building.ownerId === partyId;
 }
 
-const PLAYER_SPAWN_TRIES = 32;
+const PLAYER_SPAWN_INSET = 56;
 
 export function pickOpenPlayerSpawn(state: GameState, hash: SpatialHash): { x: number; y: number } {
-  const map = GAME_CONFIG.WORLD.MAP;
-  const grid = GAME_CONFIG.WORLD.GRID_SIZE;
-  const centerX = map.width / 2;
-  const centerY = map.height / 2;
-  const minX = Math.max(map.minX + grid, centerX - 100);
-  const maxX = Math.min(map.maxX - grid, centerX + 100);
-  const minY = Math.max(map.minY + grid, centerY - 55);
-  const maxY = Math.min(map.maxY - grid, centerY + 55);
-  for (let i = 0; i < PLAYER_SPAWN_TRIES; i += 1) {
-    const rawX = minX + Math.random() * (maxX - minX);
-    const rawY = minY + Math.random() * (maxY - minY);
-    const snapped = snapToGrid(rawX, rawY);
-    const point = clampToMap(snapped.x, snapped.y);
+  const points = playerSpawnPoints();
+  for (let i = points.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const swap = points[i];
+    points[i] = points[j]!;
+    points[j] = swap!;
+  }
+  for (const point of points) {
     if (insideAnyCastleArea(state, point.x, point.y)) {
       continue;
     }
@@ -447,7 +442,49 @@ export function pickOpenPlayerSpawn(state: GameState, hash: SpatialHash): { x: n
     }
     return point;
   }
-  return { x: map.width / 2, y: map.height / 2 };
+  return farthestSpawnFromPlayers(state, points);
+}
+
+function playerSpawnPoints(): { x: number; y: number }[] {
+  const map = GAME_CONFIG.WORLD.MAP;
+  const left = map.minX + PLAYER_SPAWN_INSET;
+  const right = map.maxX - PLAYER_SPAWN_INSET;
+  const top = map.minY + PLAYER_SPAWN_INSET;
+  const bottom = map.maxY - PLAYER_SPAWN_INSET;
+  const midX = (map.minX + map.maxX) / 2;
+  const midY = (map.minY + map.maxY) / 2;
+  return [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+    { x: midX, y: top },
+    { x: midX, y: bottom },
+    { x: left, y: midY },
+    { x: right, y: midY },
+  ].map((point) => clampToMap(point.x, point.y));
+}
+
+function farthestSpawnFromPlayers(
+  state: GameState,
+  points: { x: number; y: number }[],
+): { x: number; y: number } {
+  let best = points[0] ?? { x: GAME_CONFIG.WORLD.MAP.width / 2, y: GAME_CONFIG.WORLD.MAP.height / 2 };
+  let bestDist = -1;
+  for (const point of points) {
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const player of state.players.values()) {
+      if (player.isDead || player.hp <= 0 || player.isConnected === false) {
+        continue;
+      }
+      nearest = Math.min(nearest, Math.hypot(player.x - point.x, player.y - point.y));
+    }
+    if (nearest > bestDist) {
+      bestDist = nearest;
+      best = point;
+    }
+  }
+  return best;
 }
 
 function insideAnyCastleArea(state: GameState, x: number, y: number): boolean {

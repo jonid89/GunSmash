@@ -1,6 +1,6 @@
 import { CONSUMABLE_KIND } from "@gunsmash/shared";
 import { Sprite, type Container } from "pixi.js";
-import { VFX_FILES, vfxTexture } from "./visualRegistry";
+import { VFX_FILES, mechWeaponSideTexture, vfxTexture } from "./visualRegistry";
 
 export type ConsumableView = {
   root: Sprite;
@@ -11,14 +11,20 @@ export type ConsumableView = {
 const views = new Set<ConsumableView>();
 
 export function createConsumableView(kind: string, x: number, y: number): ConsumableView {
-  const sprite = new Sprite(vfxTexture(fileForKind(kind)));
+  const sprite = new Sprite(textureForKind(kind));
   sprite.anchor.set(0.5);
   sprite.eventMode = "none";
-  const height = kind === CONSUMABLE_KIND.SHIELD ? 34 : 22;
   const texW = Math.max(1, sprite.texture.width);
   const texH = Math.max(1, sprite.texture.height);
-  sprite.height = height;
-  sprite.width = height * (texW / texH);
+  if (kind === CONSUMABLE_KIND.BAZOOKA || kind === CONSUMABLE_KIND.SNIPER) {
+    const scale = 44 / Math.max(texW, texH);
+    sprite.width = texW * scale;
+    sprite.height = texH * scale;
+  } else {
+    const height = heightForKind(kind);
+    sprite.height = height;
+    sprite.width = height * (texW / texH);
+  }
   sprite.position.set(x, y);
   const view: ConsumableView = { root: sprite, kind, baseY: y };
   views.add(view);
@@ -49,6 +55,23 @@ export function tickConsumableViews(now: number): void {
     }
     view.root.y = view.baseY + Math.sin(now / 280) * 3;
   }
+}
+
+function textureForKind(kind: string) {
+  if (kind === CONSUMABLE_KIND.BAZOOKA) {
+    return mechWeaponSideTexture("fireball");
+  }
+  if (kind === CONSUMABLE_KIND.SNIPER) {
+    return mechWeaponSideTexture("staff");
+  }
+  return vfxTexture(fileForKind(kind));
+}
+
+function heightForKind(kind: string): number {
+  if (kind === CONSUMABLE_KIND.SHIELD) {
+    return 34;
+  }
+  return 22;
 }
 
 function fileForKind(kind: string): string {

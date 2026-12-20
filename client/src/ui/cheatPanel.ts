@@ -143,16 +143,6 @@ export function startCheatPanel(room: Room): () => void {
       room.send(MESSAGE.CHEAT_HEAL);
       return;
     }
-    if (target.id === "set-wave") {
-      const input = document.getElementById("wave-input");
-      const value = input instanceof HTMLInputElement ? input.value.trim() : "";
-      sendCheat(room, {
-        command: "/setwave",
-        value,
-        args: value ? [value] : [],
-      });
-      return;
-    }
     if (target.id === "add-kills") {
       const input = document.getElementById("kills-input");
       const value = input instanceof HTMLInputElement ? input.value.trim() : "";

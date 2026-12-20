@@ -14,9 +14,11 @@ export function offsetToPlantBottom(localBottom: number, scale: number, collisio
 let atlasSheet: Spritesheet | undefined;
 const mechTextures = new Map<MechId, Texture>();
 const mechPortraits = new Map<MechId, HTMLImageElement>();
+const pilotPortraits = new Map<MechId, HTMLImageElement>();
 const mechWeaponTextures = new Map<string, Texture>();
 const mechWeaponImages = new Map<string, HTMLImageElement>();
 const vfxTextures = new Map<string, Texture>();
+const vfxImages = new Map<string, HTMLImageElement>();
 
 export const VFX_FILES = {
   thruster: "vfx_thruster.png",
@@ -25,17 +27,37 @@ export const VFX_FILES = {
   shield: "consumable_shield.png",
   health: "consumable_health.png",
   speed: "consumable_speed.png",
+  fireballFire: "fireball_fire.png",
+  fireballBall: "fireball_ball.png",
 } as const;
+
+const PILOT_FILES: Record<MechId, string> = {
+  white: "pilot_gabriel.png",
+  slate: "pilot_batman.png",
+  red: "pilot_einstein.png",
+  green: "pilot_mafalda.png",
+};
 
 const MECH_WEAPON_FILES: Record<string, string> = {
   bow: "weapon_rifle.png",
   bow00: "weapon_rifle.png",
   sword: "weapon_saber.png",
   sword00: "weapon_saber.png",
-  fireball: "weapon_cannon.png",
-  fireball00: "weapon_cannon.png",
+  fireball: "weapon_bazooka.png",
+  fireball00: "weapon_bazooka.png",
   staff: "weapon_sniper.png",
   staff00: "weapon_sniper.png",
+};
+
+const MECH_WEAPON_SIDE_FILES: Record<string, string> = {
+  bow: "weapon_rifle_side.png",
+  bow00: "weapon_rifle_side.png",
+  sword: "weapon_saber_side.png",
+  sword00: "weapon_saber_side.png",
+  fireball: "weapon_bazooka_side.png",
+  fireball00: "weapon_bazooka_side.png",
+  staff: "weapon_sniper_side.png",
+  staff00: "weapon_sniper_side.png",
 };
 
 export type BuildingVisual = {
@@ -279,10 +301,20 @@ export async function loadMechTop(): Promise<void> {
       texture.source.scaleMode = "linear";
       mechTextures.set(id, texture);
       mechPortraits.set(id, await loadPortraitImage(`portrait_${id}.png`));
+      pilotPortraits.set(id, await loadPortraitImage(PILOT_FILES[id]));
     }),
   );
   await Promise.all(
-    ["weapon_rifle.png", "weapon_cannon.png", "weapon_sniper.png", "weapon_saber.png"].map(async (src) => {
+    [
+      "weapon_rifle.png",
+      "weapon_bazooka.png",
+      "weapon_sniper.png",
+      "weapon_saber.png",
+      "weapon_rifle_side.png",
+      "weapon_bazooka_side.png",
+      "weapon_sniper_side.png",
+      "weapon_saber_side.png",
+    ].map(async (src) => {
       const texture = await Assets.load<Texture>({
         src,
         data: { autoGenerateMipmaps: false, scaleMode: "linear" },
@@ -306,6 +338,9 @@ export async function loadVfx(): Promise<void> {
       texture.source.autoGenerateMipmaps = false;
       texture.source.scaleMode = "linear";
       vfxTextures.set(src, texture);
+      if (src === VFX_FILES.fireballFire || src === VFX_FILES.fireballBall) {
+        vfxImages.set(src, await loadPortraitImage(src));
+      }
     }),
   );
 }
@@ -319,6 +354,11 @@ export function mechWeaponTexture(held: string | undefined): Texture {
   return mechWeaponTextures.get(file) ?? Texture.EMPTY;
 }
 
+export function mechWeaponSideTexture(held: string | undefined): Texture {
+  const file = MECH_WEAPON_SIDE_FILES[held ?? ""] ?? "weapon_rifle_side.png";
+  return mechWeaponTextures.get(file) ?? Texture.EMPTY;
+}
+
 export function drawMechWeaponIcon(canvas: HTMLCanvasElement, held: string, size: number): void {
   canvas.width = size;
   canvas.height = size;
@@ -327,16 +367,18 @@ export function drawMechWeaponIcon(canvas: HTMLCanvasElement, held: string, size
     return;
   }
   ctx.clearRect(0, 0, size, size);
-  const file = MECH_WEAPON_FILES[held] ?? "weapon_rifle.png";
+  const file = MECH_WEAPON_SIDE_FILES[held] ?? "weapon_rifle_side.png";
   const image = mechWeaponImages.get(file);
   if (!image || image.naturalWidth <= 0) {
     return;
   }
-  const pad = size * 0.08;
-  const scale = Math.min((size - pad * 2) / image.naturalWidth, (size - pad * 2) / image.naturalHeight);
+  const diagonal = Math.hypot(image.naturalWidth, image.naturalHeight);
+  const scale = (size * 0.98) / Math.max(1, diagonal);
   const dw = image.naturalWidth * scale;
   const dh = image.naturalHeight * scale;
-  ctx.drawImage(image, (size - dw) / 2, (size - dh) / 2, dw, dh);
+  ctx.translate(size / 2, size / 2);
+  ctx.rotate(-Math.PI / 4);
+  ctx.drawImage(image, -dw / 2, -dh / 2, dw, dh);
 }
 
 export function mechTopSpriteTexture(mechId?: string): Texture {
@@ -362,6 +404,25 @@ export function drawMechPortrait(canvas: HTMLCanvasElement, size: number, mechId
   ctx.drawImage(image, (size - dw) / 2, (size - dh) / 2, dw, dh);
 }
 
+export function drawPilotPortrait(canvas: HTMLCanvasElement, size: number, mechId?: string): void {
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return;
+  }
+  ctx.clearRect(0, 0, size, size);
+  const id = sanitizeMechId(mechId);
+  const image = pilotPortraits.get(id) ?? pilotPortraits.get(DEFAULT_MECH);
+  if (!image || image.naturalWidth <= 0) {
+    return;
+  }
+  const crop = Math.min(image.naturalWidth, image.naturalHeight * 0.46);
+  const sx = (image.naturalWidth - crop) / 2;
+  const sy = image.naturalHeight * 0.01;
+  ctx.drawImage(image, sx, sy, crop, crop, 0, 0, size, size);
+}
+
 function loadPortraitImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
@@ -372,22 +433,26 @@ function loadPortraitImage(src: string): Promise<HTMLImageElement> {
 }
 
 export async function loadAtlas(): Promise<void> {
-  const texture = await Assets.load<Texture>({
-    src: ATLAS_IMAGE_URL,
-    data: { autoGenerateMipmaps: false, scaleMode: "linear" },
-  });
-  texture.source.autoGenerateMipmaps = false;
-  texture.source.scaleMode = "linear";
-  const response = await fetch(ATLAS_URL);
-  if (!response.ok) {
-    throw new Error(`Failed to load ${ATLAS_URL} (${response.status})`);
+  try {
+    const texture = await Assets.load<Texture>({
+      src: ATLAS_IMAGE_URL,
+      data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+    });
+    texture.source.autoGenerateMipmaps = false;
+    texture.source.scaleMode = "linear";
+    const response = await fetch(ATLAS_URL);
+    if (!response.ok) {
+      return;
+    }
+    const data = (await response.json()) as ConstructorParameters<typeof Spritesheet>[1];
+    const sheet = new Spritesheet(texture, data);
+    await sheet.parse();
+    insetSheetFrames(sheet, 1);
+    atlasSheet = sheet;
+    Assets.cache.set(ATLAS_URL, sheet);
+  } catch {
+    atlasSheet = undefined;
   }
-  const data = (await response.json()) as ConstructorParameters<typeof Spritesheet>[1];
-  const sheet = new Spritesheet(texture, data);
-  await sheet.parse();
-  insetSheetFrames(sheet, 1);
-  atlasSheet = sheet;
-  Assets.cache.set(ATLAS_URL, sheet);
 }
 
 function insetSheetFrames(sheet: Spritesheet, inset: number): void {
@@ -701,21 +766,39 @@ export function drawFireballIcon(canvas: HTMLCanvasElement, size = 36): void {
     return;
   }
   ctx.clearRect(0, 0, size, size);
-  const fire = atlasTexture("fireball_fire.png").frame;
-  const ball = atlasTexture("fireball_ball.png").frame;
-  if (fire.width <= 0 || ball.width <= 0) {
+  const fire = vfxImages.get(VFX_FILES.fireballFire);
+  const ball = vfxImages.get(VFX_FILES.fireballBall);
+  if (!fire || !ball || fire.naturalWidth <= 0 || ball.naturalWidth <= 0) {
     return;
   }
   const pad = size * 0.08;
-  const scale = Math.min((size - pad * 2) / fire.width, (size - pad * 2) / fire.height);
-  const fireW = fire.width * scale;
-  const fireH = fire.height * scale;
-  const ballW = ball.width * scale;
-  const ballH = ball.height * scale;
+  const scale = Math.min((size - pad * 2) / fire.naturalWidth, (size - pad * 2) / fire.naturalHeight);
+  const fireW = fire.naturalWidth * scale;
+  const fireH = fire.naturalHeight * scale;
+  const ballW = ball.naturalWidth * scale;
+  const ballH = ball.naturalHeight * scale;
   const originX = (size - fireW) / 2 + fireW;
   const originY = size / 2;
-  drawTintedAtlas(ctx, "fireball_fire.png", PALETTE.fx.fireballFire, originX - fireW, originY - fireH / 2, fireW, fireH);
-  drawTintedAtlas(ctx, "fireball_ball.png", PALETTE.fx.fireballBall, originX - ballW, originY - ballH / 2, ballW, ballH);
+  drawTintedImage(ctx, fire, PALETTE.fx.fireballFire, originX - fireW, originY - fireH / 2, fireW, fireH);
+  drawTintedImage(ctx, ball, PALETTE.fx.fireballBall, originX - ballW, originY - ballH / 2, ballW, ballH);
+}
+
+function drawTintedImage(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  tint: number,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+): void {
+  ctx.drawImage(image, dx, dy, dw, dh);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = `#${tint.toString(16).padStart(6, "0")}`;
+  ctx.fillRect(dx, dy, dw, dh);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(image, dx, dy, dw, dh);
+  ctx.globalCompositeOperation = "source-over";
 }
 
 function drawBodyArmorOverlay(

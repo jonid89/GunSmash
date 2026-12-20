@@ -21,7 +21,6 @@ import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
 import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, mechWeaponTexture, offsetToPlantBottom, VFX_FILES, vfxTexture } from "../visualRegistry";
-import { makeGroundShadow, paintGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 import { viewZoom } from "../camera";
 
@@ -49,9 +48,9 @@ const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
 const MECH_DISPLAY_HEIGHT = 58;
 /** Exhaust opening as a fraction of displayed mech height, measured from the sprite center. */
 const MECH_EXHAUST: Record<MechId, { y: number; width: number }> = {
-  white: { y: 0.2, width: 0.28 },
+  white: { y: 0.3, width: 0.28 },
   slate: { y: 0.25, width: 0.28 },
-  red: { y: 0.47, width: 0.4 },
+  red: { y: 0.3, width: 0.4 },
   green: { y: 0.25, width: 0.28 },
 };
 /** Top-view art faces up the screen. Aim 0 is right, so rotate by aim + 90°. */
@@ -78,7 +77,6 @@ export type PlayerView = {
   root: Container;
   living: Container;
   figure: Container;
-  shadow: Graphics;
   mech: Sprite;
   thruster: Sprite;
   shieldSphere: Graphics;
@@ -193,11 +191,10 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.addChild(thruster);
   figure.addChild(weaponMount);
   hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
-  const shadow = makeGroundShadow(MECH_DISPLAY_HEIGHT, 0);
   const shieldSphere = new Graphics();
   shieldSphere.eventMode = "none";
-  living.addChild(shadow, shieldSphere, figure);
-  layoutMechSprite(mech, shadow);
+  living.addChild(shieldSphere, figure);
+  layoutMechSprite(mech);
   layoutThruster(thruster, mech, DEFAULT_MECH);
 
   const slash = new Graphics();
@@ -275,7 +272,6 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     root,
     living,
     figure,
-    shadow,
     mech,
     thruster,
     shieldSphere,
@@ -504,7 +500,7 @@ export function applyPlayerMech(view: PlayerView, mechId: string | undefined): v
   }
   view.mechId = sanitizeMechId(mechId);
   view.mech.texture = mechTopSpriteTexture(view.mechId);
-  layoutMechSprite(view.mech, view.shadow);
+  layoutMechSprite(view.mech);
   layoutThruster(view.thruster, view.mech, view.mechId);
 }
 
@@ -523,15 +519,12 @@ function layoutThruster(thruster: Sprite, mech: Sprite, mechId: MechId): void {
   thruster.position.set(0, mech.height * exhaust.y);
 }
 
-function layoutMechSprite(mech: Sprite, shadow: Graphics): void {
+function layoutMechSprite(mech: Sprite): void {
   const mechTexW = Math.max(1, mech.texture.width);
   const mechTexH = Math.max(1, mech.texture.height);
   const longSide = Math.max(mechTexW, mechTexH);
   mech.width = MECH_DISPLAY_HEIGHT * (mechTexW / longSide);
   mech.height = MECH_DISPLAY_HEIGHT * (mechTexH / longSide);
-  if (!shadow.destroyed) {
-    paintGroundShadow(shadow, mech.width, 0);
-  }
 }
 
 export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {

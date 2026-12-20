@@ -78,6 +78,9 @@ function resetMatchPlayers(
   clearDeathTimers(state);
   lastHitBy.clear();
   resetConsumables(state);
+  for (const sessionId of state.players.keys()) {
+    hash.remove(sessionId);
+  }
   for (const [sessionId, player] of state.players) {
     player.pvpKills = 0;
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;

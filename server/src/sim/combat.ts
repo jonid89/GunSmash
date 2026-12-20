@@ -29,6 +29,7 @@ import { separateFromBuildings } from "./collision.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { BuildingContext } from "./buildings.js";
 import type { RegenContext } from "./regen.js";
+import { consumeSpecialShot } from "./consumables.js";
 import { playerCanAct } from "./death.js";
 import { markPlayerDamaged } from "./regen.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
@@ -76,6 +77,9 @@ export function resolveHitscan(
       if (!player.fireballUnlocked) {
         continue;
       }
+      if (!consumeSpecialShot(state, sessionId, player, WeaponType.FIREBALL)) {
+        continue;
+      }
       const fireball = weaponStats(WeaponType.FIREBALL, playerWeaponLevel(player, WeaponType.FIREBALL));
       const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.FIREBALL);
       const hit = firstTargetInAim(
@@ -109,6 +113,9 @@ export function resolveHitscan(
 
     if (weapon === WeaponType.STAFF) {
       if (!player.staffUnlocked) {
+        continue;
+      }
+      if (!consumeSpecialShot(state, sessionId, player, WeaponType.STAFF)) {
         continue;
       }
       const staff = weaponStats(WeaponType.STAFF, playerWeaponLevel(player, WeaponType.STAFF));

@@ -74,10 +74,48 @@ body.mobile-ui #start-menu {
   outline: 2px solid var(--accent-gold, #fbbf24);
   outline-offset: 1px;
 }
-#mech-picker {
+#mech-picker,
+#character-picker {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+}
+#character-menu {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 12, 28, 0.72);
+}
+#character-menu[hidden] {
+  display: none;
+}
+#character-menu-card {
+  width: min(28rem, 100%);
+  padding: 22px 20px 18px;
+  border: 1px solid var(--ui-border, #4a4e69);
+  border-radius: 14px;
+  background: var(--ui-panel, #2b2d42);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  text-align: center;
+}
+#character-menu-card h2 {
+  margin: 0 0 14px;
+  color: var(--accent-gold, #fbbf24);
+  font-size: 1.05rem;
+}
+#character-menu-close {
+  margin-top: 14px;
+  padding: 8px 14px;
+  border: 1px solid var(--ui-border, #4a4e69);
+  border-radius: 8px;
+  background: rgba(15, 15, 18, 0.72);
+  color: var(--ui-text, #f8fafc);
+  font: inherit;
+  cursor: pointer;
 }
 .mech-pick {
   display: flex;
@@ -129,7 +167,8 @@ body.mobile-ui #start-menu {
 .mech-pick:focus-visible {
   filter: brightness(1.08);
 }
-body.mobile-ui #mech-picker {
+body.mobile-ui #mech-picker,
+body.mobile-ui #character-picker {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 body.mobile-ui .mech-pick-art {
@@ -316,6 +355,7 @@ body:not(.in-session) #auth-needed,
 body:not(.in-session) #top-right,
 body:not(.in-session) #cheats,
 body:not(.in-session) #cycle-stack,
+body:not(.in-session) #character-menu,
 body:not(.in-session) #hotbar,
 body:not(.in-session) #mobile-hud,
 body:not(.in-session) #dock-stack,

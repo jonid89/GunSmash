@@ -262,6 +262,15 @@ export function predictLocalCombat(
     ) {
       return;
     }
+    const buff = room.state.buffs?.get(room.sessionId) as
+      | { fireballShots?: number; staffShots?: number }
+      | undefined;
+    if (input.weapon === "fireball" && (buff?.fireballShots ?? 0) <= 0) {
+      return;
+    }
+    if (input.weapon === "staff" && (buff?.staffShots ?? 0) <= 0) {
+      return;
+    }
     if (!isWeaponType(input.weapon)) {
       return;
     }
@@ -576,8 +585,8 @@ function spawnFirebolt(
   onArrive?: () => void,
 ): void {
   const bolt = new Container();
-  const fire = new Sprite(atlasTexture("fireball_fire.png"));
-  const ball = new Sprite(atlasTexture("fireball_ball.png"));
+  const fire = new Sprite(vfxTexture(VFX_FILES.fireballFire));
+  const ball = new Sprite(vfxTexture(VFX_FILES.fireballBall));
   const scale = FIREBALL_SIZE / Math.max(1, ball.texture.width);
   fire.anchor.set(1, 0.5);
   ball.anchor.set(1, 0.5);

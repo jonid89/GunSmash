@@ -138,13 +138,13 @@ body.mobile-ui .hotbar-row {
   gap: 4px;
 }
 body.mobile-ui #hotbar button {
-  min-width: 1.75rem;
-  min-height: 1.75rem;
-  padding: 2px;
+  min-width: 2.55rem;
+  min-height: 2.2rem;
+  padding: 4px 6px 12px;
 }
 body.mobile-ui .hotbar-icon {
-  width: 1.35rem;
-  height: 1.35rem;
+  width: 1.7rem;
+  height: 1.7rem;
 }
 body.mobile-ui #build-row button {
   min-width: 2.05rem;

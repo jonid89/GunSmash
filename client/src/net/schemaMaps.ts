@@ -118,6 +118,7 @@ export const PLAYER_HUD_FIELDS = [
   "zombiesKilled",
   "pvpKills",
   "shield",
+  "mech",
   "potions",
   ...PLAYER_UNLOCK_FIELDS,
   ...PLAYER_WEAPON_LEVEL_FIELDS,

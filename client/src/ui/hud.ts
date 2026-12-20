@@ -1,6 +1,6 @@
 import { BuildingType, DEFAULT_MECH, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, sanitizeMechId, zombieDef, zombieStats } from "@gunsmash/shared";
 import { PALETTE, toCss } from "../render/palette";
-import { drawMechPortrait } from "../render/visualRegistry";
+import { drawPilotPortrait } from "../render/visualRegistry";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -74,7 +74,7 @@ export function setHpPortrait(mechId?: string): void {
     return;
   }
   lastPortraitKey = mech;
-  drawMechPortrait(portrait, 36, mech);
+  drawPilotPortrait(portrait, 36, mech);
 }
 
 export function setZombieCounts(counts: Record<string, number>): void {

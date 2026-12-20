@@ -64,6 +64,8 @@ export function ensurePlayerBuff(state: GameState, sessionId: string): PlayerBuf
   if (!buff) {
     buff = new PlayerBuff();
     buff.speedUntil = 0;
+    buff.fireballShots = 0;
+    buff.staffShots = 0;
     state.buffs.set(sessionId, buff);
   }
   return buff;
@@ -73,9 +75,61 @@ export function playerSpeedUntil(state: GameState, sessionId: string): number {
   return state.buffs.get(sessionId)?.speedUntil ?? 0;
 }
 
+export function playerSpecialShots(state: GameState, sessionId: string, weapon: string): number {
+  const buff = state.buffs.get(sessionId);
+  if (weapon === "fireball") {
+    return buff?.fireballShots ?? 0;
+  }
+  if (weapon === "staff") {
+    return buff?.staffShots ?? 0;
+  }
+  return 0;
+}
+
+export function consumeSpecialShot(state: GameState, sessionId: string, player: Player, weapon: string): boolean {
+  const buff = ensurePlayerBuff(state, sessionId);
+  if (weapon === "fireball") {
+    if (buff.fireballShots <= 0) {
+      player.fireballUnlocked = false;
+      return false;
+    }
+    buff.fireballShots -= 1;
+    if (buff.fireballShots <= 0) {
+      player.fireballUnlocked = false;
+      if (player.weapon === "fireball") {
+        player.weapon = "bow";
+      }
+    }
+    return true;
+  }
+  if (weapon === "staff") {
+    if (buff.staffShots <= 0) {
+      player.staffUnlocked = false;
+      return false;
+    }
+    buff.staffShots -= 1;
+    if (buff.staffShots <= 0) {
+      player.staffUnlocked = false;
+      if (player.weapon === "staff") {
+        player.weapon = "bow";
+      }
+    }
+    return true;
+  }
+  return true;
+}
+
 export function clearPlayerBuffs(state: GameState, sessionId: string, player: Player): void {
   player.shield = 0;
-  ensurePlayerBuff(state, sessionId).speedUntil = 0;
+  player.fireballUnlocked = false;
+  player.staffUnlocked = false;
+  if (player.weapon === "fireball" || player.weapon === "staff") {
+    player.weapon = "bow";
+  }
+  const buff = ensurePlayerBuff(state, sessionId);
+  buff.speedUntil = 0;
+  buff.fireballShots = 0;
+  buff.staffShots = 0;
 }
 
 function applyConsumable(
@@ -94,11 +148,34 @@ function applyConsumable(
     return true;
   }
   if (kind === CONSUMABLE_KIND.SHIELD) {
+    if (player.shield >= CONSUMABLES.SHIELD_AMOUNT) {
+      return false;
+    }
     player.shield = CONSUMABLES.SHIELD_AMOUNT;
     return true;
   }
   if (kind === CONSUMABLE_KIND.SPEED) {
     ensurePlayerBuff(state, sessionId).speedUntil = now + CONSUMABLES.SPEED_MS;
+    return true;
+  }
+  if (kind === CONSUMABLE_KIND.BAZOOKA) {
+    const buff = ensurePlayerBuff(state, sessionId);
+    if (buff.fireballShots >= CONSUMABLES.WEAPON_SHOTS) {
+      return false;
+    }
+    buff.fireballShots = CONSUMABLES.WEAPON_SHOTS;
+    player.fireballUnlocked = true;
+    player.weapon = "fireball";
+    return true;
+  }
+  if (kind === CONSUMABLE_KIND.SNIPER) {
+    const buff = ensurePlayerBuff(state, sessionId);
+    if (buff.staffShots >= CONSUMABLES.WEAPON_SHOTS) {
+      return false;
+    }
+    buff.staffShots = CONSUMABLES.WEAPON_SHOTS;
+    player.staffUnlocked = true;
+    player.weapon = "staff";
     return true;
   }
   return false;

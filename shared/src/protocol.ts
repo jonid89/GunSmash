@@ -21,6 +21,7 @@ export const MESSAGE = {
   BUY_ITEM: "buy_item",
   UPGRADE_WEAPON: "upgrade_weapon",
   SET_LOOKS: "set_looks",
+  SET_MECH: "set_mech",
   CLAIM_QUEST: "claim_quest",
   CLAIM_PARTY_QUEST: "claim_party_quest",
   AUTHENTICATE: "authenticate",

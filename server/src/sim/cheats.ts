@@ -1,29 +1,23 @@
-import {
-  BuildingType,
-  GAME_CONFIG,
-  type CheatPayload,
-} from "@gunsmash/shared";
+import { GAME_CONFIG, type CheatPayload } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
-import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
+import type { BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
 import { endMatchNow } from "./match.js";
-import { beginWavePhase } from "./waves.js";
-import { addPartyQuestProgress, ensureParty } from "./partyQuests.js";
-import { addLifetime, syncMaxWaveReached } from "./quests.js";
+import { addPartyQuestProgress } from "./partyQuests.js";
+import { addLifetime } from "./quests.js";
 
-const CHEAT_RESOURCES = 10_000;
 const GOD_HP = 9999;
 
 export function applyCheat(
   state: GameState,
   sessionId: string,
   payload: unknown,
-  spawn: SpawnContext,
+  _spawn: SpawnContext,
   godMode: Set<string>,
   fastMove: Set<string>,
   hash: SpatialHash,
-  buildings: BuildingContext,
+  _buildings: BuildingContext,
 ): string | undefined {
   const player = state.players.get(sessionId);
   if (!player?.isAdmin) {
@@ -34,11 +28,6 @@ export function applyCheat(
     return undefined;
   }
 
-  if (command === "/resources") {
-    player.wood = CHEAT_RESOURCES;
-    player.stone = CHEAT_RESOURCES;
-    return undefined;
-  }
   if (command === "/endmatch") {
     endMatchNow(state);
     return undefined;
@@ -53,26 +42,6 @@ export function applyCheat(
     }
     return undefined;
   }
-  const party = ensureParty(state, player.partyId || sessionId);
-  if (command === "/day") {
-    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
-    return undefined;
-  }
-  if (command === "/night") {
-    spawn.spawnedThisNightByParty.clear();
-    spawn.spawnSiteByParty.clear();
-    spawn.bossesForWaveByParty.clear();
-    beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_NIGHT);
-    return undefined;
-  }
-  if (command === "/gold") {
-    player.gold = CHEAT_RESOURCES;
-    return undefined;
-  }
-  if (command === "/gems") {
-    player.gems = CHEAT_RESOURCES;
-    return undefined;
-  }
   if (command === "/addkills") {
     const amount = parseCheatInt(payload);
     if (amount === undefined) {
@@ -82,21 +51,6 @@ export function applyCheat(
     player.pvpKills = Math.min(0xffffffff, (player.pvpKills ?? 0) + amount);
     addLifetime(player, amount, "lifetimeZombiesKilled");
     addPartyQuestProgress(state, player, "kill_zombies", amount);
-    return undefined;
-  }
-  if (command === "/setwave") {
-    const wave = parseCheatInt(payload);
-    if (wave === undefined) {
-      return undefined;
-    }
-    if (party) {
-      party.waveIndex = wave;
-      spawn.bossesForWaveByParty.delete(party.id);
-      spawn.spawnedThisNightByParty.delete(party.id);
-      spawn.spawnSiteByParty.delete(party.id);
-      beginWavePhase(state, GAME_CONFIG.WAVES.PHASE_DAY);
-      syncMaxWaveReached(state, party);
-    }
     return undefined;
   }
   if (command === "/clearzombies") {
@@ -120,29 +74,6 @@ export function applyCheat(
       fastMove.add(sessionId);
     }
     return undefined;
-  }
-  if (command === "/wipebase") {
-    return wipePlayerStash(state, sessionId, buildings);
-  }
-  return undefined;
-}
-
-function wipePlayerStash(
-  state: GameState,
-  sessionId: string,
-  buildings: BuildingContext,
-): string | undefined {
-  const player = state.players.get(sessionId);
-  const partyId = player?.partyId || sessionId;
-  for (const [id, building] of state.buildings) {
-    if (building.type !== BuildingType.CASTLE) {
-      continue;
-    }
-    if ((building.partyId || building.ownerId) !== partyId) {
-      continue;
-    }
-    building.hp = 0;
-    return destroyDeadBuilding(state, id, buildings);
   }
   return undefined;
 }

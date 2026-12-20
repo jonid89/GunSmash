@@ -21,7 +21,7 @@ export const WEAPONS = {
     perLevel: { damage: 2, range: 1, cooldown: -15, amount: 1, repair: 1 },
   },
   bow: {
-    damage: 12,
+    damage: 9,
     range: 520,
     cooldown: 280,
     cone: 1,
@@ -32,9 +32,9 @@ export const WEAPONS = {
   },
   sword: {
     damage: 50,
-    range: 72,
+    range: 58,
     cooldown: 450,
-    cone: 70,
+    cone: 55,
     visualId: "sword00",
     heldScale: 0.7,
     idleAngleOffsetDeg: 0,

@@ -135,15 +135,15 @@ body:not(.admin-tools-open) #logs {
 }
 #hotbar button {
   position: relative;
-  min-width: 2.167rem;
-  min-height: 2.167rem;
-  padding: 6px 4px 16px;
+  min-width: 3.4rem;
+  min-height: 2.85rem;
+  padding: 3px 4px 12px;
   text-align: center;
 }
 .hotbar-icon {
   display: block;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.7rem;
+  height: 2.7rem;
   margin: 0 auto;
   pointer-events: none;
 }
@@ -210,18 +210,21 @@ body:not(.admin-tools-open) #logs {
   opacity: 0.55;
   border-style: dashed;
 }
-#tool-row [data-tool].locked:not([data-tool="potion"]) .hotbar-icon {
-  display: none;
-}
-#tool-row [data-tool].locked:not([data-tool="potion"]) .hotbar-lock {
-  display: flex;
+#tool-row [data-tool="fireball"] .hotbar-count,
+#tool-row [data-tool="staff"] .hotbar-count {
+  left: 50%;
+  right: auto;
+  bottom: 2px;
+  transform: translateX(-50%);
+  color: #fde68a;
+  font-weight: 800;
 }
 .hotbar-lock {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 2.15rem;
+  height: 2.15rem;
   margin: 0 auto;
   font-size: 1.5em;
   line-height: 1;

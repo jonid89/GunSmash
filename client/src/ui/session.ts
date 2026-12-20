@@ -14,6 +14,7 @@ import { startPartyFeed } from "./partyFeed";
 import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
 import { startMatchHud } from "./hud";
+import { startChangeCharacter } from "./changeCharacter";
 
 export function startSessionUi(
   room: Room,
@@ -22,6 +23,7 @@ export function startSessionUi(
   fx: Container,
 ): void {
   startFullscreenButton();
+  startChangeCharacter(room);
   startInviteButton(room);
   startRankings(room);
   startMatchHud(room);

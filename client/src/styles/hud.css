@@ -444,7 +444,6 @@
 #mute,
 #fullscreen-toggle,
 #invite-copy,
-#hud-login-open,
 #hud-account-open,
 #chat-toggle,
 .hud-placeholder {
@@ -542,7 +541,6 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
 .invite-link-icon {
   flex-shrink: 0;
 }
-#login-open,
 #account-open {
   margin: 0;
   padding: 6px 8px;
@@ -558,9 +556,7 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
   margin-left: auto;
   flex-shrink: 0;
 }
-#login-open[hidden],
 #account-open[hidden],
-#hud-login-open[hidden],
 #hud-account-open[hidden] {
   display: none;
 }

@@ -145,6 +145,18 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     });
 
+    this.bindMessage(MESSAGE.SET_MECH, (client, message: unknown) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) {
+        return;
+      }
+      const mech =
+        typeof message === "object" && message !== null && "mech" in message
+          ? (message as { mech?: unknown }).mech
+          : message;
+      player.mech = sanitizeMechId(typeof mech === "string" ? mech : player.mech);
+    });
+
     this.bindMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
       void applyAuthenticate(this.state, client.sessionId, message);
     });
@@ -295,9 +307,9 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.swordUnlocked = true;
     player.bowUnlocked = true;
     player.hammerUnlocked = false;
-    player.fireballUnlocked = true;
+    player.fireballUnlocked = false;
     player.spearUnlocked = false;
-    player.staffUnlocked = true;
+    player.staffUnlocked = false;
     player.armorUnlocked = false;
     player.goldArmorUnlocked = false;
     player.potions = 0;

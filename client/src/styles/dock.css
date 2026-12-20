@@ -92,6 +92,7 @@
 #shop-toggle,
 #quests-toggle,
 #looks-toggle,
+#change-character,
 #settings-toggle {
   position: relative;
   display: flex;
@@ -110,7 +111,8 @@
   text-align: center;
   cursor: pointer;
 }
-#shop-toggle img {
+#shop-toggle img,
+#change-character img {
   display: block;
   width: 1.45rem;
   height: 1.45rem;
@@ -126,6 +128,7 @@
 #shop-toggle.open,
 #quests-toggle.open,
 #looks-toggle.open,
+#change-character.open,
 #settings-toggle.open {
   background: var(--ui-border, #3f3f46);
 }
@@ -133,6 +136,7 @@
 #shop-toggle:hover,
 #quests-toggle:hover,
 #looks-toggle:hover,
+#change-character:hover,
 #settings-toggle:hover {
   background: var(--ui-border, #3f3f46);
 }

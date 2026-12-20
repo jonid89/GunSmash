@@ -1,7 +1,7 @@
 import "./styles/main.css";
 import { applyPaletteToDocument } from "./render/palette";
 import { startUiScale } from "./ui/scale";
-import { loadAtlas, loadMechTop, drawMechPortrait } from "./render/visualRegistry";
+import { loadAtlas, loadMechTop, drawPilotPortrait } from "./render/visualRegistry";
 import { DEFAULT_MECH } from "@gunsmash/shared";
 import {
   clearInviteFromUrl,
@@ -94,7 +94,7 @@ async function enterWorld(room: Room, resumed: boolean): Promise<void> {
   await loadMechTop();
   const portrait = document.getElementById("hp-portrait");
   if (portrait instanceof HTMLCanvasElement) {
-    drawMechPortrait(portrait, 36, DEFAULT_MECH);
+    drawPilotPortrait(portrait, 36, DEFAULT_MECH);
   }
   const { world, ui, decorations, entities, fx, grid } = createWorldLayers();
   const nightOverlay = createNightOverlay(app.renderer.width, app.renderer.height);

@@ -57,9 +57,10 @@ export function respawnDeadPlayers(
     if ((timers.get(sessionId) ?? 0) > now) {
       continue;
     }
+    hash.remove(sessionId);
+    const spawn = pickOpenPlayerSpawn(state, hash);
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     clearPlayerBuffs(state, sessionId, player);
-    const spawn = pickOpenPlayerSpawn(state, hash);
     player.x = spawn.x;
     player.y = spawn.y;
     player.isDead = false;

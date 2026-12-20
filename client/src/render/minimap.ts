@@ -3,7 +3,7 @@ import { Graphics, type Container } from "pixi.js";
 import { PALETTE } from "./palette";
 import { hudRootPx, syncUiScale } from "../ui/scale";
 
-const DRAW_SIZE = 200;
+const DRAW_WIDTH = 200;
 const SIZE_REM = 8.333;
 const MARGIN_REM = 0.5;
 const DOT = 3;
@@ -46,11 +46,12 @@ export function layoutMinimap(
 ): void {
   syncUiScale();
   const root = hudRootPx();
-  const size = SIZE_REM * root;
+  const width = SIZE_REM * root;
+  const height = width * (GAME_CONFIG.WORLD.MAP.height / GAME_CONFIG.WORLD.MAP.width);
   const marginRem = document.body.classList.contains("mobile-ui") ? MARGIN_REM / 2 : MARGIN_REM;
   const margin = marginRem * root;
-  map.scale.set(size / DRAW_SIZE);
-  map.position.set(viewWidth - size - margin, viewHeight - size - margin);
+  map.scale.set(width / DRAW_WIDTH);
+  map.position.set(viewWidth - width - margin, viewHeight - height - margin);
 }
 
 export function redrawMinimap(
@@ -60,11 +61,10 @@ export function redrawMinimap(
   players: Iterable<[string, Pos]>,
   buildings: Iterable<[string, BuildingLike]>,
 ): void {
+  const drawHeight = minimapDrawHeight();
   map.clear();
-  map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
-  map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
-  const arena = minimapArena();
-  map.rect(arena.x, arena.y, arena.w, arena.h).stroke({ width: 1.5, color: PALETTE.minimap.border, alpha: 0.7 });
+  map.rect(0, 0, DRAW_WIDTH, drawHeight).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
+  map.rect(0, 0, DRAW_WIDTH, drawHeight).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
 
   for (const [, building] of buildings) {
     const partyMatch = partyId ? building.partyId === partyId : building.ownerId === localId;
@@ -100,22 +100,12 @@ function drawDot(
   color: number,
   radius: number,
 ): void {
-  const arena = minimapArena();
-  const x = arena.x + ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * arena.w;
-  const y = arena.y + ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * arena.h;
+  const drawHeight = minimapDrawHeight();
+  const x = ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * DRAW_WIDTH;
+  const y = ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * drawHeight;
   map.circle(x, y, radius).fill({ color });
 }
 
-function minimapArena(): { x: number; y: number; w: number; h: number } {
-  const mapW = GAME_CONFIG.WORLD.MAP.width;
-  const mapH = GAME_CONFIG.WORLD.MAP.height;
-  const scale = Math.min(DRAW_SIZE / mapW, DRAW_SIZE / mapH);
-  const w = mapW * scale;
-  const h = mapH * scale;
-  return {
-    x: (DRAW_SIZE - w) / 2,
-    y: (DRAW_SIZE - h) / 2,
-    w,
-    h,
-  };
+function minimapDrawHeight(): number {
+  return DRAW_WIDTH * (GAME_CONFIG.WORLD.MAP.height / GAME_CONFIG.WORLD.MAP.width);
 }

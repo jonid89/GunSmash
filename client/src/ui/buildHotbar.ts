@@ -1,6 +1,7 @@
 import type { Room } from "@colyseus/sdk";
 import { BuildingType, GAME_CONFIG, buildingDisplayName, buildingLevelStats, buildingLimit, buildingVisualId, isBuildingType, isWeaponType, shopItemComingSoon, weaponVisualId } from "@gunsmash/shared";
-import { getStateCallbacks } from "../net/colyseus";
+import { fieldBind, getStateCallbacks } from "../net/colyseus";
+import { listenFields } from "../net/schemaMaps";
 import { isLocalPartyBuilding } from "../net/party";
 import { playLocal, SFX } from "../audio";
 import { drawAtlasFrame, drawBuildingIcon, drawFireballIcon, drawMechWeaponIcon, lookupWeaponVisual } from "../render/visualRegistry";
@@ -21,9 +22,11 @@ let activeTool: ActiveTool = "BOW";
 let swordOwned = true;
 let bowOwned = true;
 let hammerOwned = false;
-let fireballOwned = true;
+let fireballOwned = false;
 let spearOwned = false;
-let staffOwned = true;
+let staffOwned = false;
+let fireballShots = 0;
+let staffShots = 0;
 let potionCount = 0;
 let castleOwned = false;
 let hotbarRoom: Room | undefined;
@@ -201,6 +204,7 @@ export function setFireballUnlocked(unlocked: boolean): void {
   syncHotbarChrome();
   if (gained) {
     flashWeaponGain("fireball");
+    setActiveTool("FIREBALL");
   }
 }
 
@@ -225,7 +229,14 @@ export function setStaffUnlocked(unlocked: boolean): void {
   syncHotbarChrome();
   if (gained) {
     flashWeaponGain("staff");
+    setActiveTool("STAFF");
   }
+}
+
+export function setSpecialWeaponShots(nextFireball: number, nextStaff: number): void {
+  fireballShots = Math.max(0, Math.round(nextFireball));
+  staffShots = Math.max(0, Math.round(nextStaff));
+  syncHotbarChrome();
 }
 
 export function setPotionCount(count: number): void {
@@ -280,6 +291,30 @@ export function startBuildHotbar(room: Room): () => void {
   buildings?.onRemove(() => {
     syncHotbarChrome();
   });
+  const buffs = callbacks(room.state).buffs;
+  const bind = fieldBind(callbacks);
+  const syncShots = (): void => {
+    const buff = room.state.buffs?.get(room.sessionId) as
+      | { fireballShots?: number; staffShots?: number }
+      | undefined;
+    setSpecialWeaponShots(buff?.fireballShots ?? 0, buff?.staffShots ?? 0);
+  };
+  const watchBuff = (buff: { fireballShots?: number; staffShots?: number }, sessionId: string): void => {
+    if (sessionId !== room.sessionId) {
+      return;
+    }
+    listenFields(bind, buff, ["fireballShots", "staffShots"], syncShots);
+    syncShots();
+  };
+  buffs?.onAdd(watchBuff);
+  const existingBuff = room.state.buffs?.get(room.sessionId) as
+    | { fireballShots?: number; staffShots?: number }
+    | undefined;
+  if (existingBuff) {
+    watchBuff(existingBuff, room.sessionId);
+  } else {
+    syncShots();
+  }
 
   const onClick = (event: Event): void => {
     const target = event.target;
@@ -390,7 +425,7 @@ function paintHotbarIcons(): void {
       continue;
     }
     if (tool === "bow" || tool === "sword" || tool === "fireball" || tool === "staff") {
-      drawMechWeaponIcon(canvas, tool, 36);
+      drawMechWeaponIcon(canvas, tool, 48);
       continue;
     }
     if (tool === "fireball") {
@@ -470,6 +505,13 @@ function syncHotbarChrome(): void {
       }
       button.classList.toggle("locked", potionCount <= 0);
       button.disabled = potionCount <= 0;
+    }
+    if (tool === "fireball" || tool === "staff") {
+      const shots = tool === "fireball" ? fireballShots : staffShots;
+      const count = button.querySelector(".hotbar-count");
+      if (count) {
+        count.textContent = `${shots}/${GAME_CONFIG.CONSUMABLES.WEAPON_SHOTS}`;
+      }
     }
     const levelBadge = button.querySelector(".hotbar-level");
     if (levelBadge && tool && isWeaponType(tool)) {

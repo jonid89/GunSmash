@@ -97,23 +97,14 @@
             <select id="kick-target" aria-label="Player to kick"></select>
             <button type="button" id="cheat-kick">Kick</button>
           </div>
-          <button type="button" data-cheat="/gold">Gold</button>
-          <button type="button" data-cheat="/gems">Gems</button>
           <button type="button" data-cheat="/god">God</button>
           <button type="button" data-cheat="/endmatch">End match</button>
-          <button type="button" data-cheat="/day">Day</button>
-          <button type="button" data-cheat="/night">Night</button>
-          <div id="wave-row">
-            <input id="wave-input" type="number" min="1" value="1" />
-            <button type="button" id="set-wave">Set Wave</button>
-          </div>
           <div id="kills-row">
             <input id="kills-input" type="text" value="10" />
             <button type="button" id="add-kills">Add kills</button>
           </div>
           <button type="button" data-cheat="/clearzombies">Clear zombies</button>
           <button type="button" data-cheat="/speed">Speed</button>
-          <button type="button" data-cheat="/wipebase">Wipe base</button>
           <button type="button" id="cheat-collisions">Collisions</button>
           <button type="button" id="cheat-heal">Heal</button>
           </div>
@@ -186,7 +177,6 @@
       <div id="controls-hint-body">
         <div id="auth-controls" class="settings-section">
           <div id="auth-controls-row">
-            <button type="button" id="login-open" class="auth-login">👤 Sign Up / Log In</button>
             <button type="button" id="account-open" class="auth-account" hidden>👤 Manage Account</button>
             <button type="button" id="controls-hint-close" aria-label="Close settings">✖️</button>
           </div>
@@ -222,6 +212,42 @@
     </div>
     <div id="spawn-banner" hidden>Fight the other mechs. Last hits score.</div>
     <div id="match-result" hidden></div>
+    <div id="character-menu" hidden>
+      <div id="character-menu-card">
+        <h2>Change character</h2>
+        <div id="character-picker" role="radiogroup" aria-label="Mech">
+          <button type="button" class="mech-pick" data-mech="white" aria-pressed="true">
+            <span class="mech-pick-art">
+              <img class="mech-pick-robot" src="/portrait_white.png" alt="" />
+              <img class="mech-pick-pilot" src="/pilot_gabriel.png" alt="" />
+            </span>
+            <span>Gabriel</span>
+          </button>
+          <button type="button" class="mech-pick" data-mech="slate" aria-pressed="false">
+            <span class="mech-pick-art">
+              <img class="mech-pick-robot" src="/portrait_slate.png" alt="" />
+              <img class="mech-pick-pilot" src="/pilot_batman.png" alt="" />
+            </span>
+            <span>Batman</span>
+          </button>
+          <button type="button" class="mech-pick" data-mech="red" aria-pressed="false">
+            <span class="mech-pick-art">
+              <img class="mech-pick-robot" src="/portrait_red.png" alt="" />
+              <img class="mech-pick-pilot" src="/pilot_einstein.png" alt="" />
+            </span>
+            <span>Einstein</span>
+          </button>
+          <button type="button" class="mech-pick" data-mech="green" aria-pressed="false">
+            <span class="mech-pick-art">
+              <img class="mech-pick-robot" src="/portrait_green.png" alt="" />
+              <img class="mech-pick-pilot" src="/pilot_mafalda.png" alt="" />
+            </span>
+            <span>Mafalda</span>
+          </button>
+        </div>
+        <button type="button" id="character-menu-close">Close</button>
+      </div>
+    </div>
     <div id="tutorial-hint" hidden></div>
     <div id="keep-unlocks-hint" hidden>Sign up to keep your unlocks</div>
     <div id="invite-friend-hint" hidden>Play with friends! Click Copy Invite Link in the top right.</div>
@@ -244,7 +270,6 @@
           </svg>
           <span id="invite-copy-label">Copy Invite Link</span>
         </button>
-        <button type="button" id="hud-login-open" class="auth-login">👤 Sign Up / Log In</button>
         <button type="button" id="hud-account-open" class="auth-account" hidden>👤 Manage Account</button>
       </div>
     </div>
@@ -256,24 +281,22 @@
       <div id="hotbar-mode">Weapons</div>
       <div id="tool-row" class="hotbar-row">
         <button type="button" data-tool="bow" class="selected" title="1 Rifle">
-          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">1</span>
-          <span class="hotbar-level">Lvl: 1</span>
         </button>
         <button type="button" data-tool="sword" title="2 Saber">
-          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+          <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">2</span>
-          <span class="hotbar-level"></span>
         </button>
-        <button type="button" data-tool="fireball" title="3 Cannon">
-          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+        <button type="button" data-tool="fireball" class="locked" title="3 Bazooka" disabled>
+          <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">3</span>
-          <span class="hotbar-level"></span>
+          <span class="hotbar-count">0/10</span>
         </button>
-        <button type="button" data-tool="staff" title="4 Sniper">
-          <canvas class="hotbar-icon" width="36" height="36"></canvas>
+        <button type="button" data-tool="staff" class="locked" title="4 Sniper" disabled>
+          <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">4</span>
-          <span class="hotbar-level"></span>
+          <span class="hotbar-count">0/10</span>
         </button>
         <button type="button" data-tool="pickaxe" hidden title="Pickaxe">
           <canvas class="hotbar-icon" width="36" height="36"></canvas>
@@ -327,6 +350,9 @@
       </div>
     </div>
     <div id="dock-stack">
+      <button type="button" id="change-character" aria-label="Change character">
+        <img src="/robot_icon.png" alt="" />
+      </button>
       <button type="button" id="settings-toggle" aria-label="Settings" aria-expanded="false">⚙️</button>
     </div>
     <div id="building-context" hidden>
