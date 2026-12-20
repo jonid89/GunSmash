@@ -146,7 +146,9 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     if (nextUpgrade) {
       input.upgradeIntent = nextUpgrade;
     }
-    if (combat && (input.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion)) {
+    const fighting =
+      (room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING) === GAME_CONFIG.MATCH.PHASE_FIGHTING;
+    if (combat && fighting && (input.isShooting || input.isMelee || input.isHarvesting || input.isUsingPotion)) {
       const view = findPlayerView(room.sessionId);
       const pose = view ?? (room.state.players.get(room.sessionId) as { x?: number; y?: number } | undefined);
       predictLocalCombat(room, fx, input, pose?.x ?? 0, pose?.y ?? 0);

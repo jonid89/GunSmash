@@ -1,0 +1,6 @@
+export const MATCH = {
+  PHASE_FIGHTING: 1,
+  PHASE_RESULTS: 2,
+  DURATION_MS: 180_000,
+  RESULTS_MS: 8_000,
+} as const;

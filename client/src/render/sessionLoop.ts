@@ -80,7 +80,8 @@ function tickLocalPrediction(
   deltaMS: number,
 ): void {
   const aim = getPointerAim(room, world);
-  if (local.isDead || local.isConnected === false || (local.hp ?? 1) <= 0) {
+  const fighting = (room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING) === GAME_CONFIG.MATCH.PHASE_FIGHTING;
+  if (!fighting || local.isDead || local.isConnected === false || (local.hp ?? 1) <= 0) {
     syncPlayerRig(view, local.x, local.y, local.aim ?? aim);
     return;
   }

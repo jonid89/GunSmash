@@ -15,6 +15,9 @@ export const GameState = schema(
     zombies: t.map(Zombie),
     resources: t.map(ResourceNode),
     buildings: t.map(Building),
+    matchPhase: t.uint8(),
+    matchEndTime: t.number(),
+    winnerSessionId: t.string(),
   },
   "GameState",
 );

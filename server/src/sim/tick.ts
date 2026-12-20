@@ -3,6 +3,7 @@ import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { applyGodMode } from "./ai.js";
 import { collectPlayerDeaths, respawnDeadPlayers } from "./death.js";
+import { advanceMatch, matchIsFighting } from "./match.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
 import { applyHealthRegen, type RegenContext } from "./regen.js";
@@ -108,39 +109,48 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
   buildings.removals.length = 0;
   const special = emptySpecialZombieEvents();
   const killCtx = { special, buildings, godMode, regen };
-  applyMovement(state, inputs, fastMove, hash);
-  const potionSwings = applyPotions(state, inputs, potionCooldowns);
-  const harvest = applyHarvest(state, inputs, harvestCooldowns, hash, killCtx);
-  applyBuildingPlacement(state, inputs, buildings);
-  applyBuildingSell(state, inputs, buildings);
-  applyBuildingUpgrade(state, inputs, buildings);
-  applyGoldIncome(state, gold);
-  const playerShots = resolveHitscan(
-    state,
-    inputs,
-    weaponCooldowns,
-    hash,
-    special,
-    buildings,
-    godMode,
-    regen,
-    pendingShots,
-    lastHitBy,
-  );
-  const swordSwings = [
-    ...harvest.swings,
-    ...potionSwings,
-    ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy),
-  ];
-  applyHealthRegen(state, regen);
-  const playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy);
-  respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy);
+  const fighting = matchIsFighting(state);
+  let playerShots: ShotEvent[] = [];
+  let swordSwings: SwordSwingEvent[] = [];
+  let collectVfx: CollectVfxEvent[] = [];
+  let playerDeaths: PlayerDeadEvent[] = [];
+  if (fighting) {
+    applyMovement(state, inputs, fastMove, hash);
+    const potionSwings = applyPotions(state, inputs, potionCooldowns);
+    const harvest = applyHarvest(state, inputs, harvestCooldowns, hash, killCtx);
+    applyBuildingPlacement(state, inputs, buildings);
+    applyBuildingSell(state, inputs, buildings);
+    applyBuildingUpgrade(state, inputs, buildings);
+    applyGoldIncome(state, gold);
+    playerShots = resolveHitscan(
+      state,
+      inputs,
+      weaponCooldowns,
+      hash,
+      special,
+      buildings,
+      godMode,
+      regen,
+      pendingShots,
+      lastHitBy,
+    );
+    swordSwings = [
+      ...harvest.swings,
+      ...potionSwings,
+      ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy),
+    ];
+    collectVfx = harvest.collectVfx;
+    applyHealthRegen(state, regen);
+    playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy);
+    respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy);
+  }
   applyGodMode(state, godMode);
+  advanceMatch(state, hash, lastHitBy);
   return {
     playerShots,
     towerShots: [],
     swordSwings,
-    collectVfx: harvest.collectVfx,
+    collectVfx,
     pukeShots: [],
     zombieAttacks: [],
     boomerFuses: [],

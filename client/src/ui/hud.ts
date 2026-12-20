@@ -356,6 +356,87 @@ type WaveRoom = {
   };
 };
 
+export function startMatchHud(room: {
+  sessionId: string;
+  state: {
+    matchPhase?: number;
+    matchEndTime?: number;
+    winnerSessionId?: string;
+    players?: { get: (id: string) => { name?: string } | undefined };
+  };
+}): () => void {
+  const paint = (): void => {
+    paintMatchHud(room);
+  };
+  paint();
+  const timer = window.setInterval(paint, 100);
+  return () => {
+    window.clearInterval(timer);
+  };
+}
+
+function paintMatchHud(room: {
+  sessionId: string;
+  state: {
+    matchPhase?: number;
+    matchEndTime?: number;
+    winnerSessionId?: string;
+    players?: { get: (id: string) => { name?: string } | undefined };
+  };
+}): void {
+  const phase = room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING;
+  const remaining = Math.max(0, (room.state.matchEndTime ?? Date.now()) - Date.now());
+  const fighting = phase === GAME_CONFIG.MATCH.PHASE_FIGHTING;
+  const duration = fighting ? GAME_CONFIG.MATCH.DURATION_MS : GAME_CONFIG.MATCH.RESULTS_MS;
+  const wave = document.getElementById("wave");
+  if (wave) {
+    wave.textContent = fighting ? formatMatchClock(remaining) : `Results ${Math.max(0, Math.ceil(remaining / 1000))}`;
+  }
+  const fill = document.getElementById("cycle-fill");
+  if (fill instanceof HTMLElement) {
+    const ratio = Math.min(1, remaining / Math.max(1, duration));
+    fill.style.width = `${ratio * 100}%`;
+    fill.style.background = toCss(fighting ? PALETTE.accent.nightHud : PALETTE.accent.gold);
+  }
+  const result = document.getElementById("match-result");
+  if (!(result instanceof HTMLElement)) {
+    return;
+  }
+  if (fighting) {
+    result.hidden = true;
+    result.textContent = "";
+    return;
+  }
+  result.hidden = false;
+  result.textContent = matchResultText(room);
+}
+
+function matchResultText(room: {
+  sessionId: string;
+  state: {
+    winnerSessionId?: string;
+    players?: { get: (id: string) => { name?: string } | undefined };
+  };
+}): string {
+  const winnerId = room.state.winnerSessionId?.trim() ?? "";
+  if (!winnerId) {
+    return "Draw";
+  }
+  if (winnerId === room.sessionId) {
+    return "You win";
+  }
+  const winner = room.state.players?.get(winnerId);
+  const name = winner?.name?.trim() || GAME_CONFIG.PLAYER.DEFAULT_NAME;
+  return `${name} wins`;
+}
+
+function formatMatchClock(remainingMs: number): string {
+  const total = Math.max(0, Math.ceil(remainingMs / 1000));
+  const minutes = Math.floor(total / 60);
+  const seconds = total % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
 export function startWaveHud(
   room: WaveRoom,
   onPhase?: (wavePhase: number) => void,

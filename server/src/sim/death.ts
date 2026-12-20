@@ -69,6 +69,10 @@ export function respawnDeadPlayers(
   return [];
 }
 
+export function clearDeathTimers(state: GameState): void {
+  timersFor(state).clear();
+}
+
 function timersFor(state: GameState): Map<string, number> {
   let timers = reviveAt.get(state);
   if (!timers) {

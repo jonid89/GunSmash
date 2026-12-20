@@ -13,6 +13,7 @@ import { startFullscreenButton } from "./fullscreen";
 import { startPartyFeed } from "./partyFeed";
 import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
+import { startMatchHud } from "./hud";
 
 export function startSessionUi(
   room: Room,
@@ -23,6 +24,7 @@ export function startSessionUi(
   startFullscreenButton();
   startInviteButton(room);
   startRankings(room);
+  startMatchHud(room);
   startPartyFeed(room);
   startTeamHud(room);
   startAuth(room);

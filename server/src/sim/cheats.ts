@@ -10,6 +10,7 @@ import type { GameState } from "../state/GameState.js";
 import { destroyDeadBuilding, type BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
+import { endMatchNow } from "./match.js";
 import { beginWavePhase, spawnZombieAt } from "./waves.js";
 import { addPartyQuestProgress, ensureParty } from "./partyQuests.js";
 import { addLifetime, syncMaxWaveReached } from "./quests.js";
@@ -39,6 +40,10 @@ export function applyCheat(
   if (command === "/resources") {
     player.wood = CHEAT_RESOURCES;
     player.stone = CHEAT_RESOURCES;
+    return undefined;
+  }
+  if (command === "/endmatch") {
+    endMatchNow(state);
     return undefined;
   }
   if (command === "/god") {
@@ -105,6 +110,7 @@ export function applyCheat(
       return undefined;
     }
     player.zombiesKilled = Math.min(0xffffffff, (player.zombiesKilled ?? 0) + amount);
+    player.pvpKills = Math.min(0xffffffff, (player.pvpKills ?? 0) + amount);
     addLifetime(player, amount, "lifetimeZombiesKilled");
     addPartyQuestProgress(state, player, "kill_zombies", amount);
     return undefined;

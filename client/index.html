@@ -88,6 +88,7 @@
           <button type="button" data-cheat="/gold">Gold</button>
           <button type="button" data-cheat="/gems">Gems</button>
           <button type="button" data-cheat="/god">God</button>
+          <button type="button" data-cheat="/endmatch">End match</button>
           <button type="button" data-cheat="/day">Day</button>
           <button type="button" data-cheat="/night">Night</button>
           <div id="wave-row">
@@ -216,6 +217,7 @@
       </div>
     </div>
     <div id="spawn-banner" hidden>Fight the other mechs. Last hits score.</div>
+    <div id="match-result" hidden></div>
     <div id="tutorial-hint" hidden></div>
     <div id="keep-unlocks-hint" hidden>Sign up to keep your unlocks</div>
     <div id="invite-friend-hint" hidden>Play with friends! Click Copy Invite Link in the top right.</div>
@@ -242,8 +244,8 @@
         <button type="button" id="hud-account-open" class="auth-account" hidden>👤 Manage Account</button>
       </div>
     </div>
-    <div id="cycle-stack" hidden>
-      <div id="wave" class="hud-panel">Wave 1 - Day - —</div>
+    <div id="cycle-stack">
+      <div id="wave" class="hud-panel">3:00</div>
       <div id="cycle-bar"><div id="cycle-fill"></div></div>
     </div>
     <div id="hotbar">

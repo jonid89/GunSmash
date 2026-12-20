@@ -626,6 +626,24 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
 #spawn-banner[hidden] {
   display: none;
 }
+#match-result {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: #fff;
+  font-size: clamp(1.25em, 5vw, 2em);
+  font-weight: 800;
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+#match-result[hidden] {
+  display: none;
+}
 @keyframes spawn-banner-fade {
   0% {
     opacity: 0;
