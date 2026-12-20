@@ -64,6 +64,7 @@ export function ensurePlayerBuff(state: GameState, sessionId: string): PlayerBuf
   if (!buff) {
     buff = new PlayerBuff();
     buff.speedUntil = 0;
+    buff.radarUntil = 0;
     buff.fireballShots = 0;
     buff.staffShots = 0;
     state.buffs.set(sessionId, buff);
@@ -128,6 +129,7 @@ export function clearPlayerBuffs(state: GameState, sessionId: string, player: Pl
   }
   const buff = ensurePlayerBuff(state, sessionId);
   buff.speedUntil = 0;
+  buff.radarUntil = 0;
   buff.fireballShots = 0;
   buff.staffShots = 0;
 }
@@ -156,6 +158,10 @@ function applyConsumable(
   }
   if (kind === CONSUMABLE_KIND.SPEED) {
     ensurePlayerBuff(state, sessionId).speedUntil = now + CONSUMABLES.SPEED_MS;
+    return true;
+  }
+  if (kind === CONSUMABLE_KIND.RADAR) {
+    ensurePlayerBuff(state, sessionId).radarUntil = now + CONSUMABLES.RADAR_MS;
     return true;
   }
   if (kind === CONSUMABLE_KIND.BAZOOKA) {

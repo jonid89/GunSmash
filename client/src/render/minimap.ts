@@ -19,11 +19,19 @@ export function startMinimapLoop(
     partyId?: string;
     players: Iterable<[string, Pos]>;
     buildings: Iterable<[string, BuildingLike]>;
+    revealOpponents?: boolean;
   },
 ): () => void {
   const paint = (): void => {
     const snapshot = getSnapshot();
-    redrawMinimap(map, snapshot.localId, snapshot.partyId, snapshot.players, snapshot.buildings);
+    redrawMinimap(
+      map,
+      snapshot.localId,
+      snapshot.partyId,
+      snapshot.players,
+      snapshot.buildings,
+      snapshot.revealOpponents === true,
+    );
   };
   paint();
   const timer = window.setInterval(paint, MINIMAP_MS);
@@ -60,6 +68,7 @@ export function redrawMinimap(
   partyId: string | undefined,
   players: Iterable<[string, Pos]>,
   buildings: Iterable<[string, BuildingLike]>,
+  revealOpponents = false,
 ): void {
   const drawHeight = minimapDrawHeight();
   map.clear();
@@ -75,14 +84,16 @@ export function redrawMinimap(
     drawDot(map, origin.x, origin.y, PALETTE.minimap.castle, 4);
   }
 
-  for (const [id, player] of players) {
-    if (id === localId) {
-      continue;
+  if (revealOpponents) {
+    for (const [id, player] of players) {
+      if (id === localId) {
+        continue;
+      }
+      if (player.isConnected === false) {
+        continue;
+      }
+      drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);
     }
-    if (player.isConnected === false) {
-      continue;
-    }
-    drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);
   }
 
   for (const [id, player] of players) {

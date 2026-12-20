@@ -27,6 +27,7 @@ export const VFX_FILES = {
   shield: "consumable_shield.png",
   health: "consumable_health.png",
   speed: "consumable_speed.png",
+  radar: "consumable_radar.png",
   fireballFire: "fireball_fire.png",
   fireballBall: "fireball_ball.png",
 } as const;

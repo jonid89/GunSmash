@@ -78,6 +78,7 @@ export function startSessionLoop(
       ...(partyId ? { partyId } : {}),
       players: iterateMap(room.state.players),
       buildings: iterateMap(room.state.buildings),
+      revealOpponents: ((room.state.buffs?.get(room.sessionId) as { radarUntil?: number } | undefined)?.radarUntil ?? 0) > Date.now(),
     };
   });
 }

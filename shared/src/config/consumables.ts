@@ -4,6 +4,7 @@ export const CONSUMABLE_KIND = {
   SPEED: "speed",
   BAZOOKA: "bazooka",
   SNIPER: "sniper",
+  RADAR: "radar",
 } as const;
 
 export type ConsumableKind = (typeof CONSUMABLE_KIND)[keyof typeof CONSUMABLE_KIND];
@@ -13,6 +14,7 @@ export const CONSUMABLES = {
   HEALTH_AMOUNT: 50,
   SPEED_MS: 6000,
   SPEED_MUL: 1.55,
+  RADAR_MS: 8000,
   WEAPON_SHOTS: 10,
   PICKUP_RADIUS: 30,
   RESPAWN_MS: 30_000,
@@ -25,6 +27,7 @@ export const CONSUMABLES = {
     { id: "c5", kind: CONSUMABLE_KIND.SPEED, x: 300, y: 260 },
     { id: "c6", kind: CONSUMABLE_KIND.BAZOOKA, x: 140, y: 180 },
     { id: "c7", kind: CONSUMABLE_KIND.SNIPER, x: 460, y: 180 },
+    { id: "c8", kind: CONSUMABLE_KIND.RADAR, x: 300, y: 180 },
   ],
 } as const;
 
@@ -34,7 +37,8 @@ export function isConsumableKind(value: string | undefined): value is Consumable
     value === CONSUMABLE_KIND.HEALTH ||
     value === CONSUMABLE_KIND.SPEED ||
     value === CONSUMABLE_KIND.BAZOOKA ||
-    value === CONSUMABLE_KIND.SNIPER
+    value === CONSUMABLE_KIND.SNIPER ||
+    value === CONSUMABLE_KIND.RADAR
   );
 }
 

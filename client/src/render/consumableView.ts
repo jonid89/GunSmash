@@ -71,6 +71,9 @@ function heightForKind(kind: string): number {
   if (kind === CONSUMABLE_KIND.SHIELD) {
     return 34;
   }
+  if (kind === CONSUMABLE_KIND.RADAR) {
+    return 30;
+  }
   return 22;
 }
 
@@ -80,6 +83,9 @@ function fileForKind(kind: string): string {
   }
   if (kind === CONSUMABLE_KIND.SPEED) {
     return VFX_FILES.speed;
+  }
+  if (kind === CONSUMABLE_KIND.RADAR) {
+    return VFX_FILES.radar;
   }
   return VFX_FILES.shield;
 }
