@@ -30,6 +30,7 @@ import { rememberPartyQuestClaims } from "../sim/partyQuestRoster.js";
 import { flushSaveAccountProgress } from "../sim/progressPersist.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
+import { ensurePlayerBuff, spawnConsumables } from "../sim/consumables.js";
 import { beginMatch } from "../sim/match.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
@@ -54,6 +55,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.state.mapSeed = (Math.random() * 0xffffffff) >>> 0;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     beginMatch(this.state);
+    spawnConsumables(this.state);
     this.setSimulationInterval(() => {
       this.sim.gold.connectedIds.clear();
       for (const client of this.clients) {
@@ -267,6 +269,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.gems = 0;
     player.zombiesKilled = 0;
     player.pvpKills = 0;
+    player.shield = 0;
     player.lifetimeZombiesKilled = 0;
     player.lifetimeWoodGathered = 0;
     player.lifetimeStoneGathered = 0;
@@ -315,6 +318,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.isDead = false;
     player.isConnected = true;
     this.state.players.set(client.sessionId, player);
+    ensurePlayerBuff(this.state, client.sessionId);
     ensureParty(this.state, player.partyId);
     syncMaxWaveReached(this.state);
     this.joinedAt.set(client.sessionId, Date.now());
@@ -471,6 +475,7 @@ export class GameRoom extends Room<{ state: GameState }> {
       return;
     }
     player.isConnected = true;
+    ensurePlayerBuff(this.state, sessionId);
     this.sim.hash.upsertPlayer(sessionId, player.x, player.y, undefined, player.partyId);
     this.idlePresence(sessionId);
   }
@@ -528,6 +533,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.reconnecting.delete(sessionId);
     this.reconnectWait.delete(sessionId);
     this.state.players.delete(sessionId);
+    this.state.buffs.delete(sessionId);
     this.sim.hash.remove(sessionId);
     this.sim.inputs.delete(sessionId);
     this.sim.pendingShots.delete(sessionId);

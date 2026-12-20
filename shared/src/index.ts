@@ -1,4 +1,11 @@
 export { GAME_CONFIG, type GameConfig } from "./GameConfig.js";
+export {
+  CONSUMABLE_KIND,
+  CONSUMABLES,
+  isConsumableKind,
+  boostedMoveSpeed,
+  type ConsumableKind,
+} from "./config/consumables.js";
 export { sanitizePartyId, sanitizePlayerName } from "./config/player.js";
 export { DEFAULT_MECH, MECH_IDS, isMechId, sanitizeMechId, type MechId } from "./catalogs/mechs.js";
 export { rankingScore, type RankingStats } from "./catalogs/ranking.js";
@@ -189,6 +196,13 @@ export {
   type CapsuleAxis,
   type Circle,
 } from "./math/collision.js";
+export {
+  MECH_AIM,
+  aimFromWeaponMuzzle,
+  isRangedWeapon,
+  mechWeaponDisplayHeight,
+  weaponMuzzleWorld,
+} from "./math/muzzle.js";
 export {
   INPUT_BITS,
   CLOSE_KICKED,

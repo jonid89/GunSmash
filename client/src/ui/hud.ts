@@ -35,6 +35,19 @@ export function setKills(kills: number): void {
   }
 }
 
+export function setLocalShield(shield: number, maxShield: number = GAME_CONFIG.CONSUMABLES.SHIELD_AMOUNT): void {
+  const bar = document.getElementById("shield-bar");
+  const fill = document.getElementById("shield-fill");
+  const amount = Math.max(0, shield);
+  if (bar instanceof HTMLElement) {
+    bar.hidden = amount <= 0;
+  }
+  if (fill) {
+    const ratio = Math.min(100, Math.max(0, (amount / Math.max(1, maxShield)) * 100));
+    fill.style.width = `${ratio}%`;
+  }
+}
+
 export function setLocalHp(hp: number, maxHp: number = GAME_CONFIG.PLAYER.MAX_HP): void {
   const label = document.getElementById("hp-label");
   const fill = document.getElementById("hp-fill");

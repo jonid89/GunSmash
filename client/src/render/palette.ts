@@ -36,6 +36,7 @@ export const PALETTE = {
       hpGood: 0x22c55e,
       hpBad: 0xef4444,
       hpTrack: 0x182026,
+      shield: 0x38bdf8,
     },
     resource: {
       wood: 0x1e6f42, // Lush canopy forest green (contrasts cleanly over the meadow grass)
@@ -126,6 +127,7 @@ export function applyPaletteToDocument(): void {
     "--hp-good": PALETTE.status.hpGood,
     "--hp-bad": PALETTE.status.hpBad,
     "--hp-track": PALETTE.status.hpTrack,
+    "--shield": PALETTE.status.shield,
     "--accent-gold": PALETTE.accent.gold,
     "--accent-night": PALETTE.accent.nightHud,
     "--ui-bg": PALETTE.ui.bg,

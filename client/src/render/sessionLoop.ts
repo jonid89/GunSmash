@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, clampToMap, heldVisualId, playerOccupiesCell } from "@gunsmash/shared";
+import { BuildingType, GAME_CONFIG, boostedMoveSpeed, clampToMap, heldVisualId, playerHalfLen, playerOccupiesCell, playerRadius, resolveCapsuleCapsule } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
@@ -9,6 +9,7 @@ import { findPlayerView, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type
 import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
+import { tickConsumableViews } from "./consumableView";
 import { startMinimapLoop } from "./minimap";
 import { playLocal, setListenerPosition, SFX } from "../audio";
 import { localPartyId } from "../net/party";
@@ -34,6 +35,7 @@ export function startSessionLoop(
   app.ticker.add(() => {
     const now = performance.now();
     tickPlayerRigs(now, app.ticker.deltaMS);
+    tickConsumableViews(now);
     tickTowerShooters(now);
     tickTutorialCues(now);
     setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
@@ -44,6 +46,14 @@ export function startSessionLoop(
     const view = findPlayerView(room.sessionId);
     if (local && view) {
       tickLocalPrediction(room, world, view, local, app.ticker.deltaMS);
+      const axes = getMoveAxes();
+      const fighting = (room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING) === GAME_CONFIG.MATCH.PHASE_FIGHTING;
+      view.thrusting =
+        fighting &&
+        !local.isDead &&
+        local.isConnected !== false &&
+        (local.hp ?? 1) > 0 &&
+        (axes.moveX !== 0 || axes.moveY !== 0);
       followLocalPlayer(app, world, view.x, view.y);
       setListenerPosition(view.x, view.y);
       setZombieAnimFocus(view.x, view.y);
@@ -87,8 +97,13 @@ function tickLocalPrediction(
   }
   const { moveX, moveY } = getMoveAxes();
   const dt = deltaMS / 1000;
-  let x = view.x + moveX * GAME_CONFIG.PLAYER.SPEED * dt;
-  let y = view.y + moveY * GAME_CONFIG.PLAYER.SPEED * dt;
+  const buff = room.state.buffs?.get(room.sessionId) as { speedUntil?: number } | undefined;
+  const speed = boostedMoveSpeed(GAME_CONFIG.PLAYER.SPEED, buff?.speedUntil ?? 0);
+  let x = view.x + moveX * speed * dt;
+  let y = view.y + moveY * speed * dt;
+  const separated = separateLocalFromPlayers(room, x, y);
+  x = separated.x;
+  y = separated.y;
   const clamped = clampToMap(x, y);
   x = clamped.x;
   y = clamped.y;
@@ -104,6 +119,34 @@ function tickLocalPrediction(
     y += errY * k;
   }
   syncPlayerRig(view, x, y, aim);
+}
+
+function separateLocalFromPlayers(
+  room: Room,
+  x: number,
+  y: number,
+): { x: number; y: number } {
+  const radius = playerRadius();
+  const halfLen = playerHalfLen();
+  let nextX = x;
+  let nextY = y;
+  for (let pass = 0; pass < 3; pass += 1) {
+    for (const [id, other] of iterateMap<{ x?: number; y?: number; hp?: number; isDead?: boolean; isConnected?: boolean }>(room.state.players)) {
+      if (id === room.sessionId || other.isDead || other.isConnected === false || (other.hp ?? 1) <= 0) {
+        continue;
+      }
+      if (typeof other.x !== "number" || typeof other.y !== "number") {
+        continue;
+      }
+      const resolved = resolveCapsuleCapsule(
+        { x: nextX, y: nextY, radius, halfLen },
+        { x: other.x, y: other.y, radius, halfLen },
+      );
+      nextX = resolved.x;
+      nextY = resolved.y;
+    }
+  }
+  return { x: nextX, y: nextY };
 }
 
 function playerOnDoor(

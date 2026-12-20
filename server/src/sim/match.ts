@@ -1,6 +1,7 @@
 import { GAME_CONFIG, playerExtent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import { pickOpenPlayerSpawn } from "./buildings.js";
+import { clearPlayerBuffs, resetConsumables } from "./consumables.js";
 import { clearDeathTimers } from "./death.js";
 import type { SpatialHash } from "./spatialHash.js";
 
@@ -76,10 +77,12 @@ function resetMatchPlayers(
 ): void {
   clearDeathTimers(state);
   lastHitBy.clear();
+  resetConsumables(state);
   for (const [sessionId, player] of state.players) {
     player.pvpKills = 0;
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     player.isDead = false;
+    clearPlayerBuffs(state, sessionId, player);
     const spawn = pickOpenPlayerSpawn(state, hash);
     player.x = spawn.x;
     player.y = spawn.y;

@@ -1,7 +1,7 @@
 import { BuildingType, GAME_CONFIG, isWeaponType } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { playLocal, playOwned, SFX } from "../audio";
-import { countZombies, setBossHud, setHpPortrait, setKills, setLocalHp, setZombieCounts } from "../ui/hud";
+import { countZombies, setBossHud, setHpPortrait, setKills, setLocalHp, setLocalShield, setZombieCounts } from "../ui/hud";
 import { setBowUnlocked, setFireballUnlocked, setHammerUnlocked, setPotionCount, setSpearUnlocked, setStaffUnlocked, setCastleOwned, setSwordUnlocked, setWeaponLevels } from "../ui/buildHotbar";
 import { addLog } from "../ui/eventLog";
 import { noteTutorialAction, showKeepUnlocksHint } from "../ui/tutorial";
@@ -57,6 +57,7 @@ export function createWorldEvents(room: Room) {
         setPotionCount(player.potions ?? 0);
         setCastleOwned(localHasCastle());
         setLocalHp(player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+        setLocalShield(player.shield ?? 0);
         setHpPortrait(player.mech);
         addLog(`cheats, admin: ${Boolean(player.isAdmin)}`);
       }
@@ -89,6 +90,7 @@ export function createWorldEvents(room: Room) {
       });
       setPotionCount(player.potions ?? 0);
       setLocalHp(hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+      setLocalShield(player.shield ?? 0);
       setHpPortrait(player.mech);
     },
     onShopBuy(item: string, sessionId: string): void {

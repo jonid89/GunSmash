@@ -1,7 +1,7 @@
 import { MESSAGE } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
-import { playLocal, playOwned, playWorld, SFX } from "../audio";
+import { playOwned, playWorld, SFX } from "../audio";
 import { listenForBaseDestroyed } from "../render/baseDestroyed";
 import { listenForShots } from "../render/shotVfx";
 import { findPlayerView, playPlayerDeath, showPlayerEmoji } from "../render/views/PlayerView";
@@ -39,9 +39,6 @@ export function bindRoomMessages(
     const sessionId = payload?.sessionId;
     if (!sessionId) {
       return;
-    }
-    if (sessionId === room.sessionId) {
-      playLocal(SFX.playerDeath);
     }
     const view = findPlayerView(sessionId);
     if (view) {

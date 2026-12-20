@@ -6,6 +6,7 @@ import {
   isWeaponType,
   playerWeaponLevel,
   weaponConeRad,
+  weaponMuzzleWorld,
   weaponStats,
   zombieDef,
   ZombieType,
@@ -20,7 +21,7 @@ import {
   type ZombieAttackEvent,
 } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
-import { ColorMatrixFilter, Container, Graphics, Sprite } from "pixi.js";
+import { ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import {
   playLocal,
   playOwned,
@@ -33,14 +34,17 @@ import {
   sfxForZombieAttack,
 } from "../audio";
 import { PALETTE } from "./palette";
-import { atlasTexture, lookupWeaponVisual } from "./visualRegistry";
+import { atlasTexture, lookupWeaponVisual, VFX_FILES, vfxTexture } from "./visualRegistry";
 import { aimTowerShooter, towerShooterMuzzleWorld } from "./views/BuildingView";
 import { beginBoomerFuse, beginZombieAttack, faceZombieToward, pukeOriginWorld, PUKER_SCALE } from "./views/ZombieView";
-import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, heldWeaponTipWorld, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
+import { playPlayerSwingAt, playPlayerHeal, closestPlayerView, findPlayerView, aimHeldWeaponAt, hideHeldWeaponFor } from "./views/PlayerView";
 
 const FLASH_MS = 80;
 const SWING_MS = 180;
 const ARROW_MS = 140;
+const RIFLE_BOLT_SPEED = 980;
+const RIFLE_BOLT_MIN_MS = 70;
+const RIFLE_BOLT_HEIGHT = 12;
 const FIREBALL_MS = 240;
 const AOE_MS = 220;
 const COLLECT_MS = 220;
@@ -411,7 +415,7 @@ function playerShotOrigin(shot: ShotEvent): { x: number; y: number } {
   if (!view) {
     return { x: shot.x, y: shot.y };
   }
-  return heldWeaponTipWorld(view);
+  return weaponMuzzleWorld(view.x, view.y, shot.aim, shot.weapon);
 }
 
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
@@ -441,11 +445,40 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
     );
     return;
   }
-  spawnArrow(fx, aimed);
+  spawnRifleBolt(fx, aimed);
 }
 
-function spawnArrow(fx: Container, shot: ShotEvent): void {
-  spawnBeam(fx, shot, shot.weapon === "staff" ? 0x7dd3fc : 0xfde68a);
+function spawnRifleBolt(fx: Container, shot: ShotEvent): void {
+  const texture = vfxTexture(VFX_FILES.rifleRay);
+  if (texture === Texture.EMPTY || texture.width <= 1) {
+    spawnBeam(fx, shot, 0x38bdf8);
+    return;
+  }
+  const sprite = new Sprite(texture);
+  const dx = shot.endX - shot.x;
+  const dy = shot.endY - shot.y;
+  const dist = Math.max(18, Math.hypot(dx, dy));
+  const travelMs = Math.max(RIFLE_BOLT_MIN_MS, (dist / RIFLE_BOLT_SPEED) * 1000);
+  sprite.anchor.set(0.5);
+  sprite.rotation = Math.atan2(dy, dx);
+  sprite.height = RIFLE_BOLT_HEIGHT;
+  sprite.width = RIFLE_BOLT_HEIGHT * (Math.max(1, texture.width) / Math.max(1, texture.height));
+  sprite.position.set(shot.x, shot.y);
+  fx.addChild(sprite);
+  const started = performance.now();
+  const tick = (): void => {
+    if (sprite.destroyed) {
+      return;
+    }
+    const t = Math.min(1, (performance.now() - started) / travelMs);
+    sprite.position.set(shot.x + dx * t, shot.y + dy * t);
+    if (t < 1) {
+      window.requestAnimationFrame(tick);
+      return;
+    }
+    sprite.destroy();
+  };
+  tick();
 }
 
 function spawnBeam(fx: Container, shot: ShotEvent, color: number): void {

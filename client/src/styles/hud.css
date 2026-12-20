@@ -235,6 +235,21 @@
   font-weight: 700;
   white-space: nowrap;
 }
+#shield-bar {
+  height: 7px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--hp-track, #1f2937);
+}
+#shield-bar[hidden] {
+  display: none;
+}
+#shield-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--shield, #38bdf8);
+}
 #hp-bar {
   height: 10px;
   margin-top: 2px;

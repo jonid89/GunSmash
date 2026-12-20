@@ -94,11 +94,32 @@ body.mobile-ui #start-menu {
   font-weight: 700;
   cursor: pointer;
 }
-.mech-pick img {
+.mech-pick-art {
+  position: relative;
+  display: inline-block;
+  height: 7.2rem;
+}
+.mech-pick-robot {
   display: block;
-  width: 100%;
-  height: 4.6rem;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
   object-fit: contain;
+}
+.mech-pick-pilot {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 50%;
+  width: auto;
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
+  filter:
+    drop-shadow(1px 0 0 #fff)
+    drop-shadow(-1px 0 0 #fff)
+    drop-shadow(0 1px 0 #fff)
+    drop-shadow(0 -1px 0 #fff);
 }
 .mech-pick[aria-pressed="true"] {
   border-color: var(--accent-gold, #fbbf24);
@@ -111,7 +132,7 @@ body.mobile-ui #start-menu {
 body.mobile-ui #mech-picker {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-body.mobile-ui .mech-pick img {
+body.mobile-ui .mech-pick-art {
   height: 5.2rem;
 }
 #play-button {

@@ -3,9 +3,11 @@ export const PLAYER = {
   MAX_HP: 100,
   RADIUS: 16,
   HALF_LEN: 12,
+  /** PvP hitscan circle. Collision debug draws this as the damage area. */
+  HIT_RADIUS: 22,
   /** Must match the client hero figure scale. */
   SPRITE_SCALE: 0.65,
-  REGEN_PER_SECOND: 3,
+  REGEN_PER_SECOND: 0,
   REGEN_DELAY_MS: 5000,
   DEFAULT_NAME: "Survivor",
   NAME_MAX_LENGTH: 16,

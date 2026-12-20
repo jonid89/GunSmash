@@ -10,10 +10,10 @@ export const WORLD = {
   MAP: {
     minX: 0,
     minY: 0,
-    maxX: 1600,
-    maxY: 1600,
-    width: 1600,
-    height: 1600,
+    maxX: 600,
+    maxY: 360,
+    width: 600,
+    height: 360,
   },
 } as const;
 
@@ -32,7 +32,7 @@ export const RESOURCES = {
 } as const;
 
 export const DECORATIONS = {
-  STAR_COUNT: 240,
+  STAR_COUNT: 70,
   STAR_MIN_RADIUS: 0.6,
   STAR_MAX_RADIUS: 1.7,
 } as const;

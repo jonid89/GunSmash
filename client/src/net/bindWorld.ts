@@ -19,7 +19,14 @@ import {
 } from "./schemaMaps";
 import { playWorld, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
-import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, setPlayerServerPose, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, setPlayerServerPose, setPlayerShieldBar, setPlayerShieldSphere, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import {
+  createConsumableView,
+  destroyConsumableView,
+  placeConsumableView,
+  setConsumableAvailable,
+  type ConsumableView,
+} from "../render/consumableView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
@@ -40,15 +47,19 @@ type WorldBind = {
   playerViews: Map<string, PlayerView>;
   zombieViews: Map<string, ZombieView>;
   buildingViews: Map<string, BuildingView>;
+  consumableViews: Map<string, ConsumableView>;
   buildingsReady: { value: boolean };
 };
+
+type ConsumableLike = { kind?: string; x: number; y: number; available?: boolean };
 
 export function bindWorld(room: Room, layers: WorldLayers): void {
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
   const buildings = callbacks(room.state).buildings;
-  if (!players || !zombies || !buildings) {
+  const consumables = callbacks(room.state).consumables;
+  if (!players || !zombies || !buildings || !consumables) {
     throw new Error("GameState maps are missing");
   }
 
@@ -61,12 +72,14 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
     playerViews: new Map(),
     zombieViews: new Map(),
     buildingViews: new Map(),
+    consumableViews: new Map(),
     buildingsReady: { value: false },
   };
 
   bindPlayers(world, players);
   bindZombies(world, zombies);
   bindBuildings(world, buildings);
+  bindConsumables(world, consumables);
   plantStars(world);
 
   forEachMap<PlayerLike>(room.state.players, (player, id) => {
@@ -81,6 +94,9 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
       addBuilding(world, building, id);
     },
   );
+  forEachMap<ConsumableLike>(room.state.consumables, (node, id) => {
+    addConsumable(world, node, id);
+  });
   world.events.refreshZombieCounts();
   world.buildingsReady.value = true;
   syncCastleUpgradeDots(world);
@@ -121,11 +137,14 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   applyPlayerLooks(view, player.skinColor, player.shirtColor, player.bodyArmor, player.helmetArmor);
   applyPlayerMech(view, player.mech);
   setPlayerHealthBar(view.hpFill, player.hp ?? 0, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
+  setPlayerShieldBar(view.shieldFill, player.shield ?? 0);
+  setPlayerShieldSphere(view.shieldSphere, player.shield ?? 0);
   setPlayerNameTag(view, player.name);
   setPlayerHeldVisual(view, heldVisualId(player.weapon));
   setPlayerDead(view, Boolean(player.isDead));
   setPlayerAway(view, player.isConnected === false);
   let lastHp = player.hp ?? 0;
+  let lastShield = player.shield ?? 0;
   let lastWeapon = player.weapon ?? "pickaxe";
   let lastName = player.name ?? "";
   let lastSword = Boolean(player.swordUnlocked);
@@ -153,11 +172,16 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   });
   listenFields(bind, player, PLAYER_VITALS_FIELDS, () => {
     const hp = player.hp ?? 0;
+    const shield = player.shield ?? 0;
     setPlayerHealthBar(view.hpFill, hp, player.maxHp ?? GAME_CONFIG.PLAYER.MAX_HP);
-    if (hp < lastHp) {
-      playPlayerHurt(view, lastHp - hp);
+    setPlayerShieldBar(view.shieldFill, shield);
+    setPlayerShieldSphere(view.shieldSphere, shield);
+    const hpLost = Math.max(0, lastHp - hp);
+    const shieldLost = Math.max(0, lastShield - shield);
+    if (hpLost > 0 || shieldLost > 0) {
+      playPlayerHurt(view, hpLost + shieldLost);
     }
-    if (sessionId === room.sessionId && hp < lastHp && hp > 0) {
+    if (sessionId === room.sessionId && (hpLost > 0 || shieldLost > 0) && hp > 0) {
       events.onLocalPlayerDamaged();
       beginNearbyZombieAttacks(view.x, view.y);
     }
@@ -165,6 +189,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
       events.onLocalPlayerHealed();
     }
     lastHp = hp;
+    lastShield = shield;
     setPlayerDead(view, Boolean(player.isDead));
     setPlayerAway(view, player.isConnected === false);
     if (view.local && (player.isDead || player.isConnected === false)) {
@@ -307,6 +332,34 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
     }
     lastHp = hp;
     world.events.refreshZombieCounts();
+  });
+}
+
+function bindConsumables(world: WorldBind, consumables: SchemaCollection<ConsumableLike>): void {
+  consumables.onAdd((node, id) => {
+    addConsumable(world, node, id);
+  });
+  consumables.onRemove((_node, id) => {
+    const view = world.consumableViews.get(id);
+    if (!view) {
+      return;
+    }
+    destroyConsumableView(view);
+    world.consumableViews.delete(id);
+  });
+}
+
+function addConsumable(world: WorldBind, node: ConsumableLike, id: string): void {
+  if (world.consumableViews.has(id)) {
+    return;
+  }
+  const view = createConsumableView(node.kind ?? "shield", node.x, node.y);
+  placeConsumableView(view, node.x, node.y, world.layers.decorations);
+  setConsumableAvailable(view, node.available !== false);
+  world.consumableViews.set(id, view);
+  listenFields(world.bind, node, ["available", "x", "y"], () => {
+    placeConsumableView(view, node.x, node.y, world.layers.decorations);
+    setConsumableAvailable(view, node.available !== false);
   });
 }
 

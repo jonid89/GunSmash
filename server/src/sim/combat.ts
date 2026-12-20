@@ -11,6 +11,7 @@ import {
   pointCapsuleGap,
   rayHitsCapsule,
   weaponConeRad,
+  weaponMuzzleWorld,
   weaponStats,
   zombieCapsuleAxis,
   zombieHalfLen,
@@ -32,7 +33,7 @@ import { playerCanAct } from "./death.js";
 import { markPlayerDamaged } from "./regen.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
 
-const PLAYER_HIT_RADIUS = 22;
+const PLAYER_HIT_RADIUS = GAME_CONFIG.PLAYER.HIT_RADIUS;
 
 type AimHit = {
   kind: "zombie" | "player";
@@ -76,6 +77,7 @@ export function resolveHitscan(
         continue;
       }
       const fireball = weaponStats(WeaponType.FIREBALL, playerWeaponLevel(player, WeaponType.FIREBALL));
+      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.FIREBALL);
       const hit = firstTargetInAim(
         state,
         hash,
@@ -84,9 +86,10 @@ export function resolveHitscan(
         player.aim,
         fireball.range,
         godMode,
+        muzzle,
       );
-      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * fireball.range;
-      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * fireball.range;
+      const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * fireball.range;
+      const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * fireball.range;
       if (hit) {
         damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy);
       }
@@ -94,8 +97,8 @@ export function resolveHitscan(
       cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
         sessionId,
-        x: player.x,
-        y: player.y,
+        x: muzzle.x,
+        y: muzzle.y,
         aim: player.aim,
         endX,
         endY,
@@ -109,6 +112,7 @@ export function resolveHitscan(
         continue;
       }
       const staff = weaponStats(WeaponType.STAFF, playerWeaponLevel(player, WeaponType.STAFF));
+      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.STAFF);
       const hit = firstTargetInAim(
         state,
         hash,
@@ -117,9 +121,10 @@ export function resolveHitscan(
         player.aim,
         staff.range,
         godMode,
+        muzzle,
       );
-      const endX = hit ? hit.x : player.x + Math.cos(player.aim) * staff.range;
-      const endY = hit ? hit.y : player.y + Math.sin(player.aim) * staff.range;
+      const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * staff.range;
+      const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * staff.range;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
         damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy);
@@ -130,8 +135,8 @@ export function resolveHitscan(
       cooldowns.set(sessionId, staff.cooldown / 1000);
       const shot: ShotEvent = {
         sessionId,
-        x: player.x,
-        y: player.y,
+        x: muzzle.x,
+        y: muzzle.y,
         aim: player.aim,
         endX,
         endY,
@@ -148,6 +153,7 @@ export function resolveHitscan(
       continue;
     }
     const bow = weaponStats(WeaponType.BOW, playerWeaponLevel(player, WeaponType.BOW));
+    const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.BOW);
     const hit = firstTargetInAim(
       state,
       hash,
@@ -156,17 +162,18 @@ export function resolveHitscan(
       player.aim,
       bow.range,
       godMode,
+      muzzle,
     );
     if (hit) {
       damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy);
     }
-    const endX = hit ? hit.x : player.x + Math.cos(player.aim) * bow.range;
-    const endY = hit ? hit.y : player.y + Math.sin(player.aim) * bow.range;
+    const endX = hit ? hit.x : muzzle.x + Math.cos(player.aim) * bow.range;
+    const endY = hit ? hit.y : muzzle.y + Math.sin(player.aim) * bow.range;
     cooldowns.set(sessionId, bow.cooldown / 1000);
     shots.push({
       sessionId,
-      x: player.x,
-      y: player.y,
+      x: muzzle.x,
+      y: muzzle.y,
       aim: player.aim,
       endX,
       endY,
@@ -512,9 +519,10 @@ function firstTargetInAim(
   aim: number,
   range: number,
   godMode: Set<string>,
+  origin: { x: number; y: number },
 ): AimHit | undefined {
-  const originX = player.x;
-  const originY = player.y;
+  const originX = origin.x;
+  const originY = origin.y;
   const dirX = Math.cos(aim);
   const dirY = Math.sin(aim);
   let closest: AimHit | undefined;
@@ -635,7 +643,16 @@ function damagePlayer(
   if (godMode.has(targetId) || !playerCanAct(target)) {
     return;
   }
-  target.hp = Math.max(0, target.hp - damage);
+  let remaining = damage;
+  const shield = Math.max(0, target.shield ?? 0);
+  if (shield > 0) {
+    const absorbed = Math.min(shield, remaining);
+    target.shield = shield - absorbed;
+    remaining -= absorbed;
+  }
+  if (remaining > 0) {
+    target.hp = Math.max(0, target.hp - remaining);
+  }
   lastHitBy.set(targetId, attackerId);
   markPlayerDamaged(regen, targetId);
 }

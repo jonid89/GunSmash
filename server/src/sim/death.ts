@@ -2,6 +2,7 @@ import { GAME_CONFIG, playerExtent, type PlayerDeadEvent } from "@gunsmash/share
 import type { GameState } from "../state/GameState.js";
 import type { Player } from "../state/Player.js";
 import { pickOpenPlayerSpawn, type BuildingContext } from "./buildings.js";
+import { clearPlayerBuffs } from "./consumables.js";
 import type { SpatialHash } from "./spatialHash.js";
 
 const DEATH_MS = 3000;
@@ -24,6 +25,7 @@ export function collectPlayerDeaths(
       continue;
     }
     player.isDead = true;
+    clearPlayerBuffs(state, sessionId, player);
     player.wood = 0;
     player.stone = 0;
     player.gold = 0;
@@ -56,6 +58,7 @@ export function respawnDeadPlayers(
       continue;
     }
     player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
+    clearPlayerBuffs(state, sessionId, player);
     const spawn = pickOpenPlayerSpawn(state, hash);
     player.x = spawn.x;
     player.y = spawn.y;

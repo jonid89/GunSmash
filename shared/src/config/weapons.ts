@@ -31,7 +31,7 @@ export const WEAPONS = {
     perLevel: { damage: 3, range: 18, cooldown: -10 },
   },
   sword: {
-    damage: 18,
+    damage: 50,
     range: 72,
     cooldown: 450,
     cone: 70,

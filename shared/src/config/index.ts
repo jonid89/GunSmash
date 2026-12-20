@@ -20,6 +20,7 @@ import { QUESTS } from "./quests.js";
 import { RANKING } from "./ranking.js";
 import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
 import { SFX } from "./sfx.js";
+import { CONSUMABLES } from "./consumables.js";
 import { MATCH } from "./match.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
 import { UI } from "./ui.js";
@@ -29,6 +30,7 @@ export const GAME_CONFIG = {
   WORLD,
   VIEW,
   MATCH,
+  CONSUMABLES,
   PLAYER,
   RANKING,
   CHAT,

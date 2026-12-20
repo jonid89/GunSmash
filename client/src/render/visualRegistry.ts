@@ -16,6 +16,16 @@ const mechTextures = new Map<MechId, Texture>();
 const mechPortraits = new Map<MechId, HTMLImageElement>();
 const mechWeaponTextures = new Map<string, Texture>();
 const mechWeaponImages = new Map<string, HTMLImageElement>();
+const vfxTextures = new Map<string, Texture>();
+
+export const VFX_FILES = {
+  thruster: "vfx_thruster.png",
+  explosion: "vfx_explosion.png",
+  rifleRay: "vfx_rifle_ray.png",
+  shield: "consumable_shield.png",
+  health: "consumable_health.png",
+  speed: "consumable_speed.png",
+} as const;
 
 const MECH_WEAPON_FILES: Record<string, string> = {
   bow: "weapon_rifle.png",
@@ -283,6 +293,25 @@ export async function loadMechTop(): Promise<void> {
       mechWeaponImages.set(src, await loadPortraitImage(src));
     }),
   );
+  await loadVfx();
+}
+
+export async function loadVfx(): Promise<void> {
+  await Promise.all(
+    Object.values(VFX_FILES).map(async (src) => {
+      const texture = await Assets.load<Texture>({
+        src,
+        data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+      });
+      texture.source.autoGenerateMipmaps = false;
+      texture.source.scaleMode = "linear";
+      vfxTextures.set(src, texture);
+    }),
+  );
+}
+
+export function vfxTexture(file: string): Texture {
+  return vfxTextures.get(file) ?? Texture.EMPTY;
 }
 
 export function mechWeaponTexture(held: string | undefined): Texture {

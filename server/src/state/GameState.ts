@@ -1,7 +1,9 @@
 import { schema, t, type SchemaType } from "@colyseus/schema";
 import { Building } from "./Building.js";
+import { Consumable } from "./Consumable.js";
 import { Party } from "./Party.js";
 import { Player } from "./Player.js";
+import { PlayerBuff } from "./PlayerBuff.js";
 import { ResourceNode } from "./ResourceNode.js";
 import { Zombie } from "./Zombie.js";
 
@@ -18,6 +20,8 @@ export const GameState = schema(
     matchPhase: t.uint8(),
     matchEndTime: t.number(),
     winnerSessionId: t.string(),
+    consumables: t.map(Consumable),
+    buffs: t.map(PlayerBuff),
   },
   "GameState",
 );

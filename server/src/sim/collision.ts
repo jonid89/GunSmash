@@ -49,12 +49,14 @@ export function separatePlayer(
   x: number,
   y: number,
   collideWithZombies: boolean,
+  excludePlayerId?: string,
 ): { x: number; y: number } {
   const radius = playerRadius();
   const halfLen = playerHalfLen();
   const extent = playerExtent();
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
+  appendLivingPlayerCapsules(state, hash, x, y, extent, capsules, excludePlayerId);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   return separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
 }
@@ -158,10 +160,25 @@ function appendPlayerCapsules(
   extent: number,
   capsules: Capsule[],
 ): void {
-  const queryR = extent;
+  appendLivingPlayerCapsules(state, hash, x, y, extent, capsules);
+}
+
+function appendLivingPlayerCapsules(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  extent: number,
+  capsules: Capsule[],
+  excludePlayerId?: string,
+): void {
+  const queryR = extent * 2;
   for (const id of hash.nearbyPlayerIds(x, y, queryR)) {
+    if (id === excludePlayerId) {
+      continue;
+    }
     const player = state.players.get(id);
-    if (!player) {
+    if (!player || player.isDead || player.hp <= 0 || player.isConnected === false) {
       continue;
     }
     capsules.push({

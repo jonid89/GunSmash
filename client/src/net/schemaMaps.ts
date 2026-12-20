@@ -9,6 +9,7 @@ export type PlayerLike = PosLike & {
   aim?: number;
   hp?: number;
   maxHp?: number;
+  shield?: number;
   wood?: number;
   stone?: number;
   gold?: number;
@@ -84,7 +85,7 @@ export function iterateMap<T>(
 }
 
 export const PLAYER_POSE_FIELDS = ["x", "y", "aim"] as const;
-export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "isDead", "isConnected"] as const;
+export const PLAYER_VITALS_FIELDS = ["hp", "maxHp", "shield", "isDead", "isConnected"] as const;
 export const PLAYER_APPEARANCE_FIELDS = ["skinColor", "shirtColor", "bodyArmor", "helmetArmor"] as const;
 export const PLAYER_LOOKS_FIELDS = [
   ...PLAYER_APPEARANCE_FIELDS,
@@ -116,6 +117,7 @@ export const PLAYER_HUD_FIELDS = [
   ...PLAYER_WALLET_FIELDS,
   "zombiesKilled",
   "pvpKills",
+  "shield",
   "potions",
   ...PLAYER_UNLOCK_FIELDS,
   ...PLAYER_WEAPON_LEVEL_FIELDS,

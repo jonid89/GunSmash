@@ -6,9 +6,10 @@ import { collectPlayerDeaths, respawnDeadPlayers } from "./death.js";
 import { advanceMatch, matchIsFighting } from "./match.js";
 import { applyBuildingPlacement, applyBuildingSell, applyBuildingUpgrade, type BuildingContext } from "./buildings.js";
 import { applyGoldIncome, type GoldContext } from "./gold.js";
-import { applyHealthRegen, type RegenContext } from "./regen.js";
+import type { RegenContext } from "./regen.js";
 import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
+import { tickConsumables } from "./consumables.js";
 import { applyMovement } from "./movement.js";
 import { applyPotions } from "./potions.js";
 import { SpatialHash } from "./spatialHash.js";
@@ -116,6 +117,7 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
   let playerDeaths: PlayerDeadEvent[] = [];
   if (fighting) {
     applyMovement(state, inputs, fastMove, hash);
+    tickConsumables(state);
     const potionSwings = applyPotions(state, inputs, potionCooldowns);
     const harvest = applyHarvest(state, inputs, harvestCooldowns, hash, killCtx);
     applyBuildingPlacement(state, inputs, buildings);
@@ -140,7 +142,6 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
       ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy),
     ];
     collectVfx = harvest.collectVfx;
-    applyHealthRegen(state, regen);
     playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy);
     respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy);
   }

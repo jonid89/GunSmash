@@ -63,6 +63,8 @@ export function redrawMinimap(
   map.clear();
   map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).fill({ color: PALETTE.minimap.fill, alpha: 0.82 });
   map.rect(0, 0, DRAW_SIZE, DRAW_SIZE).stroke({ width: 2, color: PALETTE.minimap.border, alpha: 0.9 });
+  const arena = minimapArena();
+  map.rect(arena.x, arena.y, arena.w, arena.h).stroke({ width: 1.5, color: PALETTE.minimap.border, alpha: 0.7 });
 
   for (const [, building] of buildings) {
     const partyMatch = partyId ? building.partyId === partyId : building.ownerId === localId;
@@ -98,7 +100,22 @@ function drawDot(
   color: number,
   radius: number,
 ): void {
-  const x = ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * DRAW_SIZE;
-  const y = ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * DRAW_SIZE;
+  const arena = minimapArena();
+  const x = arena.x + ((worldX - GAME_CONFIG.WORLD.MAP.minX) / GAME_CONFIG.WORLD.MAP.width) * arena.w;
+  const y = arena.y + ((worldY - GAME_CONFIG.WORLD.MAP.minY) / GAME_CONFIG.WORLD.MAP.height) * arena.h;
   map.circle(x, y, radius).fill({ color });
+}
+
+function minimapArena(): { x: number; y: number; w: number; h: number } {
+  const mapW = GAME_CONFIG.WORLD.MAP.width;
+  const mapH = GAME_CONFIG.WORLD.MAP.height;
+  const scale = Math.min(DRAW_SIZE / mapW, DRAW_SIZE / mapH);
+  const w = mapW * scale;
+  const h = mapH * scale;
+  return {
+    x: (DRAW_SIZE - w) / 2,
+    y: (DRAW_SIZE - h) / 2,
+    w,
+    h,
+  };
 }

@@ -5,7 +5,6 @@ import {
   buildingAabb,
   buildingWalkableForPlayers,
   getHurtbox,
-  playerHurtbox,
   zombieCapsule,
   playerHalfLen,
   playerRadius,
@@ -67,8 +66,10 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     if (typeof player.x !== "number" || typeof player.y !== "number") {
       return;
     }
-    const hurt = playerHurtbox(player.x, player.y);
-    drawCapsule(gfx, hurt.x, hurt.y, hurt.radius, hurt.halfLen, 0xfb923c, hurt.axis ?? "y");
+    gfx
+      .circle(player.x, player.y, GAME_CONFIG.PLAYER.HIT_RADIUS)
+      .fill({ color: 0xfb923c, alpha: FILL })
+      .stroke({ width: 1, color: 0xfb923c, alpha: STROKE });
     drawCapsule(gfx, player.x, player.y, playerRadius(), playerHalfLen(), 0xfde047);
   });
 

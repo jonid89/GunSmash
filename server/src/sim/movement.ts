@@ -1,7 +1,8 @@
-import { GAME_CONFIG, playerExtent } from "@gunsmash/shared";
+import { GAME_CONFIG, boostedMoveSpeed, playerExtent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
+import { playerSpeedUntil } from "./consumables.js";
 import { playerCanAct } from "./death.js";
 import type { SpatialHash } from "./spatialHash.js";
 
@@ -23,12 +24,14 @@ export function applyMovement(
       if (Math.abs(wrapAngle(input.aim - player.aim)) > AIM_EPSILON) {
         player.aim = input.aim;
       }
-      const speed = fastMove.has(sessionId) ? 800 : GAME_CONFIG.PLAYER.SPEED;
+      const speed = fastMove.has(sessionId)
+        ? 800
+        : boostedMoveSpeed(GAME_CONFIG.PLAYER.SPEED, playerSpeedUntil(state, sessionId));
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
     }
     const tryingToMove = Boolean(input && (input.moveX !== 0 || input.moveY !== 0));
-    const separated = separatePlayer(state, hash, player.x, player.y, tryingToMove);
+    const separated = separatePlayer(state, hash, player.x, player.y, tryingToMove, sessionId);
     player.x = clamp(separated.x, GAME_CONFIG.WORLD.MAP.minX, GAME_CONFIG.WORLD.MAP.maxX);
     player.y = clamp(separated.y, GAME_CONFIG.WORLD.MAP.minY, GAME_CONFIG.WORLD.MAP.maxY);
     hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);

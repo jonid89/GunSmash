@@ -2,7 +2,9 @@ import {
   BuildingType,
   GAME_CONFIG,
   MESSAGE,
+  aimFromWeaponMuzzle,
   clampToMap,
+  isRangedWeapon,
   snapToGrid,
   type BuildIntent,
   type PlayerInput,
@@ -460,6 +462,11 @@ function aimAtPointer(
       pointerY - window.innerHeight / 2,
       pointerX - window.innerWidth / 2,
     );
+  }
+  const pointer = world.toLocal({ x: pointerX, y: pointerY });
+  const weapon = getActiveTool().toLowerCase();
+  if (isRangedWeapon(weapon)) {
+    return aimFromWeaponMuzzle(pose.x, pose.y, weapon, pointer.x, pointer.y, lastAim);
   }
   const origin = world.toGlobal({ x: pose.x, y: pose.y });
   return Math.atan2(pointerY - origin.y, pointerX - origin.x);

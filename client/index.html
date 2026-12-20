@@ -28,20 +28,32 @@
           </label>
           <div id="mech-picker" role="radiogroup" aria-label="Mech">
             <button type="button" class="mech-pick" data-mech="white" aria-pressed="true">
-              <img src="/portrait_white.png" alt="" />
-              <span>White</span>
+              <span class="mech-pick-art">
+                <img class="mech-pick-robot" src="/portrait_white.png" alt="" />
+                <img class="mech-pick-pilot" src="/pilot_gabriel.png" alt="" />
+              </span>
+              <span>Gabriel</span>
             </button>
             <button type="button" class="mech-pick" data-mech="slate" aria-pressed="false">
-              <img src="/portrait_slate.png" alt="" />
-              <span>Slate</span>
+              <span class="mech-pick-art">
+                <img class="mech-pick-robot" src="/portrait_slate.png" alt="" />
+                <img class="mech-pick-pilot" src="/pilot_batman.png" alt="" />
+              </span>
+              <span>Batman</span>
             </button>
             <button type="button" class="mech-pick" data-mech="red" aria-pressed="false">
-              <img src="/portrait_red.png" alt="" />
-              <span>Red</span>
+              <span class="mech-pick-art">
+                <img class="mech-pick-robot" src="/portrait_red.png" alt="" />
+                <img class="mech-pick-pilot" src="/pilot_einstein.png" alt="" />
+              </span>
+              <span>Einstein</span>
             </button>
             <button type="button" class="mech-pick" data-mech="green" aria-pressed="false">
-              <img src="/portrait_green.png" alt="" />
-              <span>Green</span>
+              <span class="mech-pick-art">
+                <img class="mech-pick-robot" src="/portrait_green.png" alt="" />
+                <img class="mech-pick-pilot" src="/pilot_mafalda.png" alt="" />
+              </span>
+              <span>Mafalda</span>
             </button>
           </div>
           <p id="party-note" hidden>Joining a friend's party</p>
@@ -99,15 +111,6 @@
             <input id="kills-input" type="text" value="10" />
             <button type="button" id="add-kills">Add kills</button>
           </div>
-          <button type="button" data-cheat="/spawnzombie">Spawn zombie</button>
-          <button type="button" data-cheat="/spawnskeleton">Spawn skeleton</button>
-          <button type="button" data-cheat="/spawndog">Spawn dog</button>
-          <button type="button" data-cheat="/spawnpuker">Spawn puker</button>
-          <button type="button" data-cheat="/spawnboomer">Spawn boomer</button>
-          <button type="button" data-cheat="/spawntank">Spawn tank</button>
-          <button type="button" data-cheat="/spawnbigtank">Spawn big tank</button>
-          <button type="button" data-cheat="/spawnwarlock">Spawn warlock</button>
-          <button type="button" data-cheat="/spawnbigdog">Spawn big dog</button>
           <button type="button" data-cheat="/clearzombies">Clear zombies</button>
           <button type="button" data-cheat="/speed">Speed</button>
           <button type="button" data-cheat="/wipebase">Wipe base</button>
@@ -159,6 +162,7 @@
             <div>HP <span id="hp-label">100/100</span></div>
             <div id="kills-box">Kills <span id="kills">0</span></div>
           </div>
+          <div id="shield-bar" hidden><div id="shield-fill"></div></div>
           <div id="hp-bar"><div id="hp-fill"></div></div>
         </div>
       </div>

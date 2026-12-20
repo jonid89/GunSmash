@@ -1,21 +1,26 @@
 import {
   DEFAULT_BODY_ARMOR,
   DEFAULT_HELMET_ARMOR,
+  DEFAULT_MECH,
   DEFAULT_SHIRT_COLOR,
   DEFAULT_SKIN_COLOR,
   GAME_CONFIG,
+  MECH_AIM,
+  mechWeaponDisplayHeight,
   armorTint,
   bodyArmorFrame,
   helmetArmorFrame,
   isTunicArmor,
   playerExtent,
+  sanitizeMechId,
   shirtTint,
   skinTint,
+  type MechId,
 } from "@gunsmash/shared";
 import { Container, Graphics, Sprite, Text } from "pixi.js";
 import { PALETTE, mixRgb } from "../palette";
 import { setPlantDepth } from "../depth";
-import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, mechWeaponTexture, offsetToPlantBottom } from "../visualRegistry";
+import { atlasTexture, HERO_AVATAR, lookupWeaponVisual, mechTopSpriteTexture, mechWeaponTexture, offsetToPlantBottom, VFX_FILES, vfxTexture } from "../visualRegistry";
 import { makeGroundShadow, paintGroundShadow } from "../groundShadow";
 import { KNOCK_DIST, KNOCK_MS, spawnKnockDust } from "../knockVfx";
 import { viewZoom } from "../camera";
@@ -42,16 +47,26 @@ const WALK_STEP = 0.014;
 const MOVE_EPS = 0.4;
 const HERO_SCALE = GAME_CONFIG.PLAYER.SPRITE_SCALE;
 const MECH_DISPLAY_HEIGHT = 58;
+/** Exhaust opening as a fraction of displayed mech height, measured from the sprite center. */
+const MECH_EXHAUST: Record<MechId, { y: number; width: number }> = {
+  white: { y: 0.2, width: 0.28 },
+  slate: { y: 0.25, width: 0.28 },
+  red: { y: 0.47, width: 0.4 },
+  green: { y: 0.25, width: 0.28 },
+};
 /** Top-view art faces up the screen. Aim 0 is right, so rotate by aim + 90°. */
-const MECH_FACING_OFFSET = Math.PI / 2;
+const MECH_FACING_OFFSET = MECH_AIM.facingOffset;
 /** Right-hand hold in figure space. Mech art faces up, so forward is -Y. */
-const MECH_HAND_X = 16;
-const MECH_HAND_Y = 0;
+const MECH_HAND_X = MECH_AIM.handX;
+const MECH_HAND_Y = MECH_AIM.handY;
 /** Extra forward shift so the weapon midpoint sits past the hand. */
-const WEAPON_FORWARD = 8;
-const WEAPON_GRIP_ANCHOR = 0.82;
-const SABER_GRIP_ANCHOR = 0.9;
-const GHOST_MS = 3000;
+const WEAPON_FORWARD = MECH_AIM.weaponForward;
+const WEAPON_GRIP_ANCHOR = MECH_AIM.gripAnchor;
+const SABER_GRIP_ANCHOR = MECH_AIM.saberGripAnchor;
+const DEATH_HIDE_MS = 3000;
+const EXPLOSION_COUNT = 4;
+const EXPLOSION_STAGGER_MS = 55;
+const EXPLOSION_MS = 180;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
 const FLOAT_FONT_SIZE = 9;
@@ -65,6 +80,8 @@ export type PlayerView = {
   figure: Container;
   shadow: Graphics;
   mech: Sprite;
+  thruster: Sprite;
+  shieldSphere: Graphics;
   body: Sprite;
   bodyArmor: Sprite;
   head: Sprite;
@@ -75,6 +92,7 @@ export type PlayerView = {
   weaponSprite: Sprite;
   slash: Graphics;
   hpFill: Graphics;
+  shieldFill: Graphics;
   nameTag: Text;
   idTag: Text;
   chatBubble: Container;
@@ -86,6 +104,7 @@ export type PlayerView = {
   y: number;
   walkPhase: number;
   movingUntil: number;
+  thrusting: boolean;
   deadUntil: number;
   isDead: boolean;
   isAway: boolean;
@@ -100,6 +119,7 @@ export type PlayerView = {
   charging: boolean;
   chargeAim: number;
   local: boolean;
+  mechId: MechId;
   heldVisualId: string;
   skinTint: number;
   shirtTint: number;
@@ -164,19 +184,27 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   figure.addChild(leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount);
   const mech = new Sprite(mechTopSpriteTexture());
   mech.anchor.set(0.5);
+  const thruster = new Sprite(vfxTexture(VFX_FILES.thruster));
+  thruster.anchor.set(0.5, 0);
+  thruster.visible = false;
   figure.scale.set(1);
   figure.position.set(0, 0);
   figure.addChild(mech);
+  figure.addChild(thruster);
   figure.addChild(weaponMount);
   hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
   const shadow = makeGroundShadow(MECH_DISPLAY_HEIGHT, 0);
-  living.addChild(shadow, figure);
+  const shieldSphere = new Graphics();
+  shieldSphere.eventMode = "none";
+  living.addChild(shadow, shieldSphere, figure);
   layoutMechSprite(mech, shadow);
+  layoutThruster(thruster, mech, DEFAULT_MECH);
 
   const slash = new Graphics();
   living.addChild(slash);
 
   const barY = -MECH_DISPLAY_HEIGHT / 2 - 10;
+  const shieldY = barY - 6;
   const hpBg = new Graphics();
   hpBg.rect(-BAR_WIDTH / 2, barY, BAR_WIDTH, BAR_HEIGHT).fill(PALETTE.status.hpTrack);
   living.addChild(hpBg);
@@ -184,6 +212,9 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   const hpFill = new Graphics();
   living.addChild(hpFill);
   setPlayerHealthBar(hpFill, GAME_CONFIG.PLAYER.MAX_HP, GAME_CONFIG.PLAYER.MAX_HP, barY);
+  const shieldFill = new Graphics();
+  living.addChild(shieldFill);
+  setPlayerShieldBar(shieldFill, 0, shieldY);
   const zoom = viewZoom();
   const nameTag = new Text({
     text: GAME_CONFIG.PLAYER.DEFAULT_NAME,
@@ -201,7 +232,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   });
   nameTag.anchor.set(0.5, 1);
   nameTag.scale.set(1 / zoom);
-  nameTag.position.set(0, barY - 1);
+  nameTag.position.set(0, shieldY - 1);
   living.addChild(nameTag);
   const idTag = new Text({
     text: sessionTag(sessionId),
@@ -219,7 +250,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   });
   idTag.anchor.set(0.5, 1);
   idTag.scale.set(1 / zoom);
-  idTag.position.set(0, barY - 11);
+  idTag.position.set(0, shieldY - 11);
   idTag.visible = adminToolsOpen();
   living.addChild(idTag);
   const chatBubble = new Container();
@@ -246,6 +277,8 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     figure,
     shadow,
     mech,
+    thruster,
+    shieldSphere,
     body,
     bodyArmor,
     head,
@@ -256,6 +289,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     weaponSprite: weapon,
     slash,
     hpFill,
+    shieldFill,
     nameTag,
     idTag,
     chatBubble,
@@ -267,6 +301,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     y: 0,
     walkPhase: 0,
     movingUntil: 0,
+    thrusting: false,
     deadUntil: 0,
     isDead: false,
     isAway: false,
@@ -281,6 +316,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     charging: false,
     chargeAim: 0,
     local: isLocal,
+    mechId: DEFAULT_MECH,
     heldVisualId: "bow00",
     skinTint: skinTint(DEFAULT_SKIN_COLOR),
     shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
@@ -301,6 +337,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     knockFxAt: 0,
   };
   (hpFill as Graphics & { barY?: number }).barY = barY;
+  (shieldFill as Graphics & { barY?: number }).barY = shieldY;
   rigs.add(view);
   return view;
 }
@@ -341,7 +378,7 @@ function placeMechWeaponMount(mount: Container): void {
 function layoutMechWeapon(sprite: Sprite, visualId: string): void {
   const texW = Math.max(1, sprite.texture.width);
   const texH = Math.max(1, sprite.texture.height);
-  const height = visualId.includes("staff") ? 46 : visualId.includes("fireball") ? 38 : visualId.includes("sword") ? 40 : 42;
+  const height = mechWeaponDisplayHeight(visualId);
   sprite.height = height;
   sprite.width = height * (texW / texH);
   sprite.anchor.set(0.5, visualId.includes("sword") ? SABER_GRIP_ANCHOR : WEAPON_GRIP_ANCHOR);
@@ -373,35 +410,42 @@ export function destroyPlayerView(view: PlayerView): void {
 
 export function playPlayerDeath(view: PlayerView, fx: Container, x: number, y: number): void {
   const now = performance.now();
-  view.deadUntil = now + GHOST_MS;
+  view.deadUntil = now + DEATH_HIDE_MS;
   view.living.visible = false;
-  const ghost = new Container();
-  ghost.position.set(x, y + view.figure.y);
-  const body = partSprite(HERO_AVATAR.body, BODY_WIDTH);
-  body.anchor.set(0.5);
-  body.tint = 0xffffff;
-  body.alpha = 0.7;
-  const head = partSprite(HERO_AVATAR.head, HEAD_WIDTH);
-  head.anchor.set(0.5);
-  head.tint = 0xffffff;
-  head.alpha = 0.7;
-  const bodyTop = -body.height / 2;
-  head.position.set(0, bodyTop + HEAD_OVERLAP - head.height / 2);
-  ghost.addChild(body, head);
-  ghost.scale.set(HERO_SCALE);
-  fx.addChild(ghost);
+  view.thruster.visible = false;
+  for (let i = 0; i < EXPLOSION_COUNT; i += 1) {
+    window.setTimeout(() => {
+      spawnDeathExplosion(fx, x, y, i);
+    }, i * EXPLOSION_STAGGER_MS);
+  }
+}
+
+function spawnDeathExplosion(fx: Container, x: number, y: number, index: number): void {
+  const sprite = new Sprite(vfxTexture(VFX_FILES.explosion));
+  sprite.anchor.set(0.5);
+  sprite.eventMode = "none";
+  const tex = Math.max(1, sprite.texture.width, sprite.texture.height);
+  const start = 18 + index * 6;
+  sprite.width = start;
+  sprite.height = start * (sprite.texture.height / tex);
+  sprite.position.set(x, y);
+  fx.addChild(sprite);
+  const started = performance.now();
+  const end = 42 + index * 16;
   const tick = (): void => {
-    if (ghost.destroyed) {
+    if (sprite.destroyed) {
       return;
     }
-    const t = Math.min(1, (performance.now() - now) / GHOST_MS);
-    ghost.alpha = 1 - t;
-    ghost.position.set(x, y + view.figure.y - t * 72);
+    const t = Math.min(1, (performance.now() - started) / EXPLOSION_MS);
+    const size = start + (end - start) * t;
+    sprite.width = size;
+    sprite.height = size * (sprite.texture.height / Math.max(1, sprite.texture.width));
+    sprite.alpha = 1 - t * 0.85;
     if (t < 1) {
       window.requestAnimationFrame(tick);
       return;
     }
-    ghost.destroy();
+    sprite.destroy();
   };
   tick();
 }
@@ -458,8 +502,25 @@ export function applyPlayerMech(view: PlayerView, mechId: string | undefined): v
   if (view.mech.destroyed) {
     return;
   }
-  view.mech.texture = mechTopSpriteTexture(mechId);
+  view.mechId = sanitizeMechId(mechId);
+  view.mech.texture = mechTopSpriteTexture(view.mechId);
   layoutMechSprite(view.mech, view.shadow);
+  layoutThruster(view.thruster, view.mech, view.mechId);
+}
+
+function layoutThruster(thruster: Sprite, mech: Sprite, mechId: MechId): void {
+  if (thruster.destroyed) {
+    return;
+  }
+  thruster.texture = vfxTexture(VFX_FILES.thruster);
+  const texW = Math.max(1, thruster.texture.width);
+  const texH = Math.max(1, thruster.texture.height);
+  const exhaust = MECH_EXHAUST[mechId];
+  const width = Math.max(12, mech.width * exhaust.width);
+  thruster.width = width;
+  thruster.height = width * (texH / texW);
+  thruster.anchor.set(0.5, 0);
+  thruster.position.set(0, mech.height * exhaust.y);
 }
 
 function layoutMechSprite(mech: Sprite, shadow: Graphics): void {
@@ -784,9 +845,18 @@ export function tickPlayerRigs(now: number, deltaMS: number): void {
     syncPlayerLivingVisible(view, now);
     if (view.isAway || view.isDead || now < view.deadUntil) {
       view.slash.clear();
+      view.thruster.visible = false;
       continue;
     }
-    if (now < view.movingUntil) {
+    const moving = now < view.movingUntil;
+    const thrusting = view.local ? view.thrusting : moving;
+    view.thruster.visible = thrusting;
+    layoutThruster(view.thruster, view.mech, view.mechId);
+    if (thrusting) {
+      const flicker = 0.92 + Math.sin(now / 40) * 0.08;
+      view.thruster.scale.y = Math.abs(view.thruster.scale.x) * flicker;
+    }
+    if (moving) {
       view.walkPhase += deltaMS * WALK_STEP;
       const mid = (view.leftLegRest.x + view.rightLegRest.x) / 2;
       const span = (view.rightLegRest.x - view.leftLegRest.x) / 2;
@@ -853,6 +923,33 @@ export function setPlayerHealthBar(
   hpFill
     .rect(-BAR_WIDTH / 2, y, BAR_WIDTH * ratio, BAR_HEIGHT)
     .fill(ratio > 0.35 ? PALETTE.status.hpGood : PALETTE.status.hpBad);
+}
+
+export function setPlayerShieldBar(
+  shieldFill: Graphics,
+  shield: number,
+  barY?: number,
+): void {
+  const y = barY ?? (shieldFill as Graphics & { barY?: number }).barY ?? -PLAYER_RADIUS - 18;
+  shieldFill.clear();
+  const amount = Math.max(0, shield);
+  if (amount <= 0) {
+    return;
+  }
+  const ratio = Math.min(1, amount / Math.max(1, GAME_CONFIG.CONSUMABLES.SHIELD_AMOUNT));
+  shieldFill.rect(-BAR_WIDTH / 2, y, BAR_WIDTH, 4).fill(PALETTE.status.hpTrack);
+  shieldFill.rect(-BAR_WIDTH / 2, y, BAR_WIDTH * ratio, 4).fill(PALETTE.status.shield);
+}
+
+export function setPlayerShieldSphere(sphere: Graphics, shield: number): void {
+  sphere.clear();
+  if (shield <= 0) {
+    return;
+  }
+  const radius = MECH_DISPLAY_HEIGHT * 0.58;
+  sphere.circle(0, 0, radius).fill({ color: PALETTE.status.shield, alpha: 0.16 });
+  sphere.circle(0, 0, radius).stroke({ width: 2.2, color: 0x7dd3fc, alpha: 0.9 });
+  sphere.circle(0, 0, radius * 0.78).stroke({ width: 1.2, color: 0xe0f2fe, alpha: 0.35 });
 }
 
 function layoutBodyArmor(armor: Sprite, body: Sprite, head: Sprite, id: string | undefined): void {
