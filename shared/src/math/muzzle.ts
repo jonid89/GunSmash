@@ -4,8 +4,9 @@ export const MECH_AIM = {
   handX: 16,
   handY: 0,
   weaponForward: 8,
+  saberForward: 16,
   gripAnchor: 0.82,
-  saberGripAnchor: 0.9,
+  saberGripAnchor: 0.94,
 } as const;
 
 export function isRangedWeapon(weapon: string | undefined): boolean {
@@ -35,8 +36,9 @@ export function weaponMuzzleWorld(
   const visualId = weapon ?? "bow";
   const height = mechWeaponDisplayHeight(visualId);
   const grip = visualId.includes("sword") ? MECH_AIM.saberGripAnchor : MECH_AIM.gripAnchor;
+  const forward = visualId.includes("sword") ? MECH_AIM.saberForward : MECH_AIM.weaponForward;
   const tipX = MECH_AIM.handX;
-  const tipY = MECH_AIM.handY - MECH_AIM.weaponForward - grip * height;
+  const tipY = MECH_AIM.handY - forward - grip * height;
   const rotation = aim + MECH_AIM.facingOffset;
   const cos = Math.cos(rotation);
   const sin = Math.sin(rotation);

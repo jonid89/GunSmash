@@ -60,6 +60,7 @@ const MECH_HAND_X = MECH_AIM.handX;
 const MECH_HAND_Y = MECH_AIM.handY;
 /** Extra forward shift so the weapon midpoint sits past the hand. */
 const WEAPON_FORWARD = MECH_AIM.weaponForward;
+const SABER_FORWARD = MECH_AIM.saberForward;
 const WEAPON_GRIP_ANCHOR = MECH_AIM.gripAnchor;
 const SABER_GRIP_ANCHOR = MECH_AIM.saberGripAnchor;
 const DEATH_HIDE_MS = 3000;
@@ -72,6 +73,20 @@ const FLOAT_FONT_SIZE = 9;
 export const SESSION_TAG_LEN = 6;
 
 const rigs = new Set<PlayerView>();
+let matchFightingNow = true;
+let suppressKnockUntil = 0;
+
+export function setPlayerMatchFighting(fighting: boolean): void {
+  matchFightingNow = fighting;
+}
+
+export function suppressPlayerKnock(ms = 700): void {
+  suppressKnockUntil = performance.now() + ms;
+}
+
+function matchFighting(): boolean {
+  return matchFightingNow && performance.now() >= suppressKnockUntil;
+}
 
 export type PlayerView = {
   root: Container;
@@ -173,7 +188,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   rightLeg.position.set(rightLegRest.x, rightLegRest.y);
 
   const weaponMount = new Container();
-  placeMechWeaponMount(weaponMount);
+  placeMechWeaponMount(weaponMount, "bow");
   const weapon = new Sprite(mechWeaponTexture("bow"));
   layoutMechWeapon(weapon, "bow");
   weaponMount.rotation = 0;
@@ -193,7 +208,8 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   hideLegacyRig({ leftLeg, rightLeg, body, bodyArmor, head, helmet, weaponMount });
   const shieldSphere = new Graphics();
   shieldSphere.eventMode = "none";
-  living.addChild(shieldSphere, figure);
+  living.addChild(figure);
+  living.addChild(shieldSphere);
   layoutMechSprite(mech);
   layoutThruster(thruster, mech, DEFAULT_MECH);
 
@@ -359,7 +375,7 @@ function applyHeldVisual(view: PlayerView, visualId: string): void {
   const sprite = view.weaponSprite;
   sprite.texture = mechWeaponTexture(visualId);
   layoutMechWeapon(sprite, visualId);
-  placeMechWeaponMount(view.weaponMount);
+  placeMechWeaponMount(view.weaponMount, visualId);
   sprite.rotation = 0;
   view.restWeapon = 0;
   if (view.swingUntil <= 0) {
@@ -367,8 +383,9 @@ function applyHeldVisual(view: PlayerView, visualId: string): void {
   }
 }
 
-function placeMechWeaponMount(mount: Container): void {
-  mount.position.set(MECH_HAND_X, MECH_HAND_Y - WEAPON_FORWARD);
+function placeMechWeaponMount(mount: Container, visualId: string): void {
+  const forward = isSaberVisual(visualId) ? SABER_FORWARD : WEAPON_FORWARD;
+  mount.position.set(MECH_HAND_X, MECH_HAND_Y - forward);
 }
 
 function layoutMechWeapon(sprite: Sprite, visualId: string): void {
@@ -634,7 +651,7 @@ export function syncPlayerRig(
   const dx = x - fromX;
   const dy = y - fromY;
   const dist = Math.hypot(dx, dy);
-  if (!placed || dist <= MOVE_EPS || dist > 400) {
+  if (!placed || dist <= MOVE_EPS || dist > 400 || (!matchFighting() && dist > KNOCK_DIST)) {
     snapPlayerPose(view, x, y);
     return;
   }
@@ -668,7 +685,7 @@ export function setPlayerServerPose(view: PlayerView, x: number, y: number, fx?:
   const dx = x - view.serverX;
   const dy = y - view.serverY;
   const jump = Math.hypot(dx, dy);
-  if (view.serverPoseReady && fx && jump > KNOCK_DIST && jump < 180) {
+  if (view.serverPoseReady && fx && jump > KNOCK_DIST && jump < 180 && matchFighting()) {
     const now = performance.now();
     if (now - view.knockFxAt > 280) {
       view.knockFxAt = now;
@@ -687,8 +704,8 @@ export function setPlayerServerPose(view: PlayerView, x: number, y: number, fx?:
 
 function snapPlayerPose(view: PlayerView, x: number, y: number): void {
   view.slideMs = 0;
-  const moved = Math.hypot(x - view.x, y - view.y) > MOVE_EPS;
-  if (moved) {
+  const dist = Math.hypot(x - view.x, y - view.y);
+  if (matchFighting() && dist > MOVE_EPS && dist < KNOCK_DIST) {
     view.movingUntil = performance.now() + 120;
   }
   view.x = x;
@@ -939,10 +956,9 @@ export function setPlayerShieldSphere(sphere: Graphics, shield: number): void {
   if (shield <= 0) {
     return;
   }
-  const radius = MECH_DISPLAY_HEIGHT * 0.58;
-  sphere.circle(0, 0, radius).fill({ color: PALETTE.status.shield, alpha: 0.16 });
-  sphere.circle(0, 0, radius).stroke({ width: 2.2, color: 0x7dd3fc, alpha: 0.9 });
-  sphere.circle(0, 0, radius * 0.78).stroke({ width: 1.2, color: 0xe0f2fe, alpha: 0.35 });
+  const radius = MECH_DISPLAY_HEIGHT * 0.62;
+  sphere.circle(0, 0, radius).fill({ color: PALETTE.status.shield, alpha: 0.28 });
+  sphere.circle(0, 0, radius).stroke({ width: 2.6, color: 0x7dd3fc, alpha: 0.95 });
 }
 
 function layoutBodyArmor(armor: Sprite, body: Sprite, head: Sprite, id: string | undefined): void {

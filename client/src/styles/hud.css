@@ -630,12 +630,13 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
   justify-content: center;
   padding: 24px;
   color: #fff;
-  font-size: clamp(1.125em, 4.8vw, 1.75em);
-  font-weight: 700;
+  font-size: clamp(3.4rem, 14vw, 8rem);
+  font-weight: 900;
+  letter-spacing: 0.08em;
   text-align: center;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.9);
   pointer-events: none;
-  animation: spawn-banner-fade 4.5s ease forwards;
+  animation: spawn-banner-fade 2.2s ease forwards;
 }
 #spawn-banner[hidden] {
   display: none;
@@ -649,10 +650,11 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
   justify-content: center;
   padding: 24px;
   color: #fff;
-  font-size: clamp(1.25em, 5vw, 2em);
-  font-weight: 800;
+  font-size: clamp(3.2rem, 13vw, 7.5rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
   text-align: center;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.92);
   pointer-events: none;
 }
 #match-result[hidden] {

@@ -1,3 +1,5 @@
+import { playLocal, SFX } from "../audio";
+
 export function setControlsHintOpen(open: boolean): void {
   const hint = document.getElementById("controls-hint");
   const toggle = document.getElementById("settings-toggle");
@@ -27,13 +29,25 @@ export function startControlsHint(): void {
   toggle?.addEventListener("click", onToggle);
 }
 
+let bannerTimer = 0;
+
 export function startSpawnBanner(): void {
+  showMatchBanner("FIGHT");
+  playLocal(SFX.bossWaveStart);
+}
+
+export function showMatchBanner(text: string, ms = 2200): void {
   const banner = document.getElementById("spawn-banner");
   if (!(banner instanceof HTMLElement)) {
     return;
   }
+  banner.textContent = text;
   banner.hidden = false;
-  window.setTimeout(() => {
+  banner.style.animation = "none";
+  void banner.offsetWidth;
+  banner.style.animation = "";
+  window.clearTimeout(bannerTimer);
+  bannerTimer = window.setTimeout(() => {
     banner.hidden = true;
-  }, 4500);
+  }, ms);
 }

@@ -1,6 +1,8 @@
 import { BuildingType, DEFAULT_MECH, GAME_CONFIG, buildingDisplayName, isBossZombie, listZombieTypes, sanitizeMechId, zombieDef, zombieStats } from "@gunsmash/shared";
 import { PALETTE, toCss } from "../render/palette";
 import { drawPilotPortrait } from "../render/visualRegistry";
+import { playLocal, SFX } from "../audio";
+import { showMatchBanner } from "./tips";
 
 export function setStatus(text: string): void {
   const el = document.getElementById("status");
@@ -378,7 +380,13 @@ export function startMatchHud(room: {
     players?: { get: (id: string) => { name?: string } | undefined };
   };
 }): () => void {
+  let lastPhase = 0;
   const paint = (): void => {
+    const phase = room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING;
+    if (phase !== lastPhase) {
+      announceMatchPhase(room, phase, lastPhase);
+      lastPhase = phase;
+    }
     paintMatchHud(room);
   };
   paint();
@@ -386,6 +394,35 @@ export function startMatchHud(room: {
   return () => {
     window.clearInterval(timer);
   };
+}
+
+function announceMatchPhase(
+  room: {
+    sessionId: string;
+    state: {
+      winnerSessionId?: string;
+      players?: { get: (id: string) => { name?: string } | undefined };
+    };
+  },
+  phase: number,
+  previous: number,
+): void {
+  if (phase === GAME_CONFIG.MATCH.PHASE_FIGHTING) {
+    if (previous === GAME_CONFIG.MATCH.PHASE_RESULTS) {
+      showMatchBanner("FIGHT");
+      playLocal(SFX.bossWaveStart);
+    }
+    return;
+  }
+  if (phase !== GAME_CONFIG.MATCH.PHASE_RESULTS || previous === 0) {
+    return;
+  }
+  const winnerId = room.state.winnerSessionId?.trim() ?? "";
+  if (!winnerId) {
+    playLocal(SFX.nightStart);
+    return;
+  }
+  playLocal(winnerId === room.sessionId ? SFX.gemsClaimed : SFX.playerDeath);
 }
 
 function paintMatchHud(room: {
@@ -433,14 +470,12 @@ function matchResultText(room: {
 }): string {
   const winnerId = room.state.winnerSessionId?.trim() ?? "";
   if (!winnerId) {
-    return "Draw";
+    return "DRAW";
   }
   if (winnerId === room.sessionId) {
-    return "You win";
+    return "YOU WIN";
   }
-  const winner = room.state.players?.get(winnerId);
-  const name = winner?.name?.trim() || GAME_CONFIG.PLAYER.DEFAULT_NAME;
-  return `${name} wins`;
+  return "YOU LOSE";
 }
 
 function formatMatchClock(remainingMs: number): string {

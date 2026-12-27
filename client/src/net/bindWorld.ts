@@ -17,9 +17,9 @@ import {
   type PlayerLike,
   type PosLike,
 } from "./schemaMaps";
-import { playWorld, sfxForZombieDeath } from "../audio";
+import { playLocal, playWorld, SFX, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
-import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerNameTag, setPlayerServerPose, setPlayerShieldBar, setPlayerShieldSphere, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerMatchFighting, setPlayerNameTag, setPlayerServerPose, setPlayerShieldBar, setPlayerShieldSphere, suppressPlayerKnock, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import {
   createConsumableView,
   destroyConsumableView,
@@ -61,7 +61,26 @@ type WorldBind = {
 
 type ConsumableLike = { kind?: string; x: number; y: number; available?: boolean };
 
+let lastSeenMatchPhase = 0;
+let suppressCombatFxUntil = 0;
+
+function combatFxAllowed(room: Room): boolean {
+  const phase = room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING;
+  if (
+    lastSeenMatchPhase === GAME_CONFIG.MATCH.PHASE_RESULTS &&
+    phase === GAME_CONFIG.MATCH.PHASE_FIGHTING
+  ) {
+    suppressCombatFxUntil = performance.now() + 700;
+    suppressPlayerKnock(700);
+  }
+  lastSeenMatchPhase = phase;
+  setPlayerMatchFighting(phase === GAME_CONFIG.MATCH.PHASE_FIGHTING);
+  return phase === GAME_CONFIG.MATCH.PHASE_FIGHTING && performance.now() >= suppressCombatFxUntil;
+}
+
 export function bindWorld(room: Room, layers: WorldLayers): void {
+  lastSeenMatchPhase = 0;
+  suppressCombatFxUntil = 0;
   const callbacks = getStateCallbacks(room);
   const players = callbacks(room.state).players;
   const zombies = callbacks(room.state).zombies;
@@ -154,6 +173,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   setPlayerAway(view, player.isConnected === false);
   let lastHp = player.hp ?? 0;
   let lastShield = player.shield ?? 0;
+  let lastDead = Boolean(player.isDead);
   let lastWeapon = player.weapon ?? "pickaxe";
   let lastName = player.name ?? "";
   let lastSword = Boolean(player.swordUnlocked);
@@ -173,6 +193,7 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   world.playerViews.set(sessionId, view);
 
   listenFields(bind, player, PLAYER_POSE_FIELDS, () => {
+    combatFxAllowed(room);
     if (view.local) {
       setPlayerServerPose(view, player.x, player.y, world.layers.fx);
       return;
@@ -187,18 +208,24 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     setPlayerShieldSphere(view.shieldSphere, shield);
     const hpLost = Math.max(0, lastHp - hp);
     const shieldLost = Math.max(0, lastShield - shield);
-    if (hpLost > 0 || shieldLost > 0) {
+    const revived = lastDead && !player.isDead;
+    const showCombatFx = combatFxAllowed(room) && !revived;
+    if (showCombatFx && (hpLost > 0 || shieldLost > 0)) {
       playPlayerHurt(view, hpLost + shieldLost);
     }
-    if (sessionId === room.sessionId && (hpLost > 0 || shieldLost > 0) && hp > 0) {
+    if (showCombatFx && sessionId === room.sessionId && (hpLost > 0 || shieldLost > 0) && hp > 0) {
       events.onLocalPlayerDamaged();
       beginNearbyZombieAttacks(view.x, view.y);
     }
-    if (sessionId === room.sessionId && hp - lastHp >= 10) {
+    if (sessionId === room.sessionId && shield > lastShield) {
+      playLocal(SFX.gemsClaimed);
+    }
+    if (showCombatFx && sessionId === room.sessionId && hp - lastHp >= 10) {
       events.onLocalPlayerHealed();
     }
     lastHp = hp;
     lastShield = shield;
+    lastDead = Boolean(player.isDead);
     setPlayerDead(view, Boolean(player.isDead));
     setPlayerAway(view, player.isConnected === false);
     if (view.local && (player.isDead || player.isConnected === false)) {

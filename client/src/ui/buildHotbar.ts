@@ -299,16 +299,47 @@ export function startBuildHotbar(room: Room): () => void {
       | undefined;
     setSpecialWeaponShots(buff?.fireballShots ?? 0, buff?.staffShots ?? 0);
   };
-  const watchBuff = (buff: { fireballShots?: number; staffShots?: number }, sessionId: string): void => {
+  const watchBuff = (
+    buff: { fireballShots?: number; staffShots?: number; speedUntil?: number; radarUntil?: number },
+    sessionId: string,
+  ): void => {
     if (sessionId !== room.sessionId) {
       return;
     }
-    listenFields(bind, buff, ["fireballShots", "staffShots"], syncShots);
+    let lastSpeedUntil = buff.speedUntil ?? 0;
+    let lastRadarUntil = buff.radarUntil ?? 0;
+    let lastFireballShots = buff.fireballShots ?? 0;
+    let lastStaffShots = buff.staffShots ?? 0;
+    listenFields(bind, buff, ["fireballShots", "staffShots"], () => {
+      const nextFireball = buff.fireballShots ?? 0;
+      const nextStaff = buff.staffShots ?? 0;
+      if (nextFireball > lastFireballShots && lastFireballShots > 0) {
+        playLocal(SFX.equip);
+      }
+      if (nextStaff > lastStaffShots && lastStaffShots > 0) {
+        playLocal(SFX.equip);
+      }
+      lastFireballShots = nextFireball;
+      lastStaffShots = nextStaff;
+      syncShots();
+    });
+    listenFields(bind, buff, ["speedUntil", "radarUntil"], () => {
+      const speedUntil = buff.speedUntil ?? 0;
+      const radarUntil = buff.radarUntil ?? 0;
+      if (speedUntil > lastSpeedUntil) {
+        playLocal(SFX.drink);
+      }
+      if (radarUntil > lastRadarUntil) {
+        playLocal(SFX.gemsClaimed);
+      }
+      lastSpeedUntil = speedUntil;
+      lastRadarUntil = radarUntil;
+    });
     syncShots();
   };
   buffs?.onAdd(watchBuff);
   const existingBuff = room.state.buffs?.get(room.sessionId) as
-    | { fireballShots?: number; staffShots?: number }
+    | { fireballShots?: number; staffShots?: number; speedUntil?: number; radarUntil?: number }
     | undefined;
   if (existingBuff) {
     watchBuff(existingBuff, room.sessionId);

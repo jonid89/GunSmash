@@ -5,7 +5,7 @@ import { followLocalPlayer } from "./camera";
 import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
 import { tickTowerShooters } from "./views/BuildingView";
-import { findPlayerView, setLocalHeldVisual, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
+import { findPlayerView, setLocalHeldVisual, setPlayerMatchFighting, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
 import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
@@ -34,6 +34,9 @@ export function startSessionLoop(
 
   app.ticker.add(() => {
     const now = performance.now();
+    setPlayerMatchFighting(
+      (room.state.matchPhase ?? GAME_CONFIG.MATCH.PHASE_FIGHTING) === GAME_CONFIG.MATCH.PHASE_FIGHTING,
+    );
     tickPlayerRigs(now, app.ticker.deltaMS);
     tickConsumableViews(now);
     tickTowerShooters(now);
