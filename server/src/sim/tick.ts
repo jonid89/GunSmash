@@ -35,6 +35,7 @@ export type SimContext = {
   hash: SpatialHash;
   boomerFuses: Map<string, number>;
   lastHitBy: Map<string, string>;
+  lastHitWeapon: Map<string, string>;
 };
 
 export type SimEvents = {
@@ -87,6 +88,7 @@ export function createSimContext(): SimContext {
     hash,
     boomerFuses,
     lastHitBy: new Map(),
+    lastHitWeapon: new Map(),
   };
 }
 
@@ -106,6 +108,7 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     regen,
     hash,
     lastHitBy,
+    lastHitWeapon,
   } = sim;
   buildings.removals.length = 0;
   const special = emptySpecialZombieEvents();
@@ -135,18 +138,19 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
       regen,
       pendingShots,
       lastHitBy,
+      lastHitWeapon,
     );
     swordSwings = [
       ...harvest.swings,
       ...potionSwings,
-      ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy),
+      ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy, lastHitWeapon),
     ];
     collectVfx = harvest.collectVfx;
-    playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy);
-    respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy);
+    playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy, lastHitWeapon);
+    respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy, lastHitWeapon);
   }
   applyGodMode(state, godMode);
-  advanceMatch(state, hash, lastHitBy);
+  advanceMatch(state, hash, lastHitBy, lastHitWeapon);
   return {
     playerShots,
     towerShots: [],

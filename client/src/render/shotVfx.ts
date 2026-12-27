@@ -45,7 +45,8 @@ const ARROW_MS = 140;
 const RIFLE_BOLT_SPEED = 980;
 const RIFLE_BOLT_MIN_MS = 70;
 const RIFLE_BOLT_HEIGHT = 12;
-const FIREBALL_MS = 240;
+const FIREBALL_SPEED = 1400;
+const FIREBALL_MIN_MS = 50;
 const AOE_MS = 220;
 const COLLECT_MS = 220;
 const LIGHTNING_MS = 180;
@@ -357,7 +358,7 @@ function spawnRangedZombieShot(fx: Container, shot: PukeShotEvent): void {
       shot.endY,
       PALETTE.fx.warlockBall,
       PALETTE.fx.warlockFire,
-      FIREBALL_MS,
+      fireballTravelMs(origin.x, origin.y, shot.endX, shot.endY),
     );
     return;
   }
@@ -447,7 +448,7 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
       shot.endY,
       PALETTE.fx.fireballBall,
       PALETTE.fx.fireballFire,
-      FIREBALL_MS,
+      fireballTravelMs(origin.x, origin.y, shot.endX, shot.endY),
       () => {
         spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
       },
@@ -571,6 +572,11 @@ function spawnTowerProjectile(
     sprite.destroy();
   };
   tick();
+}
+
+function fireballTravelMs(startX: number, startY: number, endX: number, endY: number): number {
+  const dist = Math.hypot(endX - startX, endY - startY);
+  return Math.max(FIREBALL_MIN_MS, (dist / FIREBALL_SPEED) * 1000);
 }
 
 function spawnFirebolt(

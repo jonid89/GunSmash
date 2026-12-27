@@ -46,6 +46,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   private readonly reconnecting = new Set<string>();
   private readonly reconnectWait = new Map<string, { reject: (reason?: unknown) => void }>();
   private readonly kicked = new Set<string>();
+  private readonly left = new Set<string>();
   private readonly clientIps = new Map<string, string>();
   private readonly packets = createPacketLimiter();
 
@@ -202,6 +203,10 @@ export class GameRoom extends Room<{ state: GameState }> {
 
     this.bindMessage(MESSAGE.KICK, (client, message: unknown) => {
       this.kickPlayer(client, message);
+    });
+
+    this.bindMessage(MESSAGE.LEAVE, (client) => {
+      this.leavePlayer(client);
     });
 
     this.bindMessage(MESSAGE.CHEAT_HEAL, (client) => {
@@ -363,6 +368,10 @@ export class GameRoom extends Room<{ state: GameState }> {
   }
 
   async onLeave(client: Client): Promise<void> {
+    if (this.left.has(client.sessionId) || this.kicked.has(client.sessionId)) {
+      this.forgetPlayer(client.sessionId);
+      return;
+    }
     if (this.reconnecting.has(client.sessionId)) {
       this.forgetPlayer(client.sessionId);
       return;
@@ -457,8 +466,18 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.forgetPlayer(targetId);
   }
 
+  private leavePlayer(client: Client): void {
+    const sessionId = client.sessionId;
+    if (!this.state.players.has(sessionId)) {
+      return;
+    }
+    this.left.add(sessionId);
+    this.reconnectWait.get(sessionId)?.reject("left");
+    client.leave();
+  }
+
   private async waitForReconnect(client: Client): Promise<void> {
-    if (this.kicked.has(client.sessionId)) {
+    if (this.kicked.has(client.sessionId) || this.left.has(client.sessionId)) {
       this.forgetPlayer(client.sessionId);
       return;
     }
@@ -542,6 +561,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     flushSaveAccountProgress(player, userId);
     const partyId = player?.partyId || sessionId;
     this.kicked.delete(sessionId);
+    this.left.delete(sessionId);
     this.reconnecting.delete(sessionId);
     this.reconnectWait.delete(sessionId);
     this.state.players.delete(sessionId);
@@ -551,6 +571,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     this.sim.pendingShots.delete(sessionId);
     this.sim.pendingMelee.delete(sessionId);
     this.sim.lastHitBy.delete(sessionId);
+    this.sim.lastHitWeapon.delete(sessionId);
     this.sim.weaponCooldowns.delete(sessionId);
     this.sim.meleeCooldowns.delete(sessionId);
     this.sim.harvestCooldowns.delete(sessionId);

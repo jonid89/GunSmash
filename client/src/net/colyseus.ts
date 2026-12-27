@@ -282,6 +282,17 @@ function saveReconnection(room: Room, endpoint = colyseusUrl()): void {
   }
 }
 
+export function leaveCurrentMatch(room: Room): void {
+  clearReconnection();
+  try {
+    room.send(MESSAGE.LEAVE);
+  } catch {
+    /* ignore send after close */
+  }
+  void room.leave();
+  window.location.reload();
+}
+
 function clearReconnection(): void {
   try {
     window.localStorage.removeItem(TOKEN_KEY);

@@ -16,6 +16,7 @@ export function collectPlayerDeaths(
   state: GameState,
   godMode: Set<string>,
   lastHitBy: Map<string, string>,
+  lastHitWeapon: Map<string, string>,
 ): PlayerDeadEvent[] {
   const deaths: PlayerDeadEvent[] = [];
   const timers = timersFor(state);
@@ -32,11 +33,26 @@ export function collectPlayerDeaths(
     timers.set(sessionId, now + DEATH_MS);
     const killerId = lastHitBy.get(sessionId);
     const killer = killerId ? state.players.get(killerId) : undefined;
+    const weapon = lastHitWeapon.get(sessionId);
     if (killer && killerId !== sessionId) {
       killer.pvpKills = Math.min(0xffffffff, (killer.pvpKills ?? 0) + 1);
     }
     lastHitBy.delete(sessionId);
-    deaths.push({ sessionId, x: player.x, y: player.y });
+    lastHitWeapon.delete(sessionId);
+    const death: PlayerDeadEvent = {
+      sessionId,
+      x: player.x,
+      y: player.y,
+      victimName: player.name,
+    };
+    if (killer && killerId && killerId !== sessionId) {
+      death.killerSessionId = killerId;
+      death.killerName = killer.name;
+      if (weapon) {
+        death.weapon = weapon;
+      }
+    }
+    deaths.push(death);
   }
   return deaths;
 }
@@ -47,6 +63,7 @@ export function respawnDeadPlayers(
   hash: SpatialHash,
   _buildings: BuildingContext,
   lastHitBy: Map<string, string>,
+  lastHitWeapon: Map<string, string>,
 ): string[] {
   const timers = timersFor(state);
   const now = Date.now();
@@ -66,6 +83,7 @@ export function respawnDeadPlayers(
     player.isDead = false;
     timers.delete(sessionId);
     lastHitBy.delete(sessionId);
+    lastHitWeapon.delete(sessionId);
     if (player.isConnected) {
       hash.upsertPlayer(sessionId, player.x, player.y, playerExtent(), player.partyId || sessionId);
     }

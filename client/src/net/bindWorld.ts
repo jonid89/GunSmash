@@ -19,7 +19,7 @@ import {
 } from "./schemaMaps";
 import { playLocal, playWorld, SFX, sfxForZombieDeath } from "../audio";
 import { createWorldEvents, type WorldEvents } from "./worldEvents";
-import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerMatchFighting, setPlayerNameTag, setPlayerServerPose, setPlayerShieldBar, setPlayerShieldSphere, suppressPlayerKnock, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
+import { applyPlayerLooks, applyPlayerMech, createPlayerView, destroyPlayerView, playPlayerHeal, playPlayerHurt, setPlayerAway, setPlayerDead, setPlayerHealthBar, setPlayerHeldVisual, setPlayerMatchFighting, setPlayerNameTag, setPlayerServerPose, setPlayerShieldBar, setPlayerShieldSphere, suppressPlayerKnock, syncPlayerRig, type PlayerView } from "../render/views/PlayerView";
 import {
   createConsumableView,
   destroyConsumableView,
@@ -102,6 +102,11 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
     consumableViews: new Map(),
     buildingsReady: { value: false },
   };
+
+  listenFields(world.bind, room.state, ["matchPhase"], () => {
+    combatFxAllowed(room);
+  });
+  combatFxAllowed(room);
 
   bindPlayers(world, players);
   bindZombies(world, zombies);
@@ -219,6 +224,9 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
     }
     if (sessionId === room.sessionId && shield > lastShield) {
       playLocal(SFX.gemsClaimed);
+    }
+    if (showCombatFx && hp > lastHp) {
+      playPlayerHeal(view, hp - lastHp);
     }
     if (showCombatFx && sessionId === room.sessionId && hp - lastHp >= 10) {
       events.onLocalPlayerHealed();

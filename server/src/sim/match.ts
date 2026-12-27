@@ -28,6 +28,7 @@ export function advanceMatch(
   state: GameState,
   hash: SpatialHash,
   lastHitBy: Map<string, string>,
+  lastHitWeapon: Map<string, string>,
 ): void {
   if (state.matchPhase === 0) {
     beginMatch(state);
@@ -43,7 +44,7 @@ export function advanceMatch(
     return;
   }
   if (state.matchPhase === MATCH.PHASE_RESULTS) {
-    resetMatchPlayers(state, hash, lastHitBy);
+    resetMatchPlayers(state, hash, lastHitBy, lastHitWeapon);
     beginMatch(state);
   }
 }
@@ -74,9 +75,11 @@ function resetMatchPlayers(
   state: GameState,
   hash: SpatialHash,
   lastHitBy: Map<string, string>,
+  lastHitWeapon: Map<string, string>,
 ): void {
   clearDeathTimers(state);
   lastHitBy.clear();
+  lastHitWeapon.clear();
   resetConsumables(state);
   for (const sessionId of state.players.keys()) {
     hash.remove(sessionId);

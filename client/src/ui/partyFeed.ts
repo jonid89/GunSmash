@@ -1,5 +1,5 @@
 import type { Room } from "@colyseus/sdk";
-import { GAME_CONFIG, MESSAGE } from "@gunsmash/shared";
+import { GAME_CONFIG, MESSAGE, weaponDisplayName } from "@gunsmash/shared";
 import { fieldBind, getStateCallbacks } from "../net/colyseus";
 import { localPartyId } from "../net/party";
 import { listenFields, type PlayerLike } from "../net/schemaMaps";
@@ -36,10 +36,23 @@ export function startPartyFeed(room: Room): void {
     line.remove();
   };
 
-  const push = (text: string): void => {
+  const appendName = (line: HTMLElement, name: string, sessionId: string): void => {
+    const span = document.createElement("span");
+    span.className = sessionId === room.sessionId ? "party-feed-self" : "party-feed-other";
+    span.textContent = name;
+    line.append(span);
+  };
+
+  const push = (...parts: Array<string | { name: string; sessionId: string }>): void => {
     const line = document.createElement("div");
     line.className = "party-feed-line";
-    line.textContent = text;
+    for (const part of parts) {
+      if (typeof part === "string") {
+        line.append(part);
+      } else {
+        appendName(line, part.name, part.sessionId);
+      }
+    }
     line.dataset.timeout = String(
       window.setTimeout(() => {
         drop(line);
@@ -91,7 +104,7 @@ export function startPartyFeed(room: Room): void {
     if (now && !was) {
       members.set(sessionId, displayName(player, sessionId));
       if (sessionId !== room.sessionId) {
-        push(`${displayName(player, sessionId)} joined the party`);
+        push({ name: displayName(player, sessionId), sessionId }, " joined the party");
       }
       return;
     }
@@ -99,7 +112,7 @@ export function startPartyFeed(room: Room): void {
       const name = members.get(sessionId) ?? displayName(player, sessionId);
       members.delete(sessionId);
       if (sessionId !== room.sessionId) {
-        push(`${name} left the party`);
+        push({ name, sessionId }, " left the party");
       }
       return;
     }
@@ -129,15 +142,33 @@ export function startPartyFeed(room: Room): void {
   });
   primed = true;
 
-  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string }) => {
-    const sessionId = payload?.sessionId;
-    if (!sessionId) {
-      return;
-    }
-    const player = room.state.players.get(sessionId) as PlayerLike | undefined;
-    if (!inLocalParty(player) && !members.has(sessionId)) {
-      return;
-    }
-    push(`${displayName(player, sessionId)} died`);
-  });
+  room.onMessage(
+    MESSAGE.PLAYER_DEAD,
+    (payload: {
+      sessionId?: string;
+      killerSessionId?: string;
+      killerName?: string;
+      victimName?: string;
+      weapon?: string;
+    }) => {
+      const sessionId = payload?.sessionId;
+      if (!sessionId) {
+        return;
+      }
+      const player = room.state.players.get(sessionId) as PlayerLike | undefined;
+      const victim = payload.victimName?.trim() || displayName(player, sessionId);
+      const killerId = payload.killerSessionId?.trim() ?? "";
+      if (killerId) {
+        const killerPlayer = room.state.players.get(killerId) as PlayerLike | undefined;
+        const killer = payload.killerName?.trim() || displayName(killerPlayer, killerId);
+        push(
+          { name: killer, sessionId: killerId },
+          ` [${weaponDisplayName(payload.weapon)}] `,
+          { name: victim, sessionId },
+        );
+        return;
+      }
+      push({ name: victim, sessionId }, " died");
+    },
+  );
 }

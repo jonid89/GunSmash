@@ -69,7 +69,7 @@ const EXPLOSION_STAGGER_MS = 55;
 const EXPLOSION_MS = 180;
 const HEAL_MS = 520;
 const HURT_TINT_MIX = 0.38;
-const FLOAT_FONT_SIZE = 9;
+const FLOAT_FONT_SIZE = 12;
 export const SESSION_TAG_LEN = 6;
 
 const rigs = new Set<PlayerView>();
@@ -544,9 +544,9 @@ function layoutMechSprite(mech: Sprite): void {
   mech.height = MECH_DISPLAY_HEIGHT * (mechTexH / longSide);
 }
 
-export function playPlayerHeal(view: PlayerView, amount = GAME_CONFIG.ITEMS.potion.heal): void {
+export function playPlayerHeal(view: PlayerView, _amount: number = GAME_CONFIG.ITEMS.potion.heal): void {
   flashPlayerTint(view, PALETTE.fx.heal);
-  spawnPlayerFloat(view, `+${Math.round(amount)}`, PALETTE.fx.heal);
+  spawnHealMarks(view);
 }
 
 export function playPlayerHurt(view: PlayerView, amount: number): void {
@@ -568,14 +568,37 @@ function flashPlayerTint(view: PlayerView, color: number): void {
   }, 160);
 }
 
-function spawnPlayerFloat(view: PlayerView, text: string, color: number): void {
+function spawnHealMarks(view: PlayerView): void {
+  const offsets = [-12, 0, 12];
+  for (let i = 0; i < offsets.length; i += 1) {
+    const dx = offsets[i] ?? 0;
+    window.setTimeout(() => {
+      if (view.living.destroyed) {
+        return;
+      }
+      spawnPlayerFloat(view, "+", PALETTE.fx.heal, dx);
+    }, i * 70);
+  }
+}
+
+function spawnPlayerFloat(view: PlayerView, text: string, color: number, dx = 0): void {
+  const zoom = viewZoom();
   const label = new Text({
     text,
-    style: { fontFamily: "Arial", fontSize: FLOAT_FONT_SIZE, fontWeight: "700", fill: color },
+    resolution: Math.max(1, window.devicePixelRatio || 1),
+    roundPixels: true,
+    style: {
+      fontFamily: "Arial",
+      fontSize: FLOAT_FONT_SIZE * zoom,
+      fontWeight: "700",
+      fill: color,
+      stroke: { color: PALETTE.ui.bg, width: 3 },
+    },
   });
   label.anchor.set(0.5);
-  const x = 0;
-  const y = -MECH_DISPLAY_HEIGHT / 2 - 10;
+  label.scale.set(1 / zoom);
+  const x = dx;
+  const y = -MECH_DISPLAY_HEIGHT / 2 - 28;
   label.position.set(x, y);
   view.living.addChild(label);
   const started = performance.now();

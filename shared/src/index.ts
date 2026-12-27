@@ -46,6 +46,7 @@ export {
   weaponStats,
   weaponUpgradeGemCost,
   weaponUpgradeMinStash,
+  weaponDisplayName,
   weaponVisualId,
   type WeaponLevelFields,
   type WeaponLevelStats,

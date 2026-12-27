@@ -6,7 +6,7 @@ export const MECH_AIM = {
   weaponForward: 8,
   saberForward: 16,
   gripAnchor: 0.82,
-  saberGripAnchor: 0.94,
+  saberGripAnchor: 0.79,
 } as const;
 
 export function isRangedWeapon(weapon: string | undefined): boolean {

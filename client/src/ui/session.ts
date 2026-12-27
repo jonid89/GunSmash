@@ -15,6 +15,7 @@ import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
 import { startMatchHud } from "./hud";
 import { startChangeCharacter } from "./changeCharacter";
+import { startLeaveMatch } from "./leaveMatch";
 
 export function startSessionUi(
   room: Room,
@@ -24,6 +25,7 @@ export function startSessionUi(
 ): void {
   startFullscreenButton();
   startChangeCharacter(room);
+  startLeaveMatch(room);
   startInviteButton(room);
   startRankings(room);
   startMatchHud(room);

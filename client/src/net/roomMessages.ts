@@ -1,4 +1,4 @@
-import { MESSAGE } from "@gunsmash/shared";
+import { GAME_CONFIG, MESSAGE, weaponDisplayName } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
 import { playOwned, playWorld, SFX } from "../audio";
@@ -35,22 +35,42 @@ export function bindRoomMessages(
       playWorld(SFX.buildingDestroyedSold, x, y);
     },
   );
-  room.onMessage(MESSAGE.PLAYER_DEAD, (payload: { sessionId?: string; x?: number; y?: number }) => {
-    const sessionId = payload?.sessionId;
-    if (!sessionId) {
-      return;
-    }
-    const view = findPlayerView(sessionId);
-    if (view) {
-      const x = typeof payload.x === "number" ? payload.x : view.x;
-      const y = typeof payload.y === "number" ? payload.y : view.y;
-      playPlayerDeath(view, fx, x, y);
-    }
-    const player = room.state.players.get(sessionId) as PlayerLike | undefined;
-    addLog(
-      `death, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, ${formatDeathStats(player)}`,
-    );
-  });
+  room.onMessage(
+    MESSAGE.PLAYER_DEAD,
+    (payload: {
+      sessionId?: string;
+      x?: number;
+      y?: number;
+      killerSessionId?: string;
+      killerName?: string;
+      victimName?: string;
+      weapon?: string;
+    }) => {
+      const sessionId = payload?.sessionId;
+      if (!sessionId) {
+        return;
+      }
+      const view = findPlayerView(sessionId);
+      if (view) {
+        const x = typeof payload.x === "number" ? payload.x : view.x;
+        const y = typeof payload.y === "number" ? payload.y : view.y;
+        playPlayerDeath(view, fx, x, y);
+      }
+      const player = room.state.players.get(sessionId) as PlayerLike | undefined;
+      const victim = payload.victimName?.trim() || player?.name?.trim() || GAME_CONFIG.PLAYER.DEFAULT_NAME;
+      const killerId = payload.killerSessionId?.trim() ?? "";
+      if (killerId) {
+        const killer =
+          payload.killerName?.trim() ||
+          (room.state.players.get(killerId) as PlayerLike | undefined)?.name?.trim() ||
+          GAME_CONFIG.PLAYER.DEFAULT_NAME;
+        addLog(`kill, ${killer} [${weaponDisplayName(payload.weapon)}] ${victim}`);
+      }
+      addLog(
+        `death, PlayerId: ${sessionId}, Local: ${sessionId === room.sessionId}, ${formatDeathStats(player)}`,
+      );
+    },
+  );
   listenForBaseDestroyed(room, ui, getViewSize);
 }
 

@@ -31,6 +31,7 @@ export const MESSAGE = {
   CHEAT_HEAL: "cheat_heal",
   KICK: "kick",
   KICKED: "kicked",
+  LEAVE: "leave",
   EMOJI: "emoji",
   CHAT: "chat",
 } as const;
@@ -154,6 +155,10 @@ export type PlayerDeadEvent = {
   sessionId: string;
   x: number;
   y: number;
+  killerSessionId?: string;
+  killerName?: string;
+  victimName?: string;
+  weapon?: string;
 };
 
 export type BuildingRemovedEvent = {

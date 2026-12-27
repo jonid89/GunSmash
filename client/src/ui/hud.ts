@@ -30,11 +30,28 @@ export function setInventory(wood: number, stone: number, gold = 0, gems = 0): v
   }
 }
 
+let lastShownKills = 0;
+
 export function setKills(kills: number): void {
+  const next = Math.max(0, Math.round(kills));
   const el = document.getElementById("kills");
   if (el) {
-    el.textContent = String(Math.max(0, Math.round(kills)));
+    el.textContent = String(next);
   }
+  if (next > lastShownKills) {
+    pulseKillsBox();
+  }
+  lastShownKills = next;
+}
+
+function pulseKillsBox(): void {
+  const box = document.getElementById("kills-box");
+  if (!(box instanceof HTMLElement)) {
+    return;
+  }
+  box.classList.remove("kill-pulse");
+  void box.offsetWidth;
+  box.classList.add("kill-pulse");
 }
 
 export function setLocalShield(shield: number, maxShield: number = GAME_CONFIG.CONSUMABLES.SHIELD_AMOUNT): void {

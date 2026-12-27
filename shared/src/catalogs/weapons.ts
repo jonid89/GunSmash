@@ -73,6 +73,31 @@ export function weaponVisualId(type: WeaponType): string {
   return GAME_CONFIG.WEAPONS[type].visualId;
 }
 
+export function weaponDisplayName(weapon: string | undefined): string {
+  if (weapon === WeaponType.BOW) {
+    return "Automatic Rifle";
+  }
+  if (weapon === WeaponType.SWORD) {
+    return "Beam Saber";
+  }
+  if (weapon === WeaponType.FIREBALL) {
+    return "Bazooka";
+  }
+  if (weapon === WeaponType.STAFF) {
+    return "Sniper";
+  }
+  if (weapon === WeaponType.HAMMER) {
+    return "Hammer";
+  }
+  if (weapon === WeaponType.SPEAR) {
+    return "Spear";
+  }
+  if (weapon === WeaponType.PICKAXE) {
+    return "Pickaxe";
+  }
+  return "Weapon";
+}
+
 export function weaponConeRad(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
