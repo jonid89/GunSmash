@@ -2,12 +2,12 @@ import { GAME_CONFIG } from "../GameConfig.js";
 
 export const WeaponType = {
   PICKAXE: "pickaxe",
-  BOW: "bow",
-  SWORD: "sword",
+  AUTOMATIC_RIFLE: "automaticRifle",
+  BEAM_SABER: "beamSaber",
   HAMMER: "hammer",
-  FIREBALL: "fireball",
+  BAZOOKA: "bazooka",
   SPEAR: "spear",
-  STAFF: "staff",
+  SNIPER: "sniper",
 } as const;
 
 export type WeaponType = (typeof WeaponType)[keyof typeof WeaponType];
@@ -74,16 +74,16 @@ export function weaponVisualId(type: WeaponType): string {
 }
 
 export function weaponDisplayName(weapon: string | undefined): string {
-  if (weapon === WeaponType.BOW) {
+  if (weapon === WeaponType.AUTOMATIC_RIFLE) {
     return "Automatic Rifle";
   }
-  if (weapon === WeaponType.SWORD) {
+  if (weapon === WeaponType.BEAM_SABER) {
     return "Beam Saber";
   }
-  if (weapon === WeaponType.FIREBALL) {
+  if (weapon === WeaponType.BAZOOKA) {
     return "Bazooka";
   }
-  if (weapon === WeaponType.STAFF) {
+  if (weapon === WeaponType.SNIPER) {
     return "Sniper";
   }
   if (weapon === WeaponType.HAMMER) {
@@ -110,13 +110,13 @@ export function playerWeaponLevel(player: WeaponLevelFields, type: WeaponType): 
   const raw =
     type === WeaponType.PICKAXE
       ? player.pickaxeLevel
-      : type === WeaponType.BOW
+      : type === WeaponType.AUTOMATIC_RIFLE
         ? player.bowLevel
-        : type === WeaponType.SWORD
+        : type === WeaponType.BEAM_SABER
           ? player.swordLevel
           : type === WeaponType.HAMMER
             ? player.hammerLevel
-            : type === WeaponType.FIREBALL
+            : type === WeaponType.BAZOOKA
               ? player.fireballLevel
               : type === WeaponType.SPEAR
                 ? player.spearLevel

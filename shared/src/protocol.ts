@@ -93,7 +93,7 @@ export type ShotEvent = {
   aim: number;
   endX: number;
   endY: number;
-  weapon: "bow" | "fireball" | "staff";
+  weapon: "automaticRifle" | "bazooka" | "sniper";
   chain?: { x: number; y: number }[];
 };
 
@@ -111,7 +111,7 @@ export type SwordSwingEvent = {
   x: number;
   y: number;
   aim: number;
-  weapon: "pickaxe" | "sword" | "hammer" | "spear" | "potion";
+  weapon: "pickaxe" | "beamSaber" | "hammer" | "spear" | "potion";
   repaired?: boolean;
 };
 

@@ -218,7 +218,10 @@
       </div>
     </div>
     <div id="spawn-banner" hidden>FIGHT</div>
-    <div id="match-result" hidden></div>
+    <div id="match-result" hidden>
+      <div id="match-result-title"></div>
+      <div id="match-next"></div>
+    </div>
     <div id="character-menu" hidden>
       <div id="character-menu-card">
         <h2>Change character</h2>
@@ -287,20 +290,20 @@
     <div id="hotbar">
       <div id="hotbar-mode">Weapons</div>
       <div id="tool-row" class="hotbar-row">
-        <button type="button" data-tool="bow" class="selected" title="1 Rifle">
+        <button type="button" data-tool="automaticRifle" class="selected" title="1 Rifle">
           <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">1</span>
         </button>
-        <button type="button" data-tool="sword" title="2 Saber">
+        <button type="button" data-tool="beamSaber" title="2 Saber">
           <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">2</span>
         </button>
-        <button type="button" data-tool="fireball" class="locked" title="3 Bazooka" disabled>
+        <button type="button" data-tool="bazooka" class="locked" title="3 Bazooka" disabled>
           <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">3</span>
           <span class="hotbar-count">0/10</span>
         </button>
-        <button type="button" data-tool="staff" class="locked" title="4 Sniper" disabled>
+        <button type="button" data-tool="sniper" class="locked" title="4 Sniper" disabled>
           <canvas class="hotbar-icon" width="48" height="48"></canvas>
           <span class="hotbar-key">4</span>
           <span class="hotbar-count">0/10</span>

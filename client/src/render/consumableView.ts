@@ -59,10 +59,10 @@ export function tickConsumableViews(now: number): void {
 
 function textureForKind(kind: string) {
   if (kind === CONSUMABLE_KIND.BAZOOKA) {
-    return mechWeaponSideTexture("fireball");
+    return mechWeaponSideTexture("bazooka");
   }
   if (kind === CONSUMABLE_KIND.SNIPER) {
-    return mechWeaponSideTexture("staff");
+    return mechWeaponSideTexture("sniper");
   }
   return vfxTexture(fileForKind(kind));
 }

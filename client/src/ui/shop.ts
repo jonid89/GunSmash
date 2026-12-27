@@ -101,12 +101,12 @@ export function startShop(room: Room): () => void {
     const stashLevel = localCastleLevel(room);
     const levels = [
       playerWeaponLevel(player ?? {}, "pickaxe"),
-      playerWeaponLevel(player ?? {}, "bow"),
-      playerWeaponLevel(player ?? {}, "sword"),
+      playerWeaponLevel(player ?? {}, "automaticRifle"),
+      playerWeaponLevel(player ?? {}, "beamSaber"),
       playerWeaponLevel(player ?? {}, "hammer"),
-      playerWeaponLevel(player ?? {}, "fireball"),
+      playerWeaponLevel(player ?? {}, "bazooka"),
       playerWeaponLevel(player ?? {}, "spear"),
-      playerWeaponLevel(player ?? {}, "staff"),
+      playerWeaponLevel(player ?? {}, "sniper"),
     ].join(",");
     const key = `${gold}|${gems}|${wood}|${stone}|${swordUnlocked}|${bowUnlocked}|${hammerUnlocked}|${fireballUnlocked}|${spearUnlocked}|${staffUnlocked}|${armorUnlocked}|${potions}|${stashLevel}|${levels}|${isShopBusy() ? 1 : 0}`;
     if (key === lastShopKey) {
@@ -126,7 +126,7 @@ export function startShop(room: Room): () => void {
       busy: isShopBusy(),
     });
     addWeaponCard(content, {
-      type: "sword",
+      type: "beamSaber",
       name: "Sword",
       owned: swordUnlocked,
       player,
@@ -137,7 +137,7 @@ export function startShop(room: Room): () => void {
       busy: isShopBusy(),
     });
     addWeaponCard(content, {
-      type: "bow",
+      type: "automaticRifle",
       name: "Bow",
       owned: bowUnlocked,
       player,
@@ -169,7 +169,7 @@ export function startShop(room: Room): () => void {
       busy: isShopBusy(),
     });
     addWeaponCard(content, {
-      type: "fireball",
+      type: "bazooka",
       name: "Fireball",
       owned: fireballUnlocked,
       player,
@@ -180,7 +180,7 @@ export function startShop(room: Room): () => void {
       busy: isShopBusy(),
     });
     addWeaponCard(content, {
-      type: "staff",
+      type: "sniper",
       name: "Staff",
       owned: staffUnlocked,
       player,
@@ -411,7 +411,7 @@ function addWeaponCard(
   look.className = "shop-look";
   look.width = 72;
   look.height = 72;
-  if (item.type === "fireball") {
+  if (item.type === "bazooka") {
     drawFireballIcon(look, 72);
   } else {
     const visual = lookupWeaponVisual(GAME_CONFIG.WEAPONS[item.type].visualId);
@@ -556,25 +556,25 @@ function addItem(
   content.appendChild(card);
 }
 
-const UNLOCK_SHOP_ITEMS: ShopItemId[] = ["sword", "bow", "hammer", "spear", "fireball", "staff", "armor"];
+const UNLOCK_SHOP_ITEMS: ShopItemId[] = ["beamSaber", "automaticRifle", "hammer", "spear", "bazooka", "sniper", "armor"];
 
 function weaponOwned(player: ShopPlayer | undefined, item: ShopItemId): boolean {
-  if (item === "bow") {
+  if (item === "automaticRifle") {
     return Boolean(player?.bowUnlocked);
   }
-  if (item === "sword") {
+  if (item === "beamSaber") {
     return Boolean(player?.swordUnlocked);
   }
   if (item === "hammer") {
     return Boolean(player?.hammerUnlocked);
   }
-  if (item === "fireball") {
+  if (item === "bazooka") {
     return Boolean(player?.fireballUnlocked);
   }
   if (item === "spear") {
     return Boolean(player?.spearUnlocked);
   }
-  if (item === "staff") {
+  if (item === "sniper") {
     return Boolean(player?.staffUnlocked);
   }
   if (item === "armor") {

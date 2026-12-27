@@ -12,6 +12,7 @@ import {
 import type { Room } from "@colyseus/sdk";
 import type { Container } from "pixi.js";
 import {
+  activeToolWeaponId,
   getActiveTool,
   getHotbarMode,
   getSelectedBuilding,
@@ -129,11 +130,11 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
       moveX,
       moveY,
       aim: sampleAim(room, world, moveX, moveY),
-      isShooting: usingTool && (tool === "BOW" || tool === "FIREBALL" || tool === "STAFF"),
+      isShooting: usingTool && (tool === "AUTOMATIC_RIFLE" || tool === "BAZOOKA" || tool === "SNIPER"),
       isHarvesting: usingTool && tool === "PICKAXE",
-      isMelee: usingTool && (tool === "SWORD" || tool === "HAMMER" || tool === "SPEAR"),
+      isMelee: usingTool && (tool === "BEAM_SABER" || tool === "HAMMER" || tool === "SPEAR"),
       isUsingPotion: usingTool && tool === "POTION",
-      weapon: (tool === "POTION" ? "potion" : tool.toLowerCase()) as PlayerInput["weapon"],
+      weapon: activeToolWeaponId(tool) as PlayerInput["weapon"],
       bits: 0,
     };
     const nextBuild = paintQueue.shift();
@@ -179,28 +180,28 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
     if (event.code === "Digit1") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("BOW");
+        setActiveTool("AUTOMATIC_RIFLE");
       } else {
         setSelectedBuilding(BuildingType.ARROW_TOWER);
       }
     }
     if (event.code === "Digit2") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("SWORD");
+        setActiveTool("BEAM_SABER");
       } else {
         setSelectedBuilding(BuildingType.CANNON_TOWER);
       }
     }
     if (event.code === "Digit3") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("FIREBALL");
+        setActiveTool("BAZOOKA");
       } else {
         setSelectedBuilding(BuildingType.MAGE_TOWER);
       }
     }
     if (event.code === "Digit4") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("STAFF");
+        setActiveTool("SNIPER");
       } else {
         setSelectedBuilding(BuildingType.WALL);
       }
@@ -214,14 +215,14 @@ export function startInputDispatch(room: Room, world: Container, fx: Container):
     }
     if (event.code === "Digit6") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("FIREBALL");
+        setActiveTool("BAZOOKA");
       } else {
         setSelectedBuilding(BuildingType.TAR_PIT);
       }
     }
     if (event.code === "Digit7") {
       if (getHotbarMode() === "WEAPONS") {
-        setActiveTool("STAFF");
+        setActiveTool("SNIPER");
       }
     }
     if (event.code === "Digit8") {
@@ -464,7 +465,7 @@ function aimAtPointer(
     );
   }
   const pointer = world.toLocal({ x: pointerX, y: pointerY });
-  const weapon = getActiveTool().toLowerCase();
+  const weapon = activeToolWeaponId();
   if (isRangedWeapon(weapon)) {
     return aimFromWeaponMuzzle(pose.x, pose.y, weapon, pointer.x, pointer.y, lastAim);
   }

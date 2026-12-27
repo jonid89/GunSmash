@@ -14,7 +14,7 @@ import { startMinimapLoop } from "./minimap";
 import { playLocal, setListenerPosition, SFX } from "../audio";
 import { localPartyId } from "../net/party";
 import { iterateMap, forEachMap } from "../net/schemaMaps";
-import { getActiveTool } from "../ui/buildHotbar";
+import { activeToolWeaponId } from "../ui/buildHotbar";
 
 export function startSessionLoop(
   room: Room,
@@ -41,7 +41,7 @@ export function startSessionLoop(
     tickConsumableViews(now);
     tickTowerShooters(now);
     tickTutorialCues(now);
-    setLocalHeldVisual(heldVisualId(getActiveTool().toLowerCase()));
+    setLocalHeldVisual(heldVisualId(activeToolWeaponId()));
     tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number }

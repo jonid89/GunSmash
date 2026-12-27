@@ -273,7 +273,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.id = client.sessionId;
     player.name = sanitizePlayerName(joinOption(options, "name"));
     player.partyId = resolvePartyId(this.state.players, client.sessionId, joinOption(options, "partyId"));
-    player.weapon = "bow";
+    player.weapon = "automaticRifle";
     const spawn = pickOpenPlayerSpawn(this.state, this.sim.hash);
     player.x = spawn.x;
     player.y = spawn.y;

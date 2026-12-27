@@ -466,16 +466,20 @@ function paintMatchHud(room: {
     fill.style.background = toCss(fighting ? PALETTE.accent.nightHud : PALETTE.accent.gold);
   }
   const result = document.getElementById("match-result");
-  if (!(result instanceof HTMLElement)) {
+  const title = document.getElementById("match-result-title");
+  const next = document.getElementById("match-next");
+  if (!(result instanceof HTMLElement) || !(title instanceof HTMLElement) || !(next instanceof HTMLElement)) {
     return;
   }
   if (fighting) {
     result.hidden = true;
-    result.textContent = "";
+    title.textContent = "";
+    next.textContent = "";
     return;
   }
   result.hidden = false;
-  result.textContent = matchResultText(room);
+  title.textContent = matchResultText(room);
+  next.textContent = `Next Match starts in: ${Math.max(0, Math.ceil(remaining / 1000))}`;
 }
 
 function matchResultText(room: {

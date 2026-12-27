@@ -188,9 +188,9 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
   rightLeg.position.set(rightLegRest.x, rightLegRest.y);
 
   const weaponMount = new Container();
-  placeMechWeaponMount(weaponMount, "bow");
-  const weapon = new Sprite(mechWeaponTexture("bow"));
-  layoutMechWeapon(weapon, "bow");
+  placeMechWeaponMount(weaponMount, "automaticRifle");
+  const weapon = new Sprite(mechWeaponTexture("automaticRifle"));
+  layoutMechWeapon(weapon, "automaticRifle");
   weaponMount.rotation = 0;
   weaponMount.addChild(weapon);
 
@@ -329,7 +329,7 @@ export function createPlayerView(sessionId: string, isLocal = false): PlayerView
     chargeAim: 0,
     local: isLocal,
     mechId: DEFAULT_MECH,
-    heldVisualId: "bow00",
+    heldVisualId: "automaticRifle00",
     skinTint: skinTint(DEFAULT_SKIN_COLOR),
     shirtTint: shirtTint(DEFAULT_SHIRT_COLOR),
     bodyArmorId: DEFAULT_BODY_ARMOR,
@@ -394,13 +394,13 @@ function layoutMechWeapon(sprite: Sprite, visualId: string): void {
   const height = mechWeaponDisplayHeight(visualId);
   sprite.height = height;
   sprite.width = height * (texW / texH);
-  sprite.anchor.set(0.5, visualId.includes("sword") ? SABER_GRIP_ANCHOR : WEAPON_GRIP_ANCHOR);
+  sprite.anchor.set(0.5, visualId.includes("beamSaber") ? SABER_GRIP_ANCHOR : WEAPON_GRIP_ANCHOR);
   sprite.position.set(0, 0);
   sprite.rotation = 0;
 }
 
 function isSaberVisual(visualId: string): boolean {
-  return visualId.includes("sword");
+  return visualId.includes("beamSaber");
 }
 
 function heldPose(visualId: string): { heldScale: number; idleAngleOffsetDeg: number } {

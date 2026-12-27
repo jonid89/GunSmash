@@ -11,14 +11,14 @@ import { flashShopWeapon } from "./shop";
 
 export type SelectedBuilding = (typeof BuildingType)[keyof typeof BuildingType];
 export type HotbarMode = "BUILDINGS" | "WEAPONS";
-export type ActiveTool = "PICKAXE" | "BOW" | "SWORD" | "HAMMER" | "FIREBALL" | "SPEAR" | "STAFF" | "POTION";
+export type ActiveTool = "PICKAXE" | "AUTOMATIC_RIFLE" | "BEAM_SABER" | "HAMMER" | "BAZOOKA" | "SPEAR" | "SNIPER" | "POTION";
 
 type SelectionListener = (type: SelectedBuilding) => void;
 
 const listeners = new Set<SelectionListener>();
 let selectedType: SelectedBuilding = BuildingType.CASTLE;
 let hotbarMode: HotbarMode = "WEAPONS";
-let activeTool: ActiveTool = "BOW";
+let activeTool: ActiveTool = "AUTOMATIC_RIFLE";
 let swordOwned = true;
 let bowOwned = true;
 let hammerOwned = false;
@@ -36,12 +36,12 @@ let weaponLevelsReady = false;
 
 const weaponLevels: Record<string, number> = {
   pickaxe: 1,
-  bow: 1,
-  sword: 1,
+  automaticRifle: 1,
+  beamSaber: 1,
   hammer: 1,
-  fireball: 1,
+  bazooka: 1,
   spear: 1,
-  staff: 1,
+  sniper: 1,
 };
 
 export function getSelectedBuilding(): SelectedBuilding {
@@ -88,6 +88,19 @@ export function getActiveTool(): ActiveTool {
   return activeTool;
 }
 
+export function activeToolWeaponId(tool: ActiveTool = activeTool): string {
+  if (tool === "POTION") {
+    return "potion";
+  }
+  if (tool === "AUTOMATIC_RIFLE") {
+    return "automaticRifle";
+  }
+  if (tool === "BEAM_SABER") {
+    return "beamSaber";
+  }
+  return tool.toLowerCase();
+}
+
 export function swordUnlocked(): boolean {
   return swordOwned;
 }
@@ -113,25 +126,25 @@ export function staffUnlocked(): boolean {
 }
 
 export function setActiveTool(tool: ActiveTool): void {
-  if (tool === "SWORD" && !swordUnlocked()) {
+  if (tool === "BEAM_SABER" && !swordUnlocked()) {
     return;
   }
-  if (tool === "BOW" && !bowUnlocked()) {
+  if (tool === "AUTOMATIC_RIFLE" && !bowUnlocked()) {
     return;
   }
   if (tool === "HAMMER" && !hammerUnlocked()) {
     return;
   }
-  if (tool === "FIREBALL" && !fireballUnlocked()) {
+  if (tool === "BAZOOKA" && !fireballUnlocked()) {
     return;
   }
   if (tool === "SPEAR" && !spearUnlocked()) {
     return;
   }
-  if (tool === "STAFF" && !staffUnlocked()) {
+  if (tool === "SNIPER" && !staffUnlocked()) {
     return;
   }
-  if (toolComingSoon(tool.toLowerCase())) {
+  if (toolComingSoon(activeToolWeaponId(tool))) {
     return;
   }
   if (tool === "POTION" && potionCount <= 0) {
@@ -149,12 +162,12 @@ export function setActiveTool(tool: ActiveTool): void {
 export function setSwordUnlocked(unlocked: boolean): void {
   const gained = unlocked && !swordOwned;
   swordOwned = unlocked;
-  if (activeTool === "SWORD" && !swordOwned) {
-    activeTool = "BOW";
+  if (activeTool === "BEAM_SABER" && !swordOwned) {
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
-    flashWeaponGain("sword");
+    flashWeaponGain("beamSaber");
   }
 }
 
@@ -174,12 +187,12 @@ export function setCastleOwned(owned: boolean): void {
 export function setBowUnlocked(unlocked: boolean): void {
   const gained = unlocked && !bowOwned;
   bowOwned = unlocked;
-  if (activeTool === "BOW" && !bowOwned) {
-    activeTool = "BOW";
+  if (activeTool === "AUTOMATIC_RIFLE" && !bowOwned) {
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
-    flashWeaponGain("bow");
+    flashWeaponGain("automaticRifle");
   }
 }
 
@@ -187,7 +200,7 @@ export function setHammerUnlocked(unlocked: boolean): void {
   const gained = unlocked && !hammerOwned;
   hammerOwned = unlocked;
   if (activeTool === "HAMMER" && !hammerOwned) {
-    activeTool = "BOW";
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
@@ -198,13 +211,13 @@ export function setHammerUnlocked(unlocked: boolean): void {
 export function setFireballUnlocked(unlocked: boolean): void {
   const gained = unlocked && !fireballOwned;
   fireballOwned = unlocked;
-  if (activeTool === "FIREBALL" && !fireballOwned) {
-    activeTool = "BOW";
+  if (activeTool === "BAZOOKA" && !fireballOwned) {
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
-    flashWeaponGain("fireball");
-    setActiveTool("FIREBALL");
+    flashWeaponGain("bazooka");
+    setActiveTool("BAZOOKA");
   }
 }
 
@@ -212,7 +225,7 @@ export function setSpearUnlocked(unlocked: boolean): void {
   const gained = unlocked && !spearOwned;
   spearOwned = unlocked;
   if (activeTool === "SPEAR" && !spearOwned) {
-    activeTool = "BOW";
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
@@ -223,13 +236,13 @@ export function setSpearUnlocked(unlocked: boolean): void {
 export function setStaffUnlocked(unlocked: boolean): void {
   const gained = unlocked && !staffOwned;
   staffOwned = unlocked;
-  if (activeTool === "STAFF" && !staffOwned) {
-    activeTool = "BOW";
+  if (activeTool === "SNIPER" && !staffOwned) {
+    activeTool = "AUTOMATIC_RIFLE";
   }
   syncHotbarChrome();
   if (gained) {
-    flashWeaponGain("staff");
-    setActiveTool("STAFF");
+    flashWeaponGain("sniper");
+    setActiveTool("SNIPER");
   }
 }
 
@@ -242,7 +255,7 @@ export function setSpecialWeaponShots(nextFireball: number, nextStaff: number): 
 export function setPotionCount(count: number): void {
   potionCount = Math.max(0, Math.round(count));
   if (potionCount <= 0 && activeTool === "POTION") {
-    setActiveTool("BOW");
+    setActiveTool("AUTOMATIC_RIFLE");
     return;
   }
   syncHotbarChrome();
@@ -358,31 +371,31 @@ export function startBuildHotbar(room: Room): () => void {
     }
     const tool = button.dataset.tool;
     if (tool === "pickaxe") {
-      setActiveTool("BOW");
+      setActiveTool("AUTOMATIC_RIFLE");
       return;
     }
-    if (tool === "bow") {
-      setActiveTool("BOW");
+    if (tool === "automaticRifle") {
+      setActiveTool("AUTOMATIC_RIFLE");
       return;
     }
-    if (tool === "sword") {
-      setActiveTool("SWORD");
+    if (tool === "beamSaber") {
+      setActiveTool("BEAM_SABER");
       return;
     }
     if (tool === "hammer") {
       setActiveTool("HAMMER");
       return;
     }
-    if (tool === "fireball") {
-      setActiveTool("FIREBALL");
+    if (tool === "bazooka") {
+      setActiveTool("BAZOOKA");
       return;
     }
     if (tool === "spear") {
       setActiveTool("SPEAR");
       return;
     }
-    if (tool === "staff") {
-      setActiveTool("STAFF");
+    if (tool === "sniper") {
+      setActiveTool("SNIPER");
       return;
     }
     if (tool === "potion") {
@@ -455,11 +468,11 @@ function paintHotbarIcons(): void {
     if (!(canvas instanceof HTMLCanvasElement) || !tool) {
       continue;
     }
-    if (tool === "bow" || tool === "sword" || tool === "fireball" || tool === "staff") {
+    if (tool === "automaticRifle" || tool === "beamSaber" || tool === "bazooka" || tool === "sniper") {
       drawMechWeaponIcon(canvas, tool, 48);
       continue;
     }
-    if (tool === "fireball") {
+    if (tool === "bazooka") {
       drawFireballIcon(canvas, 36);
       continue;
     }
@@ -509,22 +522,22 @@ function syncHotbarChrome(): void {
     if (tool && toolComingSoon(tool)) {
       button.classList.toggle("locked", true);
       button.disabled = true;
-    } else if (tool === "bow") {
+    } else if (tool === "automaticRifle") {
       button.classList.toggle("locked", !bow);
       button.disabled = !bow;
-    } else if (tool === "sword") {
+    } else if (tool === "beamSaber") {
       button.classList.toggle("locked", !sword);
       button.disabled = !sword;
     } else if (tool === "hammer") {
       button.classList.toggle("locked", !hammer);
       button.disabled = !hammer;
-    } else if (tool === "fireball") {
+    } else if (tool === "bazooka") {
       button.classList.toggle("locked", !fireball);
       button.disabled = !fireball;
     } else if (tool === "spear") {
       button.classList.toggle("locked", !spear);
       button.disabled = !spear;
-    } else if (tool === "staff") {
+    } else if (tool === "sniper") {
       button.classList.toggle("locked", !staff);
       button.disabled = !staff;
     }
@@ -537,8 +550,8 @@ function syncHotbarChrome(): void {
       button.classList.toggle("locked", potionCount <= 0);
       button.disabled = potionCount <= 0;
     }
-    if (tool === "fireball" || tool === "staff") {
-      const shots = tool === "fireball" ? fireballShots : staffShots;
+    if (tool === "bazooka" || tool === "sniper") {
+      const shots = tool === "bazooka" ? fireballShots : staffShots;
       const count = button.querySelector(".hotbar-count");
       if (count) {
         count.textContent = `${shots}/${GAME_CONFIG.CONSUMABLES.WEAPON_SHOTS}`;
@@ -548,22 +561,22 @@ function syncHotbarChrome(): void {
     if (levelBadge && tool && isWeaponType(tool)) {
       const owned =
         tool === "pickaxe" ||
-        (tool === "bow" && bow) ||
-        (tool === "sword" && sword) ||
+        (tool === "automaticRifle" && bow) ||
+        (tool === "beamSaber" && sword) ||
         (tool === "hammer" && hammer) ||
-        (tool === "fireball" && fireball) ||
+        (tool === "bazooka" && fireball) ||
         (tool === "spear" && spear) ||
-        (tool === "staff" && staff && !toolComingSoon("staff"));
+        (tool === "sniper" && staff && !toolComingSoon("sniper"));
       levelBadge.textContent = owned ? `Lvl: ${weaponLevels[tool] ?? 1}` : "";
     }
     const selected =
       (tool === "pickaxe" && activeTool === "PICKAXE") ||
-      (tool === "bow" && activeTool === "BOW") ||
-      (tool === "sword" && activeTool === "SWORD") ||
+      (tool === "automaticRifle" && activeTool === "AUTOMATIC_RIFLE") ||
+      (tool === "beamSaber" && activeTool === "BEAM_SABER") ||
       (tool === "hammer" && activeTool === "HAMMER") ||
-      (tool === "fireball" && activeTool === "FIREBALL") ||
+      (tool === "bazooka" && activeTool === "BAZOOKA") ||
       (tool === "spear" && activeTool === "SPEAR") ||
-      (tool === "staff" && activeTool === "STAFF") ||
+      (tool === "sniper" && activeTool === "SNIPER") ||
       (tool === "potion" && activeTool === "POTION");
     button.classList.toggle("selected", selected);
   }

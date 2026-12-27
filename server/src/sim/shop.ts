@@ -59,22 +59,22 @@ function canReceive(player: Player, item: ShopItemId): boolean {
   if (shopItemComingSoon(item)) {
     return false;
   }
-  if (item === "bow") {
+  if (item === "automaticRifle") {
     return !player.bowUnlocked;
   }
-  if (item === "sword") {
+  if (item === "beamSaber") {
     return !player.swordUnlocked;
   }
   if (item === "hammer") {
     return !player.hammerUnlocked;
   }
-  if (item === "fireball") {
+  if (item === "bazooka") {
     return !player.fireballUnlocked;
   }
   if (item === "spear") {
     return !player.spearUnlocked;
   }
-  if (item === "staff") {
+  if (item === "sniper") {
     return !player.staffUnlocked;
   }
   if (item === "armor") {
@@ -95,11 +95,11 @@ function charge(player: Player, item: ShopItemId): void {
 }
 
 function applyItem(player: Player, item: ShopItemId): void {
-  if (item === "bow") {
+  if (item === "automaticRifle") {
     player.bowUnlocked = true;
     return;
   }
-  if (item === "sword") {
+  if (item === "beamSaber") {
     player.swordUnlocked = true;
     return;
   }
@@ -107,7 +107,7 @@ function applyItem(player: Player, item: ShopItemId): void {
     player.hammerUnlocked = true;
     return;
   }
-  if (item === "fireball") {
+  if (item === "bazooka") {
     player.fireballUnlocked = true;
     return;
   }
@@ -115,7 +115,7 @@ function applyItem(player: Player, item: ShopItemId): void {
     player.spearUnlocked = true;
     return;
   }
-  if (item === "staff") {
+  if (item === "sniper") {
     player.staffUnlocked = true;
     return;
   }
@@ -161,6 +161,10 @@ function parseShopItem(payload: unknown): ShopItemId | undefined {
 }
 
 function namedItem(value: string): ShopItemId | undefined {
-  const id = value.trim().toLowerCase();
-  return isShopItemId(id) ? id : undefined;
+  const id = value.trim();
+  if (isShopItemId(id)) {
+    return id;
+  }
+  const lower = id.toLowerCase();
+  return isShopItemId(lower) ? lower : undefined;
 }

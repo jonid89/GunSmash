@@ -286,22 +286,22 @@ function addPlayer(world: WorldBind, player: PlayerLike, sessionId: string): voi
   listenFields(bind, player, PLAYER_HUD_FIELDS, () => {
     events.onLocalPlayerHud(player, player.hp ?? 0);
     if (!lastSword && player.swordUnlocked) {
-      events.onShopBuy("sword", sessionId);
+      events.onShopBuy("beamSaber", sessionId);
     }
     if (!lastBow && player.bowUnlocked) {
-      events.onShopBuy("bow", sessionId);
+      events.onShopBuy("automaticRifle", sessionId);
     }
     if (!lastHammer && player.hammerUnlocked) {
       events.onShopBuy("hammer", sessionId);
     }
     if (!lastFireball && player.fireballUnlocked) {
-      events.onShopBuy("fireball", sessionId);
+      events.onShopBuy("bazooka", sessionId);
     }
     if (!lastSpear && player.spearUnlocked) {
       events.onShopBuy("spear", sessionId);
     }
     if (!lastStaff && player.staffUnlocked) {
-      events.onShopBuy("staff", sessionId);
+      events.onShopBuy("sniper", sessionId);
     }
     if (!lastArmor && player.armorUnlocked) {
       events.onShopBuy("armor", sessionId);

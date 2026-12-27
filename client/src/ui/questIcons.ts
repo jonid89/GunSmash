@@ -115,7 +115,7 @@ function paintQuestCanvas(canvas: HTMLCanvasElement, visual: Exclude<QuestVisual
   }
   stamp(ctx, "zombiePuker_puke.png", size * 0.5, size * 0.62, size * 0.7, PALETTE.fx.deathSplash);
   stamp(ctx, "zombieNormal_head.png", size * 0.5, size * 0.28, size * 0.55, PALETTE.zombie.skin);
-  stamp(ctx, lookupWeaponVisual("sword00").frame, size * 0.52, size * 0.5, size * 0.78, undefined, -0.7);
+  stamp(ctx, lookupWeaponVisual("beamSaber00").frame, size * 0.52, size * 0.5, size * 0.78, undefined, -0.7);
 }
 
 function stamp(

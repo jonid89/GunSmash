@@ -90,10 +90,10 @@ export function playerSpeedUntil(state: GameState, sessionId: string): number {
 
 export function playerSpecialShots(state: GameState, sessionId: string, weapon: string): number {
   const buff = state.buffs.get(sessionId);
-  if (weapon === "fireball") {
+  if (weapon === "bazooka") {
     return buff?.fireballShots ?? 0;
   }
-  if (weapon === "staff") {
+  if (weapon === "sniper") {
     return buff?.staffShots ?? 0;
   }
   return 0;
@@ -101,7 +101,7 @@ export function playerSpecialShots(state: GameState, sessionId: string, weapon: 
 
 export function consumeSpecialShot(state: GameState, sessionId: string, player: Player, weapon: string): boolean {
   const buff = ensurePlayerBuff(state, sessionId);
-  if (weapon === "fireball") {
+  if (weapon === "bazooka") {
     if (buff.fireballShots <= 0) {
       player.fireballUnlocked = false;
       return false;
@@ -109,13 +109,13 @@ export function consumeSpecialShot(state: GameState, sessionId: string, player: 
     buff.fireballShots -= 1;
     if (buff.fireballShots <= 0) {
       player.fireballUnlocked = false;
-      if (player.weapon === "fireball") {
-        player.weapon = "bow";
+      if (player.weapon === "bazooka") {
+        player.weapon = "automaticRifle";
       }
     }
     return true;
   }
-  if (weapon === "staff") {
+  if (weapon === "sniper") {
     if (buff.staffShots <= 0) {
       player.staffUnlocked = false;
       return false;
@@ -123,8 +123,8 @@ export function consumeSpecialShot(state: GameState, sessionId: string, player: 
     buff.staffShots -= 1;
     if (buff.staffShots <= 0) {
       player.staffUnlocked = false;
-      if (player.weapon === "staff") {
-        player.weapon = "bow";
+      if (player.weapon === "sniper") {
+        player.weapon = "automaticRifle";
       }
     }
     return true;
@@ -136,8 +136,8 @@ export function clearPlayerBuffs(state: GameState, sessionId: string, player: Pl
   player.shield = 0;
   player.fireballUnlocked = false;
   player.staffUnlocked = false;
-  if (player.weapon === "fireball" || player.weapon === "staff") {
-    player.weapon = "bow";
+  if (player.weapon === "bazooka" || player.weapon === "sniper") {
+    player.weapon = "automaticRifle";
   }
   const buff = ensurePlayerBuff(state, sessionId);
   buff.speedUntil = 0;
@@ -183,7 +183,7 @@ function applyConsumable(
     }
     buff.fireballShots = CONSUMABLES.WEAPON_SHOTS;
     player.fireballUnlocked = true;
-    player.weapon = "fireball";
+    player.weapon = "bazooka";
     return true;
   }
   if (kind === CONSUMABLE_KIND.SNIPER) {
@@ -193,7 +193,7 @@ function applyConsumable(
     }
     buff.staffShots = CONSUMABLES.WEAPON_SHOTS;
     player.staffUnlocked = true;
-    player.weapon = "staff";
+    player.weapon = "sniper";
     return true;
   }
   return false;

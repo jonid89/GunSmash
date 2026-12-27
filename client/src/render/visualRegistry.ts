@@ -50,25 +50,25 @@ const PILOT_FILES: Record<MechId, string> = {
 };
 
 const MECH_WEAPON_FILES: Record<string, string> = {
-  bow: "weapon_rifle.png",
-  bow00: "weapon_rifle.png",
-  sword: "weapon_saber_equipped.png",
-  sword00: "weapon_saber_equipped.png",
-  fireball: "weapon_bazooka.png",
-  fireball00: "weapon_bazooka.png",
-  staff: "weapon_sniper.png",
-  staff00: "weapon_sniper.png",
+  automaticRifle: "weapon_rifle.png",
+  automaticRifle00: "weapon_rifle.png",
+  beamSaber: "weapon_saber_equipped.png",
+  beamSaber00: "weapon_saber_equipped.png",
+  bazooka: "weapon_bazooka.png",
+  bazooka00: "weapon_bazooka.png",
+  sniper: "weapon_sniper.png",
+  sniper00: "weapon_sniper.png",
 };
 
 const MECH_WEAPON_SIDE_FILES: Record<string, string> = {
-  bow: "weapon_rifle_side.png",
-  bow00: "weapon_rifle_side.png",
-  sword: "weapon_saber_side.png",
-  sword00: "weapon_saber_side.png",
-  fireball: "weapon_bazooka_side.png",
-  fireball00: "weapon_bazooka_side.png",
-  staff: "weapon_sniper_side.png",
-  staff00: "weapon_sniper_side.png",
+  automaticRifle: "weapon_rifle_side.png",
+  automaticRifle00: "weapon_rifle_side.png",
+  beamSaber: "weapon_saber_side.png",
+  beamSaber00: "weapon_saber_side.png",
+  bazooka: "weapon_bazooka_side.png",
+  bazooka00: "weapon_bazooka_side.png",
+  sniper: "weapon_sniper_side.png",
+  sniper00: "weapon_sniper_side.png",
 };
 
 export type BuildingVisual = {
@@ -291,12 +291,12 @@ const FALLBACK_WEAPON: WeaponVisual = { size: 32, frame: "sword.png" };
 
 const WEAPON_VISUALS: Record<string, WeaponVisual> = {
   pickaxe00: { size: 24, frame: "pickaxe.png" },
-  bow00: { size: 24, frame: "bow.png" },
-  sword00: { size: 36, frame: "sword.png" },
+  automaticRifle00: { size: 24, frame: "bow.png" },
+  beamSaber00: { size: 36, frame: "sword.png" },
   hammer00: { size: 26, frame: "hammer.png" },
-  fireball00: { size: 32, frame: "fireball_weapon.png" },
+  bazooka00: { size: 32, frame: "fireball_weapon.png" },
   spear00: { size: 32, frame: "spear.png" },
-  staff00: { size: 26, frame: "lightning_staff.png" },
+  sniper00: { size: 26, frame: "lightning_staff.png" },
   potion00: { size: 22, frame: "health_potion.png" },
   arrow00: { size: 22, frame: "arrow.png" },
 };

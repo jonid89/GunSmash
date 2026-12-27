@@ -40,16 +40,16 @@ function weaponOwned(player: Player, weapon: WeaponType): boolean {
   if (weapon === "pickaxe") {
     return true;
   }
-  if (weapon === "bow") {
+  if (weapon === "automaticRifle") {
     return player.bowUnlocked;
   }
-  if (weapon === "sword") {
+  if (weapon === "beamSaber") {
     return player.swordUnlocked;
   }
   if (weapon === "hammer") {
     return player.hammerUnlocked;
   }
-  if (weapon === "fireball") {
+  if (weapon === "bazooka") {
     return player.fireballUnlocked;
   }
   if (weapon === "spear") {
@@ -63,11 +63,11 @@ function setWeaponLevel(player: Player, weapon: WeaponType, level: number): void
     player.pickaxeLevel = level;
     return;
   }
-  if (weapon === "bow") {
+  if (weapon === "automaticRifle") {
     player.bowLevel = level;
     return;
   }
-  if (weapon === "sword") {
+  if (weapon === "beamSaber") {
     player.swordLevel = level;
     return;
   }
@@ -75,7 +75,7 @@ function setWeaponLevel(player: Player, weapon: WeaponType, level: number): void
     player.hammerLevel = level;
     return;
   }
-  if (weapon === "fireball") {
+  if (weapon === "bazooka") {
     player.fireballLevel = level;
     return;
   }
@@ -101,6 +101,10 @@ function parseWeapon(payload: unknown): WeaponType | undefined {
 }
 
 function namedWeapon(value: string): WeaponType | undefined {
-  const id = value.trim().toLowerCase();
-  return isWeaponType(id) ? id : undefined;
+  const id = value.trim();
+  if (isWeaponType(id)) {
+    return id;
+  }
+  const lower = id.toLowerCase();
+  return isWeaponType(lower) ? lower : undefined;
 }

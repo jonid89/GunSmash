@@ -257,19 +257,19 @@ export function predictLocalCombat(
   }
   if (input.isShooting) {
     if (
-      (input.weapon === "bow" && !player.bowUnlocked) ||
-      (input.weapon === "fireball" && !player.fireballUnlocked) ||
-      (input.weapon === "staff" && !player.staffUnlocked)
+      (input.weapon === "automaticRifle" && !player.bowUnlocked) ||
+      (input.weapon === "bazooka" && !player.fireballUnlocked) ||
+      (input.weapon === "sniper" && !player.staffUnlocked)
     ) {
       return;
     }
     const buff = room.state.buffs?.get(room.sessionId) as
       | { fireballShots?: number; staffShots?: number }
       | undefined;
-    if (input.weapon === "fireball" && (buff?.fireballShots ?? 0) <= 0) {
+    if (input.weapon === "bazooka" && (buff?.fireballShots ?? 0) <= 0) {
       return;
     }
-    if (input.weapon === "staff" && (buff?.staffShots ?? 0) <= 0) {
+    if (input.weapon === "sniper" && (buff?.staffShots ?? 0) <= 0) {
       return;
     }
     if (!isWeaponType(input.weapon)) {
@@ -318,9 +318,9 @@ export function predictLocalCombat(
       x,
       y,
       aim: input.aim,
-      weapon: weapon === "pickaxe" || weapon === "sword" || weapon === "hammer" || weapon === "spear" || weapon === "potion"
+      weapon: weapon === "pickaxe" || weapon === "beamSaber" || weapon === "hammer" || weapon === "spear" || weapon === "potion"
         ? weapon
-        : "sword",
+        : "beamSaber",
     };
     spawnMeleeSwing(fx, swing);
     if (swing.weapon !== "spear") {
@@ -335,7 +335,7 @@ export function predictLocalCombat(
 
 function coneFromWeapon(id: string | undefined): number {
   if (!id || !isWeaponType(id)) {
-    return weaponConeRad(GAME_CONFIG.WEAPONS.sword.cone);
+    return weaponConeRad(GAME_CONFIG.WEAPONS.beamSaber.cone);
   }
   return weaponConeRad(GAME_CONFIG.WEAPONS[id].cone);
 }
@@ -431,11 +431,11 @@ function playerShotOrigin(shot: ShotEvent): { x: number; y: number } {
 function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
   const origin = playerShotOrigin(shot);
   const aimed = { ...shot, x: origin.x, y: origin.y };
-  if (shot.weapon === "staff") {
+  if (shot.weapon === "sniper") {
     spawnBeam(fx, aimed, 0x7dd3fc);
     return;
   }
-  if (shot.weapon === "fireball") {
+  if (shot.weapon === "bazooka") {
     const view = findPlayerView(shot.sessionId) ?? closestPlayerView(shot.x, shot.y, 64);
     if (view) {
       aimHeldWeaponAt(view, shot.aim);
@@ -450,7 +450,7 @@ function spawnPlayerShot(fx: Container, shot: ShotEvent): void {
       PALETTE.fx.fireballFire,
       fireballTravelMs(origin.x, origin.y, shot.endX, shot.endY),
       () => {
-        spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.fireball.aoeRadius);
+        spawnAoeBurst(fx, shot.endX, shot.endY, GAME_CONFIG.WEAPONS.bazooka.aoeRadius);
       },
     );
     return;

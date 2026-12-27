@@ -10,18 +10,18 @@ export const MECH_AIM = {
 } as const;
 
 export function isRangedWeapon(weapon: string | undefined): boolean {
-  return weapon === "bow" || weapon === "staff" || weapon === "fireball";
+  return weapon === "automaticRifle" || weapon === "sniper" || weapon === "bazooka";
 }
 
 export function mechWeaponDisplayHeight(visualId: string | undefined): number {
   const id = visualId ?? "";
-  if (id.includes("staff")) {
+  if (id.includes("sniper")) {
     return 46;
   }
-  if (id.includes("fireball")) {
+  if (id.includes("bazooka")) {
     return 38;
   }
-  if (id.includes("sword")) {
+  if (id.includes("beamSaber")) {
     return 40;
   }
   return 42;
@@ -33,10 +33,10 @@ export function weaponMuzzleWorld(
   aim: number,
   weapon: string | undefined,
 ): { x: number; y: number } {
-  const visualId = weapon ?? "bow";
+  const visualId = weapon ?? "automaticRifle";
   const height = mechWeaponDisplayHeight(visualId);
-  const grip = visualId.includes("sword") ? MECH_AIM.saberGripAnchor : MECH_AIM.gripAnchor;
-  const forward = visualId.includes("sword") ? MECH_AIM.saberForward : MECH_AIM.weaponForward;
+  const grip = visualId.includes("beamSaber") ? MECH_AIM.saberGripAnchor : MECH_AIM.gripAnchor;
+  const forward = visualId.includes("beamSaber") ? MECH_AIM.saberForward : MECH_AIM.weaponForward;
   const tipX = MECH_AIM.handX;
   const tipY = MECH_AIM.handY - forward - grip * height;
   const rotation = aim + MECH_AIM.facingOffset;

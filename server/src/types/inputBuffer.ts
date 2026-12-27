@@ -9,7 +9,7 @@ export type StoredInput = {
   isHarvesting: boolean;
   isMelee: boolean;
   isUsingPotion: boolean;
-  weapon: "pickaxe" | "bow" | "sword" | "hammer" | "fireball" | "spear" | "staff";
+  weapon: "pickaxe" | "automaticRifle" | "beamSaber" | "hammer" | "bazooka" | "spear" | "sniper";
   buildIntent?: BuildIntent;
   sellIntent?: SellIntent;
   upgradeIntent?: UpgradeIntent;

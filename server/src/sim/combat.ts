@@ -76,15 +76,15 @@ export function resolveHitscan(
     }
     const weapon = input?.weapon ?? player.weapon;
 
-    if (weapon === WeaponType.FIREBALL) {
+    if (weapon === WeaponType.BAZOOKA) {
       if (!player.fireballUnlocked) {
         continue;
       }
-      if (!consumeSpecialShot(state, sessionId, player, WeaponType.FIREBALL)) {
+      if (!consumeSpecialShot(state, sessionId, player, WeaponType.BAZOOKA)) {
         continue;
       }
-      const fireball = weaponStats(WeaponType.FIREBALL, playerWeaponLevel(player, WeaponType.FIREBALL));
-      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.FIREBALL);
+      const fireball = weaponStats(WeaponType.BAZOOKA, playerWeaponLevel(player, WeaponType.BAZOOKA));
+      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.BAZOOKA);
       const hit = firstTargetInAim(
         state,
         hash,
@@ -99,9 +99,9 @@ export function resolveHitscan(
       const endX = impact.x;
       const endY = impact.y;
       if (hit) {
-        damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.FIREBALL);
+        damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA);
       }
-      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen, lastHitBy, lastHitWeapon, WeaponType.FIREBALL);
+      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA);
       cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
         sessionId,
@@ -110,20 +110,20 @@ export function resolveHitscan(
         aim: player.aim,
         endX,
         endY,
-        weapon: WeaponType.FIREBALL,
+        weapon: WeaponType.BAZOOKA,
       });
       continue;
     }
 
-    if (weapon === WeaponType.STAFF) {
+    if (weapon === WeaponType.SNIPER) {
       if (!player.staffUnlocked) {
         continue;
       }
-      if (!consumeSpecialShot(state, sessionId, player, WeaponType.STAFF)) {
+      if (!consumeSpecialShot(state, sessionId, player, WeaponType.SNIPER)) {
         continue;
       }
-      const staff = weaponStats(WeaponType.STAFF, playerWeaponLevel(player, WeaponType.STAFF));
-      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.STAFF);
+      const staff = weaponStats(WeaponType.SNIPER, playerWeaponLevel(player, WeaponType.SNIPER));
+      const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.SNIPER);
       const hit = firstTargetInAim(
         state,
         hash,
@@ -139,7 +139,7 @@ export function resolveHitscan(
       const endY = impact.y;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
-        damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.STAFF);
+        damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.SNIPER);
         if (hit.kind === "zombie") {
           chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount ?? 0, staff.chainRange ?? 0, staff.damage, killCtx));
         }
@@ -152,7 +152,7 @@ export function resolveHitscan(
         aim: player.aim,
         endX,
         endY,
-        weapon: WeaponType.STAFF,
+        weapon: WeaponType.SNIPER,
       };
       if (chain.length > 0) {
         shot.chain = chain;
@@ -164,8 +164,8 @@ export function resolveHitscan(
     if (!player.bowUnlocked) {
       continue;
     }
-    const bow = weaponStats(WeaponType.BOW, playerWeaponLevel(player, WeaponType.BOW));
-    const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.BOW);
+    const bow = weaponStats(WeaponType.AUTOMATIC_RIFLE, playerWeaponLevel(player, WeaponType.AUTOMATIC_RIFLE));
+    const muzzle = weaponMuzzleWorld(player.x, player.y, player.aim, WeaponType.AUTOMATIC_RIFLE);
     const hit = firstTargetInAim(
       state,
       hash,
@@ -177,7 +177,7 @@ export function resolveHitscan(
       muzzle,
     );
     if (hit) {
-      damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.BOW);
+      damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.AUTOMATIC_RIFLE);
     }
     const impact = shotImpact(muzzle, player.aim, bow.range, hit);
     const endX = impact.x;
@@ -190,7 +190,7 @@ export function resolveHitscan(
       aim: player.aim,
       endX,
       endY,
-      weapon: WeaponType.BOW,
+      weapon: WeaponType.AUTOMATIC_RIFLE,
     });
   }
 
@@ -271,16 +271,16 @@ export function resolveMelee(
     if (!player.swordUnlocked) {
       continue;
     }
-    const sword = weaponStats(WeaponType.SWORD, playerWeaponLevel(player, WeaponType.SWORD));
+    const sword = weaponStats(WeaponType.BEAM_SABER, playerWeaponLevel(player, WeaponType.BEAM_SABER));
     hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
-    hitPlayersInCone(state, sessionId, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx.godMode, killCtx.regen, lastHitBy, lastHitWeapon, WeaponType.SWORD);
+    hitPlayersInCone(state, sessionId, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx.godMode, killCtx.regen, lastHitBy, lastHitWeapon, WeaponType.BEAM_SABER);
     cooldowns.set(sessionId, sword.cooldown / 1000);
     swings.push({
       sessionId,
       x: player.x,
       y: player.y,
       aim: player.aim,
-      weapon: WeaponType.SWORD,
+      weapon: WeaponType.BEAM_SABER,
     });
   }
 

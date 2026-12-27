@@ -33,7 +33,7 @@ const LOOK_RARITY_TINTS = [
   PALETTE.buildings.ribbon.blue,
   PALETTE.buildings.ribbon.purple,
 ] as const;
-const WEAPON_ORDER = ["pickaxe", "sword", "bow", "hammer", "spear", "fireball", "staff"] as const;
+const WEAPON_ORDER = ["pickaxe", "beamSaber", "automaticRifle", "hammer", "spear", "bazooka", "sniper"] as const;
 const discoveredLevels = new Map<string, number>();
 const discoveredZombies = new Set<number>();
 const expandedTypes = new Set<string>();
@@ -344,16 +344,16 @@ function renderWeapons(content: HTMLElement): void {
     if (!def) {
       continue;
     }
-    if (id === "sword" && !getSwordUnlocked()) {
+    if (id === "beamSaber" && !getSwordUnlocked()) {
       continue;
     }
-    if (id === "bow" && !getBowUnlocked()) {
+    if (id === "automaticRifle" && !getBowUnlocked()) {
       continue;
     }
     if (id === "hammer" && !getHammerUnlocked()) {
       continue;
     }
-    if (id === "fireball" && !getFireballUnlocked()) {
+    if (id === "bazooka" && !getFireballUnlocked()) {
       continue;
     }
     if (id === "spear" && !getSpearUnlocked()) {
@@ -635,7 +635,7 @@ export async function paintLook(
     sprite.tint = visual.tint ?? 0xffffff;
   } else {
     sprite.destroy();
-    if (look.visualId === "fireball00") {
+    if (look.visualId === "bazooka00") {
       drawFireballIcon(canvas, dest);
       return;
     }

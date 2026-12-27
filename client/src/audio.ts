@@ -128,10 +128,10 @@ export function playOwned(id: SfxId, sessionId: string | undefined, localId: str
 }
 
 export function sfxForShot(weapon: string): SfxId {
-  if (weapon === "fireball") {
+  if (weapon === "bazooka") {
     return SFX.fireballShot;
   }
-  if (weapon === "staff") {
+  if (weapon === "sniper") {
     return SFX.staffShot;
   }
   return SFX.arrowShot;

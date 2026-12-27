@@ -58,6 +58,10 @@ export function layoutMinimap(
   const height = width * (GAME_CONFIG.WORLD.MAP.height / GAME_CONFIG.WORLD.MAP.width);
   const marginRem = document.body.classList.contains("mobile-ui") ? MARGIN_REM / 2 : MARGIN_REM;
   const margin = marginRem * root;
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--minimap-width", `${SIZE_REM}rem`);
+  rootStyle.setProperty("--minimap-height", `${SIZE_REM * (GAME_CONFIG.WORLD.MAP.height / GAME_CONFIG.WORLD.MAP.width)}rem`);
+  rootStyle.setProperty("--minimap-margin", `${marginRem}rem`);
   map.scale.set(width / DRAW_WIDTH);
   map.position.set(viewWidth - width - margin, viewHeight - height - margin);
 }
