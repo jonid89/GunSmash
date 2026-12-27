@@ -9,7 +9,7 @@ export const PLAYER = {
   SPRITE_SCALE: 0.65,
   REGEN_PER_SECOND: 0,
   REGEN_DELAY_MS: 5000,
-  DEFAULT_NAME: "Survivor",
+  DEFAULT_NAME: "Pilot",
   NAME_MAX_LENGTH: 16,
 } as const;
 

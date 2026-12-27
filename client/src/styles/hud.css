@@ -577,6 +577,9 @@ body.is-fullscreen #fullscreen-toggle .fullscreen-close,
   font-size: 0.7em;
   line-height: 1.35;
 }
+#auth-privacy[hidden] {
+  display: none;
+}
 #session-status {
   margin: 0;
 }
