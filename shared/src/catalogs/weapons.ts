@@ -95,6 +95,9 @@ export function weaponDisplayName(weapon: string | undefined): string {
   if (weapon === WeaponType.PICKAXE) {
     return "Pickaxe";
   }
+  if (weapon === "tank") {
+    return "Tank";
+  }
   return "Weapon";
 }
 

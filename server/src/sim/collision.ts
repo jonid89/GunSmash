@@ -59,6 +59,7 @@ export function separatePlayer(
   const boxes = nearbyPlayerBlockingBuildingAabbs(state, hash, x, y, extent);
   const capsules = collideWithZombies ? nearbyZombieCapsules(state, hash, x, y, extent) : [];
   appendLivingPlayerCapsules(state, hash, x, y, extent, capsules, excludePlayerId);
+  appendTankCapsules(state, hash, x, y, extent, capsules);
   appendResourceSolids(state, hash, x, y, extent, boxes, capsules);
   const separated = separateAgainst({ x, y, radius, halfLen }, boxes, capsules);
   return separateCapsuleFromMap({ x: separated.x, y: separated.y, radius, halfLen });
@@ -189,6 +190,29 @@ function appendLivingPlayerCapsules(
       y: player.y,
       radius: playerRadius(),
       halfLen: playerHalfLen(),
+    });
+  }
+}
+
+function appendTankCapsules(
+  state: GameState,
+  hash: SpatialHash,
+  x: number,
+  y: number,
+  extent: number,
+  capsules: Capsule[],
+): void {
+  const radius = GAME_CONFIG.TANKS.RADIUS;
+  for (const id of hash.nearbyTankIds(x, y, extent + radius + 8)) {
+    const tank = state.tanks.get(id);
+    if (!tank || tank.hp <= 0) {
+      continue;
+    }
+    capsules.push({
+      x: tank.x,
+      y: tank.y,
+      radius,
+      halfLen: 0,
     });
   }
 }

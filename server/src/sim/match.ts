@@ -5,6 +5,7 @@ import { clearPlayerBuffs, resetConsumables } from "./consumables.js";
 import { clearDeathTimers } from "./death.js";
 import { applyMechStats } from "./mechStats.js";
 import type { SpatialHash } from "./spatialHash.js";
+import { clearTanks, type TankContext } from "./tanks.js";
 
 const MATCH = GAME_CONFIG.MATCH;
 
@@ -30,6 +31,7 @@ export function advanceMatch(
   hash: SpatialHash,
   lastHitBy: Map<string, string>,
   lastHitWeapon: Map<string, string>,
+  tanks: TankContext,
 ): void {
   if (state.matchPhase === 0) {
     beginMatch(state);
@@ -42,10 +44,12 @@ export function advanceMatch(
     state.matchPhase = MATCH.PHASE_RESULTS;
     state.matchEndTime = Date.now() + MATCH.RESULTS_MS;
     state.winnerSessionId = pickWinnerSessionId(state);
+    clearTanks(state, hash, tanks);
     return;
   }
   if (state.matchPhase === MATCH.PHASE_RESULTS) {
     resetMatchPlayers(state, hash, lastHitBy, lastHitWeapon);
+    clearTanks(state, hash, tanks);
     beginMatch(state);
   }
 }

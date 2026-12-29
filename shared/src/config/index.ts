@@ -23,6 +23,7 @@ import { ITEMS, WEAPON_PROGRESSION, WEAPONS } from "./weapons.js";
 import { SFX } from "./sfx.js";
 import { CONSUMABLES } from "./consumables.js";
 import { MATCH } from "./match.js";
+import { TANKS } from "./tanks.js";
 import { DECORATIONS, RESOURCES, VIEW, WORLD } from "./world.js";
 import { MAP_ASTEROIDS, MAP_EARTH, MAP_SHIP, MAP_STATION } from "./map.js";
 import { UI } from "./ui.js";
@@ -38,6 +39,7 @@ export const GAME_CONFIG = {
   },
   VIEW,
   MATCH,
+  TANKS,
   CONSUMABLES,
   PLAYER,
   MECH_SKILLS,

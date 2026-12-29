@@ -33,6 +33,7 @@ import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../s
 import { ensurePlayerBuff, spawnConsumables } from "../sim/consumables.js";
 import { applyMechStats } from "../sim/mechStats.js";
 import { beginMatch } from "../sim/match.js";
+import { setTanksEnabled } from "../sim/tanks.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
 import { GameState } from "../state/GameState.js";
@@ -54,6 +55,7 @@ export class GameRoom extends Room<{ state: GameState }> {
   onCreate(): void {
     this.maxClients = GAME_CONFIG.WORLD.MAX_PLAYERS;
     this.setState(new GameState());
+    this.state.tanksEnabled = true;
     this.state.mapSeed = (Math.random() * 0xffffffff) >>> 0;
     beginWavePhase(this.state, GAME_CONFIG.WAVES.PHASE_DAY);
     beginMatch(this.state);
@@ -147,6 +149,14 @@ export class GameRoom extends Room<{ state: GameState }> {
       }
     });
 
+    this.bindMessage(MESSAGE.TOGGLE_TANKS, (client) => {
+      const player = this.state.players.get(client.sessionId);
+      if (!player) {
+        return;
+      }
+      setTanksEnabled(this.state, this.sim.hash, this.sim.tanks, !this.state.tanksEnabled);
+    });
+
     this.bindMessage(MESSAGE.SET_MECH, (client, message: unknown) => {
       const player = this.state.players.get(client.sessionId);
       if (!player) {
@@ -229,6 +239,7 @@ export class GameRoom extends Room<{ state: GameState }> {
         this.sim.fastMove,
         this.sim.hash,
         this.sim.buildings,
+        this.sim.tanks,
       );
       if (!wipedOwner) {
         return;

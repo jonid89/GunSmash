@@ -1,6 +1,6 @@
 import { GAME_CONFIG, buildingAabb, playerExtent, resourceHashExtent, type Aabb } from "@gunsmash/shared";
 
-export type SpatialKind = "building" | "zombie" | "player" | "resource";
+export type SpatialKind = "building" | "zombie" | "player" | "resource" | "tank";
 
 type HashRecord = {
   id: string;
@@ -132,6 +132,14 @@ export class SpatialHash {
 
   nearbyResourceIds(x: number, y: number, radius: number): string[] {
     return this.nearbyIds("resource", x, y, radius);
+  }
+
+  upsertTank(id: string, x: number, y: number, radius: number): void {
+    this.upsert("tank", id, x, y, this.keysForCircle(x, y, radius), "");
+  }
+
+  nearbyTankIds(x: number, y: number, radius: number): string[] {
+    return this.nearbyIds("tank", x, y, radius);
   }
 
   private upsert(kind: SpatialKind, id: string, x: number, y: number, keys: number[], partyId: string): void {

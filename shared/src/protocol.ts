@@ -22,6 +22,7 @@ export const MESSAGE = {
   UPGRADE_WEAPON: "upgrade_weapon",
   SET_LOOKS: "set_looks",
   SET_MECH: "set_mech",
+  TOGGLE_TANKS: "toggle_tanks",
   CLAIM_QUEST: "claim_quest",
   CLAIM_PARTY_QUEST: "claim_party_quest",
   AUTHENTICATE: "authenticate",
@@ -93,7 +94,7 @@ export type ShotEvent = {
   aim: number;
   endX: number;
   endY: number;
-  weapon: "automaticRifle" | "bazooka" | "sniper";
+  weapon: "automaticRifle" | "bazooka" | "sniper" | "tank";
   chain?: { x: number; y: number }[];
 };
 

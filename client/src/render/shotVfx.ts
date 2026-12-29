@@ -71,6 +71,10 @@ export function listenForShots(room: Room, fx: Container): () => void {
       return;
     }
     spawnPlayerShot(fx, payload);
+    if (payload.weapon === "tank") {
+      playWorld(sfxForShot(payload.weapon), payload.x, payload.y);
+      return;
+    }
     if (!skipLocalFx(room, payload.sessionId, ignoreLocalShotUntil)) {
       playPlayerSwingAt(
         payload.x,
@@ -421,6 +425,9 @@ function spawnPuke(fx: Container, shot: PukeShotEvent): void {
 }
 
 function playerShotOrigin(shot: ShotEvent): { x: number; y: number } {
+  if (shot.weapon === "tank") {
+    return { x: shot.x, y: shot.y };
+  }
   const view = findPlayerView(shot.sessionId) ?? closestPlayerView(shot.x, shot.y, 64);
   if (!view) {
     return { x: shot.x, y: shot.y };

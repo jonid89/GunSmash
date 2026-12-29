@@ -13,6 +13,7 @@ export function offsetToPlantBottom(localBottom: number, scale: number, collisio
 
 let atlasSheet: Spritesheet | undefined;
 const mechTextures = new Map<MechId, Texture>();
+let tankTexture: Texture | undefined;
 const mechPortraits = new Map<MechId, HTMLImageElement>();
 const pilotPortraits = new Map<MechId, HTMLImageElement>();
 const mechWeaponTextures = new Map<string, Texture>();
@@ -336,6 +337,13 @@ export async function loadMechTop(): Promise<void> {
       mechWeaponImages.set(src, await loadPortraitImage(src));
     }),
   );
+  const tank = await Assets.load<Texture>({
+    src: "tank.png",
+    data: { autoGenerateMipmaps: false, scaleMode: "linear" },
+  });
+  tank.source.autoGenerateMipmaps = false;
+  tank.source.scaleMode = "linear";
+  tankTexture = tank;
   await loadVfx();
   await loadMapSprites();
 }
@@ -413,6 +421,10 @@ export function drawMechWeaponIcon(canvas: HTMLCanvasElement, held: string, size
 
 export function mechTopSpriteTexture(mechId?: string): Texture {
   return mechTextures.get(sanitizeMechId(mechId)) ?? mechTextures.get(DEFAULT_MECH) ?? Texture.EMPTY;
+}
+
+export function tankSpriteTexture(): Texture {
+  return tankTexture ?? Texture.EMPTY;
 }
 
 export function drawMechPortrait(canvas: HTMLCanvasElement, size: number, mechId?: string): void {

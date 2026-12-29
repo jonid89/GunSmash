@@ -94,6 +94,17 @@ export function paintCollisionDebug(gfx: Graphics, room: Room): void {
     drawCapsule(gfx, hurt.x, hurt.y, hurt.radius, hurt.halfLen, 0xfb7185, hurt.axis ?? "y");
     drawCapsule(gfx, cap.x, cap.y, cap.radius, cap.halfLen, 0xef4444, cap.axis ?? "y");
   });
+
+  forEachMap(room.state.tanks, (tank: { x?: number; y?: number; hp?: number }) => {
+    if (typeof tank.x !== "number" || typeof tank.y !== "number" || (tank.hp ?? 1) <= 0) {
+      return;
+    }
+    gfx
+      .circle(tank.x, tank.y, GAME_CONFIG.TANKS.HIT_RADIUS)
+      .fill({ color: 0xf59e0b, alpha: FILL })
+      .stroke({ width: 1, color: 0xf59e0b, alpha: STROKE });
+    drawCapsule(gfx, tank.x, tank.y, GAME_CONFIG.TANKS.RADIUS, 0, 0xfbbf24);
+  });
 }
 
 function drawBox(gfx: Graphics, box: Aabb, color: number, strokeWidth = 1): void {

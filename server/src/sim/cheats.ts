@@ -4,6 +4,7 @@ import type { BuildingContext } from "./buildings.js";
 import type { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
 import { endMatchNow } from "./match.js";
+import { clearTanks, spawnTankNow, type TankContext } from "./tanks.js";
 import { addPartyQuestProgress } from "./partyQuests.js";
 import { addLifetime } from "./quests.js";
 
@@ -18,6 +19,7 @@ export function applyCheat(
   fastMove: Set<string>,
   hash: SpatialHash,
   _buildings: BuildingContext,
+  tanks: TankContext,
 ): string | undefined {
   const player = state.players.get(sessionId);
   if (!player?.isAdmin) {
@@ -53,7 +55,8 @@ export function applyCheat(
     addPartyQuestProgress(state, player, "kill_zombies", amount);
     return undefined;
   }
-  if (command === "/clearzombies") {
+  if (command === "/clearzombies" || command === "/cleartanks") {
+    clearTanks(state, hash, tanks);
     const partyId = player.partyId || sessionId;
     const ids: string[] = [];
     state.zombies.forEach((zombie, id) => {
@@ -65,6 +68,10 @@ export function applyCheat(
       state.zombies.delete(id);
       hash.remove(id);
     }
+    return undefined;
+  }
+  if (command === "/spawntank" || command === "/spawnzombie") {
+    spawnTankNow(state, hash, tanks);
     return undefined;
   }
   if (command === "/speed") {

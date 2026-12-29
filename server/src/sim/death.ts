@@ -52,6 +52,10 @@ export function collectPlayerDeaths(
       if (weapon) {
         death.weapon = weapon;
       }
+    } else if (killerId && weapon === "tank") {
+      death.killerSessionId = killerId;
+      death.killerName = "Tank";
+      death.weapon = "tank";
     }
     deaths.push(death);
   }

@@ -6,6 +6,7 @@ import { paintCollisionDebug } from "./collisionDebug";
 import { tickTutorialCues } from "./tutorialCues";
 import { tickTowerShooters } from "./views/BuildingView";
 import { findPlayerView, setLocalHeldVisual, setPlayerMatchFighting, syncPlayerRig, tickPlayerRigs, type PlayerView } from "./views/PlayerView";
+import { tickTankRigs } from "./views/TankView";
 import { getMoveAxes, getPointerAim } from "../input/sample";
 import { setZombieAnimFocus, tickZombieRigs } from "./views/ZombieView";
 import { startBuildPreview } from "./buildPreview";
@@ -43,6 +44,7 @@ export function startSessionLoop(
     tickTutorialCues(now);
     setLocalHeldVisual(heldVisualId(activeToolWeaponId()));
     tickZombieRigs(now, app.ticker.deltaMS);
+    tickTankRigs(now);
     const local = room.state.players.get(room.sessionId) as
       | { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number; mech?: string }
       | undefined;
@@ -81,6 +83,7 @@ export function startSessionLoop(
       ...(partyId ? { partyId } : {}),
       players: iterateMap(room.state.players),
       buildings: iterateMap(room.state.buildings),
+      tanks: iterateMap(room.state.tanks),
       revealOpponents:
         ((room.state.buffs?.get(room.sessionId) as { radarUntil?: number } | undefined)?.radarUntil ?? 0) > Date.now(),
     };
@@ -149,6 +152,17 @@ function separateLocalFromPlayers(
       const resolved = resolveCapsuleCapsule(
         { x: nextX, y: nextY, radius, halfLen },
         { x: other.x, y: other.y, radius, halfLen },
+      );
+      nextX = resolved.x;
+      nextY = resolved.y;
+    }
+    for (const [, tank] of iterateMap<{ x?: number; y?: number; hp?: number }>(room.state.tanks)) {
+      if ((tank.hp ?? 1) <= 0 || typeof tank.x !== "number" || typeof tank.y !== "number") {
+        continue;
+      }
+      const resolved = resolveCapsuleCapsule(
+        { x: nextX, y: nextY, radius, halfLen },
+        { x: tank.x, y: tank.y, radius: GAME_CONFIG.TANKS.RADIUS, halfLen: 0 },
       );
       nextX = resolved.x;
       nextY = resolved.y;

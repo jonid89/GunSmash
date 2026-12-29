@@ -29,6 +29,7 @@ import {
 } from "../render/consumableView";
 import { plantMap } from "../render/mapView";
 import { beginNearbyZombieAttacks, createZombieView, destroyZombieView, playBoomerDeath, playZombieDeath, playZombieHurt, setZombieViewId, syncZombieRig, type ZombieView } from "../render/views/ZombieView";
+import { createTankView, destroyTankView, playTankDeath, playTankHurt, setTankHealthBar, syncTankRig, type TankView } from "../render/views/TankView";
 import { createBuildingView, registerTowerShooter, setBuildingAppearance, setBuildingHealthBar, setCastleUpgradeDot, unregisterTowerShooter, type BuildingView } from "../render/views/BuildingView";
 import { setPlantDepth } from "../render/depth";
 
@@ -54,12 +55,14 @@ type WorldBind = {
   events: WorldEvents;
   playerViews: Map<string, PlayerView>;
   zombieViews: Map<string, ZombieView>;
+  tankViews: Map<string, TankView>;
   buildingViews: Map<string, BuildingView>;
   consumableViews: Map<string, ConsumableView>;
   buildingsReady: { value: boolean };
 };
 
 type ConsumableLike = { kind?: string; x: number; y: number; available?: boolean };
+type TankLike = { x: number; y: number; aim?: number; hp?: number };
 
 let lastSeenMatchPhase = 0;
 let suppressCombatFxUntil = 0;
@@ -86,7 +89,8 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   const zombies = callbacks(room.state).zombies;
   const buildings = callbacks(room.state).buildings;
   const consumables = callbacks(room.state).consumables;
-  if (!players || !zombies || !buildings || !consumables) {
+  const tanks = callbacks(room.state).tanks;
+  if (!players || !zombies || !buildings || !consumables || !tanks) {
     throw new Error("GameState maps are missing");
   }
 
@@ -98,6 +102,7 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
     events: createWorldEvents(room),
     playerViews: new Map(),
     zombieViews: new Map(),
+    tankViews: new Map(),
     buildingViews: new Map(),
     consumableViews: new Map(),
     buildingsReady: { value: false },
@@ -110,6 +115,7 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
 
   bindPlayers(world, players);
   bindZombies(world, zombies);
+  bindTanks(world, tanks);
   bindBuildings(world, buildings);
   bindConsumables(world, consumables);
   plantStars(world);
@@ -120,6 +126,9 @@ export function bindWorld(room: Room, layers: WorldLayers): void {
   });
   forEachMap<PosLike & { type?: number; hp?: number }>(room.state.zombies, (zombie, id) => {
     addZombie(world, zombie, id);
+  });
+  forEachMap<TankLike>(room.state.tanks, (tank, id) => {
+    addTank(world, tank, id);
   });
   forEachMap<{ type: string; x: number; y: number; hp?: number; level?: number; ownerId?: string }>(
     room.state.buildings,
@@ -376,6 +385,45 @@ function addZombie(world: WorldBind, zombie: PosLike & { type?: number; hp?: num
     }
     lastHp = hp;
     world.events.refreshZombieCounts();
+  });
+}
+
+function bindTanks(world: WorldBind, tanks: SchemaCollection<TankLike>): void {
+  tanks.onAdd((tank, id) => {
+    addTank(world, tank, id);
+  });
+  tanks.onRemove((_tank, id) => {
+    const view = world.tankViews.get(id);
+    if (!view) {
+      return;
+    }
+    world.tankViews.delete(id);
+    if (combatFxAllowed(world.room)) {
+      playWorld(SFX.playerDeath, view.x, view.y);
+      playTankDeath(world.layers.fx, view.x, view.y);
+    }
+    destroyTankView(view);
+  });
+}
+
+function addTank(world: WorldBind, tank: TankLike, id: string): void {
+  if (world.tankViews.has(id)) {
+    return;
+  }
+  const view = createTankView(tank.x, tank.y, tank.aim ?? 0, tank.hp ?? GAME_CONFIG.TANKS.HP);
+  world.layers.entities.addChild(view.root);
+  world.tankViews.set(id, view);
+  let lastHp = tank.hp ?? GAME_CONFIG.TANKS.HP;
+  listenFields(world.bind, tank, ["x", "y", "aim"], () => {
+    syncTankRig(view, tank.x, tank.y, tank.aim ?? view.aim);
+  });
+  listenFields(world.bind, tank, ["hp"], () => {
+    const hp = tank.hp ?? 0;
+    setTankHealthBar(view, hp);
+    if (hp < lastHp) {
+      playTankHurt(view);
+    }
+    lastHp = hp;
   });
 }
 

@@ -93,6 +93,7 @@
 #quests-toggle,
 #looks-toggle,
 #change-character,
+#tanks-toggle,
 #settings-toggle {
   position: relative;
   display: flex;
@@ -112,7 +113,8 @@
   cursor: pointer;
 }
 #shop-toggle img,
-#change-character img {
+#change-character img,
+#tanks-toggle img {
   display: block;
   width: 1.45rem;
   height: 1.45rem;
@@ -129,6 +131,7 @@
 #quests-toggle.open,
 #looks-toggle.open,
 #change-character.open,
+#tanks-toggle.open,
 #settings-toggle.open {
   background: var(--ui-border, #3f3f46);
 }
@@ -137,8 +140,15 @@
 #quests-toggle:hover,
 #looks-toggle:hover,
 #change-character:hover,
+#tanks-toggle:hover,
 #settings-toggle:hover {
   background: var(--ui-border, #3f3f46);
+}
+#tanks-toggle.off {
+  opacity: 0.42;
+}
+#tanks-toggle.off img {
+  filter: grayscale(1);
 }
 #dock-stack > button[aria-label]::after {
   content: attr(aria-label);

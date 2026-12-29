@@ -134,6 +134,9 @@ export function sfxForShot(weapon: string): SfxId {
   if (weapon === "sniper") {
     return SFX.staffShot;
   }
+  if (weapon === "tank") {
+    return SFX.cannonTowerShot;
+  }
   return SFX.arrowShot;
 }
 

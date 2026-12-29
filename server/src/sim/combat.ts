@@ -36,11 +36,12 @@ import { consumeSpecialShot } from "./consumables.js";
 import { playerCanAct } from "./death.js";
 import { markPlayerDamaged } from "./regen.js";
 import { destroyZombie, type SpecialZombieEvents, type ZombieKillCtx } from "./zombieSpecial.js";
+import { damageTank, type TankContext } from "./tanks.js";
 
 const PLAYER_HIT_RADIUS = GAME_CONFIG.PLAYER.HIT_RADIUS;
 
 type AimHit = {
-  kind: "zombie" | "player";
+  kind: "zombie" | "player" | "tank";
   id: string;
   x: number;
   y: number;
@@ -60,6 +61,7 @@ export function resolveHitscan(
   pendingShots: Set<string>,
   lastHitBy: Map<string, string>,
   lastHitWeapon: Map<string, string>,
+  tanks: TankContext,
 ): ShotEvent[] {
   tickCooldowns(cooldowns);
   const shots: ShotEvent[] = [];
@@ -100,9 +102,9 @@ export function resolveHitscan(
       const endX = impact.x;
       const endY = impact.y;
       if (hit) {
-        damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA);
+        damageTarget(state, sessionId, player, hit, fireball.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA, tanks);
       }
-      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA);
+      applyAoe(state, sessionId, player, hash, hit, endX, endY, fireball.aoeRadius ?? 0, fireball.damage, killCtx, godMode, regen, lastHitBy, lastHitWeapon, WeaponType.BAZOOKA, tanks);
       cooldowns.set(sessionId, fireball.cooldown / 1000);
       shots.push({
         sessionId,
@@ -140,7 +142,7 @@ export function resolveHitscan(
       const endY = impact.y;
       const chain: { x: number; y: number }[] = [];
       if (hit) {
-        damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.SNIPER);
+        damageTarget(state, sessionId, player, hit, staff.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.SNIPER, tanks);
         if (hit.kind === "zombie") {
           chain.push(...chainLightning(state, player, hash, hit.id, hit.x, hit.y, staff.chainCount ?? 0, staff.chainRange ?? 0, staff.damage, killCtx));
         }
@@ -178,7 +180,7 @@ export function resolveHitscan(
       muzzle,
     );
     if (hit) {
-      damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.AUTOMATIC_RIFLE);
+      damageTarget(state, sessionId, player, hit, bow.damage, hash, killCtx, regen, lastHitBy, lastHitWeapon, WeaponType.AUTOMATIC_RIFLE, tanks);
     }
     const impact = shotImpact(muzzle, player.aim, bow.range, hit);
     const endX = impact.x;
@@ -207,6 +209,7 @@ export function resolveMelee(
   pendingMelee: Set<string>,
   lastHitBy: Map<string, string>,
   lastHitWeapon: Map<string, string>,
+  tanks: TankContext,
 ): SwordSwingEvent[] {
   tickCooldowns(cooldowns);
   const swings: SwordSwingEvent[] = [];
@@ -275,6 +278,7 @@ export function resolveMelee(
     const sword = weaponStats(WeaponType.BEAM_SABER, playerWeaponLevel(player, WeaponType.BEAM_SABER));
     hitZombiesInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx);
     hitPlayersInCone(state, sessionId, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, killCtx.godMode, killCtx.regen, lastHitBy, lastHitWeapon, WeaponType.BEAM_SABER);
+    hitTanksInCone(state, player, sword.range, weaponConeRad(sword.cone), sword.damage, hash, tanks);
     cooldowns.set(sessionId, sword.cooldown / 1000);
     swings.push({
       sessionId,
@@ -441,6 +445,7 @@ function applyAoe(
   lastHitBy: Map<string, string>,
   lastHitWeapon: Map<string, string>,
   weapon: string,
+  tanks: TankContext,
 ): void {
   for (const id of hash.nearbyZombieIds(x, y, radius + MAX_HURTBOX_EXTENT)) {
     if (primary?.kind === "zombie" && id === primary.id) {
@@ -467,6 +472,19 @@ function applyAoe(
       continue;
     }
     damagePlayer(other, id, attackerId, mechDamage(player.mech, damage), godMode, regen, lastHitBy, lastHitWeapon, weapon);
+  }
+  for (const id of hash.nearbyTankIds(x, y, radius + GAME_CONFIG.TANKS.HIT_RADIUS)) {
+    if (primary?.kind === "tank" && id === primary.id) {
+      continue;
+    }
+    const tank = state.tanks.get(id);
+    if (!tank || tank.hp <= 0) {
+      continue;
+    }
+    if (Math.hypot(tank.x - x, tank.y - y) > radius + GAME_CONFIG.TANKS.HIT_RADIUS) {
+      continue;
+    }
+    damageTank(state, hash, tanks, id, mechDamage(player.mech, damage));
   }
 }
 
@@ -580,6 +598,24 @@ function firstTargetInAim(
     closest = { kind: "player", id, x: originX + dirX * t, y: originY + dirY * t };
   }
 
+  for (const id of hash.nearbyTankIds(originX, originY, range + GAME_CONFIG.TANKS.HIT_RADIUS)) {
+    const tank = state.tanks.get(id);
+    if (!tank || tank.hp <= 0) {
+      continue;
+    }
+    const t = rayHitsCapsule(originX, originY, dirX, dirY, range, {
+      x: tank.x,
+      y: tank.y,
+      radius: GAME_CONFIG.TANKS.HIT_RADIUS,
+      halfLen: 0,
+    });
+    if (t === undefined || t >= closestT) {
+      continue;
+    }
+    closestT = t;
+    closest = { kind: "tank", id, x: originX + dirX * t, y: originY + dirY * t };
+  }
+
   return closest;
 }
 
@@ -649,14 +685,53 @@ function damageTarget(
   lastHitBy: Map<string, string>,
   lastHitWeapon: Map<string, string>,
   weapon: string,
+  tanks: TankContext,
 ): void {
   if (hit.kind === "zombie") {
     damageZombie(state, player, hit.id, damage, hash, killCtx);
     return;
   }
+  if (hit.kind === "tank") {
+    damageTank(state, hash, tanks, hit.id, mechDamage(player.mech, damage));
+    return;
+  }
   const other = state.players.get(hit.id);
   if (other) {
     damagePlayer(other, hit.id, attackerId, mechDamage(player.mech, damage), killCtx.godMode, regen, lastHitBy, lastHitWeapon, weapon);
+  }
+}
+
+function hitTanksInCone(
+  state: GameState,
+  player: Player,
+  range: number,
+  coneHalf: number,
+  damage: number,
+  hash: SpatialHash,
+  tanks: TankContext,
+): void {
+  const hitRadius = GAME_CONFIG.TANKS.HIT_RADIUS;
+  for (const id of hash.nearbyTankIds(player.x, player.y, range + hitRadius)) {
+    const tank = state.tanks.get(id);
+    if (!tank || tank.hp <= 0) {
+      continue;
+    }
+    const dx = tank.x - player.x;
+    const dy = tank.y - player.y;
+    const dist = Math.hypot(dx, dy) - hitRadius;
+    if (dist > range) {
+      continue;
+    }
+    if (dist > 0.001) {
+      const angleTo = Math.atan2(dy, dx);
+      if (Math.abs(wrapAngle(angleTo - player.aim)) > coneHalf) {
+        continue;
+      }
+    }
+    if (mapSegmentBlocked(player.x, player.y, tank.x, tank.y)) {
+      continue;
+    }
+    damageTank(state, hash, tanks, id, mechDamage(player.mech, damage));
   }
 }
 

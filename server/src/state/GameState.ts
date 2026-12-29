@@ -5,6 +5,7 @@ import { Party } from "./Party.js";
 import { Player } from "./Player.js";
 import { PlayerBuff } from "./PlayerBuff.js";
 import { ResourceNode } from "./ResourceNode.js";
+import { Tank } from "./Tank.js";
 import { Zombie } from "./Zombie.js";
 
 export const GameState = schema(
@@ -21,6 +22,8 @@ export const GameState = schema(
     matchEndTime: t.float64(),
     winnerSessionId: t.string(),
     consumables: t.map(Consumable),
+    tanks: t.map(Tank),
+    tanksEnabled: t.boolean(),
     buffs: t.map(PlayerBuff),
   },
   "GameState",

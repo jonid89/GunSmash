@@ -115,7 +115,8 @@
             <input id="kills-input" type="text" value="10" />
             <button type="button" id="add-kills">Add kills</button>
           </div>
-          <button type="button" data-cheat="/clearzombies">Clear zombies</button>
+          <button type="button" data-cheat="/spawntank">Spawn tank</button>
+          <button type="button" data-cheat="/cleartanks">Clear tanks</button>
           <button type="button" data-cheat="/speed">Speed</button>
           <button type="button" id="cheat-collisions">Collisions</button>
           <button type="button" id="cheat-heal">Heal</button>
@@ -368,6 +369,9 @@
       </div>
     </div>
     <div id="dock-stack">
+      <button type="button" id="tanks-toggle" aria-label="Tanks on" aria-pressed="true">
+        <img src="/tank.png" alt="" />
+      </button>
       <button type="button" id="change-character" aria-label="Change character">
         <img src="/robot_icon.png" alt="" />
       </button>

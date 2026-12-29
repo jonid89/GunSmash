@@ -15,6 +15,7 @@ import { startRankings } from "./rankings";
 import { startTeamHud } from "./teamHud";
 import { startMatchHud } from "./hud";
 import { startChangeCharacter } from "./changeCharacter";
+import { startTankToggle } from "./tankToggle";
 import { startLeaveMatch } from "./leaveMatch";
 
 export function startSessionUi(
@@ -24,6 +25,7 @@ export function startSessionUi(
   fx: Container,
 ): void {
   startFullscreenButton();
+  startTankToggle(room);
   startChangeCharacter(room);
   startLeaveMatch(room);
   startInviteButton(room);

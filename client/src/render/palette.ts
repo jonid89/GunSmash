@@ -70,6 +70,7 @@ export const PALETTE = {
       border: 0x3b6cb5,
       you: 0xffffff,
       other: 0xf87171,
+      tank: 0xf59e0b,
       castle: 0xfbbf24,
     },
     buildings: {

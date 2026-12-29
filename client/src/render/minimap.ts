@@ -19,6 +19,7 @@ export function startMinimapLoop(
     partyId?: string;
     players: Iterable<[string, Pos]>;
     buildings: Iterable<[string, BuildingLike]>;
+    tanks?: Iterable<[string, { x: number; y: number; hp?: number }]>;
     revealOpponents?: boolean;
   },
 ): () => void {
@@ -31,6 +32,7 @@ export function startMinimapLoop(
       snapshot.players,
       snapshot.buildings,
       snapshot.revealOpponents === true,
+      snapshot.tanks,
     );
   };
   paint();
@@ -73,6 +75,7 @@ export function redrawMinimap(
   players: Iterable<[string, Pos]>,
   buildings: Iterable<[string, BuildingLike]>,
   revealOpponents = false,
+  tanks?: Iterable<[string, { x: number; y: number; hp?: number }]>,
 ): void {
   const drawHeight = minimapDrawHeight();
   map.clear();
@@ -100,6 +103,18 @@ export function redrawMinimap(
         continue;
       }
       drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);
+    }
+  }
+
+  if (tanks) {
+    for (const [, tank] of tanks) {
+      if ((tank.hp ?? 1) <= 0) {
+        continue;
+      }
+      if (!Number.isFinite(tank.x) || !Number.isFinite(tank.y)) {
+        continue;
+      }
+      drawDot(map, tank.x, tank.y, PALETTE.minimap.tank, DOT + 1);
     }
   }
 

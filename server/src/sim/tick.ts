@@ -11,6 +11,7 @@ import { resolveHitscan, resolveMelee } from "./combat.js";
 import { applyHarvest } from "./harvest.js";
 import { tickConsumables } from "./consumables.js";
 import { applyMovement } from "./movement.js";
+import { clearTanks, createTankContext, tickTanks, type TankContext } from "./tanks.js";
 import { applyPotions } from "./potions.js";
 import { SpatialHash } from "./spatialHash.js";
 import type { SpawnContext } from "./waves.js";
@@ -36,6 +37,7 @@ export type SimContext = {
   boomerFuses: Map<string, number>;
   lastHitBy: Map<string, string>;
   lastHitWeapon: Map<string, string>;
+  tanks: TankContext;
 };
 
 export type SimEvents = {
@@ -89,6 +91,7 @@ export function createSimContext(): SimContext {
     boomerFuses,
     lastHitBy: new Map(),
     lastHitWeapon: new Map(),
+    tanks: createTankContext(),
   };
 }
 
@@ -109,6 +112,7 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
     hash,
     lastHitBy,
     lastHitWeapon,
+    tanks,
   } = sim;
   buildings.removals.length = 0;
   const special = emptySpecialZombieEvents();
@@ -139,18 +143,23 @@ export function stepSimulation(state: GameState, sim: SimContext): SimEvents {
       pendingShots,
       lastHitBy,
       lastHitWeapon,
+      tanks,
     );
     swordSwings = [
       ...harvest.swings,
       ...potionSwings,
-      ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy, lastHitWeapon),
+      ...resolveMelee(state, inputs, meleeCooldowns, hash, killCtx, pendingMelee, lastHitBy, lastHitWeapon, tanks),
     ];
     collectVfx = harvest.collectVfx;
+    const tankShots = tickTanks(state, hash, tanks, godMode, regen, lastHitBy, lastHitWeapon);
+    playerShots = playerShots.concat(tankShots);
     playerDeaths = collectPlayerDeaths(state, godMode, lastHitBy, lastHitWeapon);
     respawnDeadPlayers(state, godMode, hash, buildings, lastHitBy, lastHitWeapon);
+  } else if (state.tanks.size > 0) {
+    clearTanks(state, hash, tanks);
   }
   applyGodMode(state, godMode);
-  advanceMatch(state, hash, lastHitBy, lastHitWeapon);
+  advanceMatch(state, hash, lastHitBy, lastHitWeapon, tanks);
   return {
     playerShots,
     towerShots: [],
