@@ -54,7 +54,7 @@ export const WEAPONS = {
   bazooka: {
     damage: 42,
     range: 400,
-    cooldown: 1300,
+    cooldown: 1400,
     cone: 1,
     aoeRadius: 80,
     visualId: "bazooka00",

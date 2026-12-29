@@ -3,6 +3,7 @@ import type { GameState } from "../state/GameState.js";
 import { pickOpenPlayerSpawn } from "./buildings.js";
 import { clearPlayerBuffs, resetConsumables } from "./consumables.js";
 import { clearDeathTimers } from "./death.js";
+import { applyMechStats } from "./mechStats.js";
 import type { SpatialHash } from "./spatialHash.js";
 
 const MATCH = GAME_CONFIG.MATCH;
@@ -86,8 +87,8 @@ function resetMatchPlayers(
   }
   for (const [sessionId, player] of state.players) {
     player.pvpKills = 0;
-    player.hp = player.maxHp || GAME_CONFIG.PLAYER.MAX_HP;
     player.isDead = false;
+    applyMechStats(player, true);
     clearPlayerBuffs(state, sessionId, player);
     const spawn = pickOpenPlayerSpawn(state, hash);
     player.x = spawn.x;

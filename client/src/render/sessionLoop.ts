@@ -1,4 +1,4 @@
-import { BuildingType, GAME_CONFIG, boostedMoveSpeed, clampToMap, heldVisualId, playerHalfLen, playerOccupiesCell, playerRadius, resolveCapsuleCapsule, separateCapsuleFromMap } from "@gunsmash/shared";
+import { BuildingType, GAME_CONFIG, boostedMoveSpeed, clampToMap, heldVisualId, mechMoveSpeed, playerHalfLen, playerOccupiesCell, playerRadius, resolveCapsuleCapsule, separateCapsuleFromMap } from "@gunsmash/shared";
 import type { Room } from "@colyseus/sdk";
 import { Graphics, type Application, type Container } from "pixi.js";
 import { followLocalPlayer } from "./camera";
@@ -44,7 +44,7 @@ export function startSessionLoop(
     setLocalHeldVisual(heldVisualId(activeToolWeaponId()));
     tickZombieRigs(now, app.ticker.deltaMS);
     const local = room.state.players.get(room.sessionId) as
-      | { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number }
+      | { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number; mech?: string }
       | undefined;
     const view = findPlayerView(room.sessionId);
     if (local && view) {
@@ -81,7 +81,8 @@ export function startSessionLoop(
       ...(partyId ? { partyId } : {}),
       players: iterateMap(room.state.players),
       buildings: iterateMap(room.state.buildings),
-      revealOpponents: ((room.state.buffs?.get(room.sessionId) as { radarUntil?: number } | undefined)?.radarUntil ?? 0) > Date.now(),
+      revealOpponents:
+        ((room.state.buffs?.get(room.sessionId) as { radarUntil?: number } | undefined)?.radarUntil ?? 0) > Date.now(),
     };
   });
 }
@@ -90,7 +91,7 @@ function tickLocalPrediction(
   room: Room,
   world: Container,
   view: PlayerView,
-  local: { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number },
+  local: { x: number; y: number; hp?: number; isDead?: boolean; isConnected?: boolean; aim?: number; mech?: string },
   deltaMS: number,
 ): void {
   const aim = getPointerAim(room, world);
@@ -102,7 +103,7 @@ function tickLocalPrediction(
   const { moveX, moveY } = getMoveAxes();
   const dt = deltaMS / 1000;
   const buff = room.state.buffs?.get(room.sessionId) as { speedUntil?: number } | undefined;
-  const speed = boostedMoveSpeed(GAME_CONFIG.PLAYER.SPEED, buff?.speedUntil ?? 0);
+  const speed = boostedMoveSpeed(mechMoveSpeed(local.mech), buff?.speedUntil ?? 0);
   let x = view.x + moveX * speed * dt;
   let y = view.y + moveY * speed * dt;
   const separated = separateLocalFromPlayers(room, x, y);

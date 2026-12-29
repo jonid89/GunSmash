@@ -21,6 +21,7 @@ import {
   playerRadius,
   firstMapObstacleHit,
   mapSegmentBlocked,
+  mechDamage,
   type ShotEvent,
   type SwordSwingEvent,
 } from "@gunsmash/shared";
@@ -465,7 +466,7 @@ function applyAoe(
     if (Math.hypot(other.x - x, other.y - y) > radius + PLAYER_HIT_RADIUS) {
       continue;
     }
-    damagePlayer(other, id, attackerId, damage, godMode, regen, lastHitBy, lastHitWeapon, weapon);
+    damagePlayer(other, id, attackerId, mechDamage(player.mech, damage), godMode, regen, lastHitBy, lastHitWeapon, weapon);
   }
 }
 
@@ -632,7 +633,7 @@ function hitPlayersInCone(
     if (mapSegmentBlocked(player.x, player.y, other.x, other.y)) {
       continue;
     }
-    damagePlayer(other, id, attackerId, damage, godMode, regen, lastHitBy, lastHitWeapon, weapon);
+    damagePlayer(other, id, attackerId, mechDamage(player.mech, damage), godMode, regen, lastHitBy, lastHitWeapon, weapon);
   }
 }
 
@@ -655,7 +656,7 @@ function damageTarget(
   }
   const other = state.players.get(hit.id);
   if (other) {
-    damagePlayer(other, hit.id, attackerId, damage, killCtx.godMode, regen, lastHitBy, lastHitWeapon, weapon);
+    damagePlayer(other, hit.id, attackerId, mechDamage(player.mech, damage), killCtx.godMode, regen, lastHitBy, lastHitWeapon, weapon);
   }
 }
 

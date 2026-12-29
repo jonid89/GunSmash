@@ -1,4 +1,4 @@
-import { GAME_CONFIG, boostedMoveSpeed, playerExtent } from "@gunsmash/shared";
+import { GAME_CONFIG, boostedMoveSpeed, mechMoveSpeed, playerExtent } from "@gunsmash/shared";
 import type { GameState } from "../state/GameState.js";
 import type { StoredInput } from "../types/inputBuffer.js";
 import { separatePlayer } from "./collision.js";
@@ -26,7 +26,7 @@ export function applyMovement(
       }
       const speed = fastMove.has(sessionId)
         ? 800
-        : boostedMoveSpeed(GAME_CONFIG.PLAYER.SPEED, playerSpeedUntil(state, sessionId));
+        : boostedMoveSpeed(mechMoveSpeed(player.mech), playerSpeedUntil(state, sessionId));
       player.x += input.moveX * speed * DT;
       player.y += input.moveY * speed * DT;
     }

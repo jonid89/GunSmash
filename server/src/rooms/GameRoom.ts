@@ -31,6 +31,7 @@ import { flushSaveAccountProgress } from "../sim/progressPersist.js";
 import { applyQuestClaim, syncMaxWaveReached, syncPlayTimeSeconds } from "../sim/quests.js";
 import { partyHasMembers, pickOpenPlayerSpawn, removePartyBuildings } from "../sim/buildings.js";
 import { ensurePlayerBuff, spawnConsumables } from "../sim/consumables.js";
+import { applyMechStats } from "../sim/mechStats.js";
 import { beginMatch } from "../sim/match.js";
 import { createSimContext, stepSimulation } from "../sim/tick.js";
 import { beginWavePhase } from "../sim/waves.js";
@@ -156,6 +157,7 @@ export class GameRoom extends Room<{ state: GameState }> {
           ? (message as { mech?: unknown }).mech
           : message;
       player.mech = sanitizeMechId(typeof mech === "string" ? mech : player.mech);
+      applyMechStats(player, false);
     });
 
     this.bindMessage(MESSAGE.AUTHENTICATE, (client, message: unknown) => {
@@ -330,6 +332,7 @@ export class GameRoom extends Room<{ state: GameState }> {
     player.bodyArmor = DEFAULT_BODY_ARMOR;
     player.helmetArmor = DEFAULT_HELMET_ARMOR;
     player.mech = sanitizeMechId(joinOption(options, "mech"));
+    applyMechStats(player, true);
     player.isAuthenticated = false;
     player.isAdmin = false;
     player.isDead = false;

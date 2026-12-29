@@ -7,7 +7,17 @@ export {
   type ConsumableKind,
 } from "./config/consumables.js";
 export { sanitizePartyId, sanitizePlayerName } from "./config/player.js";
-export { DEFAULT_MECH, MECH_IDS, isMechId, sanitizeMechId, type MechId } from "./catalogs/mechs.js";
+export {
+  DEFAULT_MECH,
+  MECH_IDS,
+  isMechId,
+  mechDamage,
+  mechMaxHp,
+  mechMoveSpeed,
+  mechSkills,
+  sanitizeMechId,
+  type MechId,
+} from "./catalogs/mechs.js";
 export { rankingScore, type RankingStats } from "./catalogs/ranking.js";
 export { isChatScope, sanitizeChatText, type ChatScope } from "./catalogs/chat.js";
 export {

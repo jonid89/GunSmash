@@ -15,6 +15,7 @@ import { BUILDINGS } from "./buildings.js";
 import { CHAT } from "./chat.js";
 import { SHOP, WEAPON_UPGRADES } from "./economy.js";
 import { PARTY_QUESTS } from "./partyQuests.js";
+import { MECH_SKILLS } from "./mechs.js";
 import { PLAYER } from "./player.js";
 import { QUESTS } from "./quests.js";
 import { RANKING } from "./ranking.js";
@@ -39,6 +40,7 @@ export const GAME_CONFIG = {
   MATCH,
   CONSUMABLES,
   PLAYER,
+  MECH_SKILLS,
   RANKING,
   CHAT,
   APPEARANCE,

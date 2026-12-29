@@ -9,7 +9,7 @@ const MARGIN_REM = 0.5;
 const DOT = 3;
 const MINIMAP_MS = 125;
 
-type Pos = { x: number; y: number; partyId?: string; isConnected?: boolean };
+type Pos = { x: number; y: number; partyId?: string; isConnected?: boolean; isDead?: boolean };
 type BuildingLike = { type: string; x: number; y: number; ownerId?: string; partyId?: string };
 
 export function startMinimapLoop(
@@ -93,7 +93,10 @@ export function redrawMinimap(
       if (id === localId) {
         continue;
       }
-      if (player.isConnected === false) {
+      if (player.isConnected === false || player.isDead) {
+        continue;
+      }
+      if (!Number.isFinite(player.x) || !Number.isFinite(player.y)) {
         continue;
       }
       drawDot(map, player.x, player.y, PALETTE.minimap.other, DOT);
